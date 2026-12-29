@@ -16,7 +16,6 @@ load_config <- function(path = "config.yml") {
     return(yaml::read_yaml(path))
   }
 
-
   # Fall back to environment variables (for shinyapps.io / Posit Connect Cloud)
   env_config <- list(
     openrouter = list(
@@ -31,17 +30,23 @@ load_config <- function(path = "config.yml") {
   # Only return if at least one env var is set
 
   has_openrouter <- !is.na(env_config$openrouter$api_key) &&
-                    nchar(env_config$openrouter$api_key) > 0
+    nchar(env_config$openrouter$api_key) > 0
   has_openalex_email <- !is.na(env_config$openalex$email) &&
-                        nchar(env_config$openalex$email) > 0
+    nchar(env_config$openalex$email) > 0
   has_openalex_key <- !is.na(env_config$openalex$api_key) &&
-                      nchar(env_config$openalex$api_key) > 0
+    nchar(env_config$openalex$api_key) > 0
 
   if (has_openrouter || has_openalex_email || has_openalex_key) {
     # Convert NA to NULL for consistency with YAML config
-    if (!has_openrouter) env_config$openrouter$api_key <- NULL
-    if (!has_openalex_email) env_config$openalex$email <- NULL
-    if (!has_openalex_key) env_config$openalex$api_key <- NULL
+    if (!has_openrouter) {
+      env_config$openrouter$api_key <- NULL
+    }
+    if (!has_openalex_email) {
+      env_config$openalex$email <- NULL
+    }
+    if (!has_openalex_key) {
+      env_config$openalex$api_key <- NULL
+    }
     return(env_config)
   }
 
@@ -73,8 +78,7 @@ get_setting <- function(config, ...) {
 #' @param default Fallback daemon count
 #' @param warn Whether to warn when falling back
 #' @return Non-negative integer daemon count
-resolve_mirai_daemons <- function(config, default = DEFAULT_MIRAI_DAEMONS,
-                                  warn = TRUE) {
+resolve_mirai_daemons <- function(config, default = DEFAULT_MIRAI_DAEMONS, warn = TRUE) {
   fallback <- as.integer(default)
   value <- get_setting(config, "app", "mirai_daemons")
 

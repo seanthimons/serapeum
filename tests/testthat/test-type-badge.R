@@ -34,10 +34,8 @@ test_that("get_type_badge returns correct class and label for all 16 OpenAlex ty
   # Test each type
   for (type_info in expected) {
     badge <- get_type_badge(type_info$slug)
-    expect_equal(badge$class, type_info$class,
-                 info = paste("Class mismatch for", type_info$slug))
-    expect_equal(badge$label, type_info$label,
-                 info = paste("Label mismatch for", type_info$slug))
+    expect_equal(badge$class, type_info$class, info = paste("Class mismatch for", type_info$slug))
+    expect_equal(badge$label, type_info$label, info = paste("Label mismatch for", type_info$slug))
   }
 })
 
@@ -66,7 +64,7 @@ test_that("get_type_badge returns gray fallback for unknown types", {
   # Unknown type (tools::toTitleCase handles first word + proper nouns)
   badge <- get_type_badge("some-unknown-type")
   expect_equal(badge$class, "bg-body-tertiary text-body")
-  expect_equal(badge$label, "some Unknown Type")  # Title-cased per tools::toTitleCase behavior
+  expect_equal(badge$label, "some Unknown Type") # Title-cased per tools::toTitleCase behavior
 })
 
 test_that("get_type_badge labels are human-friendly (not slugs)", {

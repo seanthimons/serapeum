@@ -10,8 +10,8 @@
 #' Each group is a character vector of font names.
 CURATED_FONTS <- list(
   "Sans-serif" = c("Source Sans Pro", "Lato", "Fira Sans", "Roboto", "Open Sans"),
-  "Serif"      = c("Merriweather", "PT Serif", "Roboto Slab", "Playfair Display"),
-  "Monospace"  = c("IBM Plex Mono", "Fira Code")
+  "Serif" = c("Merriweather", "PT Serif", "Roboto Slab", "Playfair Display"),
+  "Monospace" = c("IBM Plex Mono", "Fira Code")
 )
 
 # ── Built-in theme swatches ───────────────────────────────────────────────────
@@ -19,17 +19,17 @@ CURATED_FONTS <- list(
 #' Named list of 11 RevealJS built-in theme colour swatches.
 #' Each entry is list(bg, fg, accent) with hex colour strings.
 BUILTIN_THEME_SWATCHES <- list(
-  default    = list(bg = "#FFFFFF", fg = "#000000", accent = "#157efb"),
-  beige      = list(bg = "#F7F3DE", fg = "#333333", accent = "#8B743D"),
-  blood      = list(bg = "#160a0a", fg = "#EEEEE2", accent = "#AA2233"),
-  dark       = list(bg = "#111111", fg = "#EEEEE2", accent = "#E7AD52"),
-  league     = list(bg = "#1C1E20", fg = "#EEEEE2", accent = "#F0DB4F"),
-  moon       = list(bg = "#002b36", fg = "#93a1a1", accent = "#268bd2"),
-  night      = list(bg = "#1C1E20", fg = "#EEEEE2", accent = "#F28705"),
-  serif      = list(bg = "#F0F1EB", fg = "#333333", accent = "#51483D"),
-  simple     = list(bg = "#FFFFFF", fg = "#000000", accent = "#007CAD"),
-  sky        = list(bg = "#F2F6F9", fg = "#333333", accent = "#3B759E"),
-  solarized  = list(bg = "#FDF6E3", fg = "#333333", accent = "#259286")
+  default = list(bg = "#FFFFFF", fg = "#000000", accent = "#157efb"),
+  beige = list(bg = "#F7F3DE", fg = "#333333", accent = "#8B743D"),
+  blood = list(bg = "#160a0a", fg = "#EEEEE2", accent = "#AA2233"),
+  dark = list(bg = "#111111", fg = "#EEEEE2", accent = "#E7AD52"),
+  league = list(bg = "#1C1E20", fg = "#EEEEE2", accent = "#F0DB4F"),
+  moon = list(bg = "#002b36", fg = "#93a1a1", accent = "#268bd2"),
+  night = list(bg = "#1C1E20", fg = "#EEEEE2", accent = "#F28705"),
+  serif = list(bg = "#F0F1EB", fg = "#333333", accent = "#51483D"),
+  simple = list(bg = "#FFFFFF", fg = "#000000", accent = "#007CAD"),
+  sky = list(bg = "#F2F6F9", fg = "#333333", accent = "#3B759E"),
+  solarized = list(bg = "#FDF6E3", fg = "#333333", accent = "#259286")
 )
 
 # ── SCSS colour parsing ───────────────────────────────────────────────────────
@@ -41,7 +41,9 @@ BUILTIN_THEME_SWATCHES <- list(
 parse_scss_swatches <- function(scss_text) {
   fallback <- list(bg = "#FFFFFF", fg = "#000000", accent = "#157efb")
 
-  if (!nzchar(scss_text)) return(fallback)
+  if (!nzchar(scss_text)) {
+    return(fallback)
+  }
 
   # Extract the scss:defaults block (between first marker and next /*-- or EOF)
   defaults_match <- regexpr(
@@ -50,7 +52,9 @@ parse_scss_swatches <- function(scss_text) {
     perl = TRUE
   )
 
-  if (defaults_match == -1) return(fallback)
+  if (defaults_match == -1) {
+    return(fallback)
+  }
 
   defaults_block <- regmatches(scss_text, defaults_match)
 
@@ -102,13 +106,13 @@ parse_scss_swatches <- function(scss_text) {
     NULL
   }
 
-  bg     <- extract_color(c("body-bg", "backgroundColor"))
-  fg     <- extract_color(c("body-color", "mainColor"))
+  bg <- extract_color(c("body-bg", "backgroundColor"))
+  fg <- extract_color(c("body-color", "mainColor"))
   accent <- extract_color(c("link-color", "linkColor", "presentation-heading-color"))
 
   list(
-    bg     = if (!is.null(bg))     bg     else fallback$bg,
-    fg     = if (!is.null(fg))     fg     else fallback$fg,
+    bg = if (!is.null(bg)) bg else fallback$bg,
+    fg = if (!is.null(fg)) fg else fallback$fg,
     accent = if (!is.null(accent)) accent else fallback$accent
   )
 }
@@ -120,9 +124,11 @@ parse_scss_swatches <- function(scss_text) {
 #' @param scss_text Character string.
 #' @return TRUE if both markers present, FALSE otherwise.
 validate_scss_file <- function(scss_text) {
-  if (!nzchar(scss_text)) return(FALSE)
+  if (!nzchar(scss_text)) {
+    return(FALSE)
+  }
   has_defaults <- grepl("/*-- scss:defaults --*/", scss_text, fixed = TRUE)
-  has_rules    <- grepl("/*-- scss:rules --*/",    scss_text, fixed = TRUE)
+  has_rules <- grepl("/*-- scss:rules --*/", scss_text, fixed = TRUE)
   has_defaults && has_rules
 }
 
@@ -134,24 +140,28 @@ validate_scss_file <- function(scss_text) {
 #' @return List of lists, each with: filename, label, bg, fg, accent.
 #'   Returns empty list() if directory missing or no .scss files found.
 list_custom_themes <- function(themes_dir = "data/themes") {
-  if (!dir.exists(themes_dir)) return(list())
+  if (!dir.exists(themes_dir)) {
+    return(list())
+  }
 
   scss_files <- list.files(themes_dir, pattern = "\\.scss$", full.names = FALSE)
-  if (length(scss_files) == 0) return(list())
+  if (length(scss_files) == 0) {
+    return(list())
+  }
 
   lapply(scss_files, function(fname) {
-    fpath  <- file.path(themes_dir, fname)
-    text   <- tryCatch(
+    fpath <- file.path(themes_dir, fname)
+    text <- tryCatch(
       paste(readLines(fpath, warn = FALSE), collapse = "\n"),
       error = function(e) ""
     )
     swatches <- parse_scss_swatches(text)
     list(
       filename = fname,
-      label    = tools::file_path_sans_ext(fname),
-      bg       = swatches$bg,
-      fg       = swatches$fg,
-      accent   = swatches$accent
+      label = tools::file_path_sans_ext(fname),
+      bg = swatches$bg,
+      fg = swatches$fg,
+      accent = swatches$accent
     )
   })
 }
@@ -167,28 +177,30 @@ build_theme_choices_df <- function(custom_themes = list()) {
   builtin_rows <- lapply(names(BUILTIN_THEME_SWATCHES), function(name) {
     sw <- BUILTIN_THEME_SWATCHES[[name]]
     data.frame(
-      value  = name,
-      label  = paste0(toupper(substr(name, 1, 1)), substr(name, 2, nchar(name))),
-      bg     = sw$bg,
-      fg     = sw$fg,
+      value = name,
+      label = paste0(toupper(substr(name, 1, 1)), substr(name, 2, nchar(name))),
+      bg = sw$bg,
+      fg = sw$fg,
       accent = sw$accent,
-      group  = "builtin",
+      group = "builtin",
       stringsAsFactors = FALSE
     )
   })
   builtin_df <- do.call(rbind, builtin_rows)
 
-  if (length(custom_themes) == 0) return(builtin_df)
+  if (length(custom_themes) == 0) {
+    return(builtin_df)
+  }
 
   # Custom rows
   custom_rows <- lapply(custom_themes, function(th) {
     data.frame(
-      value  = th$filename,
-      label  = th$label,
-      bg     = th$bg,
-      fg     = th$fg,
+      value = th$filename,
+      label = th$label,
+      bg = th$bg,
+      fg = th$fg,
       accent = th$accent,
-      group  = "custom",
+      group = "custom",
       stringsAsFactors = FALSE
     )
   })
@@ -209,14 +221,16 @@ build_theme_choices_df <- function(custom_themes = list()) {
 #' @return Named list: bg, fg, accent, link, font (all character).
 parse_scss_colors_full <- function(scss_text) {
   fallback <- list(
-    bg     = "#FFFFFF",
-    fg     = "#000000",
+    bg = "#FFFFFF",
+    fg = "#000000",
     accent = "#157efb",
-    link   = "#157efb",
-    font   = "Source Sans Pro"
+    link = "#157efb",
+    font = "Source Sans Pro"
   )
 
-  if (!nzchar(scss_text)) return(fallback)
+  if (!nzchar(scss_text)) {
+    return(fallback)
+  }
 
   # Extract the scss:defaults block
   defaults_match <- regexpr(
@@ -224,7 +238,9 @@ parse_scss_colors_full <- function(scss_text) {
     scss_text,
     perl = TRUE
   )
-  if (defaults_match == -1) return(fallback)
+  if (defaults_match == -1) {
+    return(fallback)
+  }
   defaults_block <- regmatches(scss_text, defaults_match)
 
   # Build variable resolution table for hex literals
@@ -241,7 +257,9 @@ parse_scss_colors_full <- function(scss_text) {
 
   resolve_value <- function(value) {
     value <- trimws(value)
-    if (grepl("^#[0-9A-Fa-f]{6,8}$", value)) return(toupper(value))
+    if (grepl("^#[0-9A-Fa-f]{6,8}$", value)) {
+      return(toupper(value))
+    }
     if (grepl("^\\$", value)) {
       varname <- sub("^\\$", "", value)
       if (!is.null(resolution_table[[varname]])) return(toupper(resolution_table[[varname]]))
@@ -254,7 +272,7 @@ parse_scss_colors_full <- function(scss_text) {
       pattern <- paste0("\\$", vname, ":\\s*([^;]+);")
       m <- regexpr(pattern, defaults_block, perl = TRUE)
       if (m != -1) {
-        full  <- regmatches(defaults_block, m)
+        full <- regmatches(defaults_block, m)
         parts <- regmatches(full, regexec(pattern, full, perl = TRUE))[[1]]
         if (length(parts) >= 2) {
           resolved <- resolve_value(parts[2])
@@ -269,24 +287,26 @@ parse_scss_colors_full <- function(scss_text) {
   extract_font <- function() {
     font_pattern <- "\\$(?:mainFont|presentation-heading-font):\\s*\"?([^\";\n,]+)\"?"
     m <- regexpr(font_pattern, defaults_block, perl = TRUE)
-    if (m == -1) return(NULL)
-    full  <- regmatches(defaults_block, m)
+    if (m == -1) {
+      return(NULL)
+    }
+    full <- regmatches(defaults_block, m)
     parts <- regmatches(full, regexec(font_pattern, full, perl = TRUE))[[1]]
     if (length(parts) >= 2) trimws(parts[2]) else NULL
   }
 
-  bg     <- extract_color(c("body-bg", "backgroundColor"))
-  fg     <- extract_color(c("body-color", "mainColor"))
+  bg <- extract_color(c("body-bg", "backgroundColor"))
+  fg <- extract_color(c("body-color", "mainColor"))
   accent <- extract_color(c("accentColor", "presentation-heading-color", "link-color", "linkColor"))
-  link   <- extract_color(c("linkColor", "link-color"))
-  font   <- extract_font()
+  link <- extract_color(c("linkColor", "link-color"))
+  font <- extract_font()
 
   list(
-    bg     = if (!is.null(bg))     bg     else fallback$bg,
-    fg     = if (!is.null(fg))     fg     else fallback$fg,
+    bg = if (!is.null(bg)) bg else fallback$bg,
+    fg = if (!is.null(fg)) fg else fallback$fg,
     accent = if (!is.null(accent)) accent else fallback$accent,
-    link   = if (!is.null(link))   link   else fallback$link,
-    font   = if (!is.null(font))   font   else fallback$font
+    link = if (!is.null(link)) link else fallback$link,
+    font = if (!is.null(font)) font else fallback$font
   )
 }
 
@@ -306,8 +326,15 @@ parse_scss_colors_full <- function(scss_text) {
 #' @param font_name    Primary font family name (e.g. "Source Sans Pro").
 #' @param themes_dir   Directory to write the .scss file into (default: "data/themes").
 #' @return The file path on success, NULL on any error.
-generate_custom_scss <- function(name, bg_color, text_color, accent_color, link_color,
-                                  font_name, themes_dir = "data/themes") {
+generate_custom_scss <- function(
+  name,
+  bg_color,
+  text_color,
+  accent_color,
+  link_color,
+  font_name,
+  themes_dir = "data/themes"
+) {
   safe_name <- gsub("[^a-zA-Z0-9_-]", "-", name)
   file_path <- file.path(themes_dir, paste0(safe_name, ".scss"))
 
@@ -317,11 +344,21 @@ generate_custom_scss <- function(name, bg_color, text_color, accent_color, link_
   scss_content <- paste0(
     "/*-- scss:defaults --*/\n",
     "\n",
-    "$backgroundColor: ", bg_color,    ";\n",
-    "$mainColor: ",       text_color,   ";\n",
-    "$linkColor: ",       link_color,   ";\n",
-    "$accentColor: ",     accent_color, ";\n",
-    "$mainFont: ",        font_value,   ";\n",
+    "$backgroundColor: ",
+    bg_color,
+    ";\n",
+    "$mainColor: ",
+    text_color,
+    ";\n",
+    "$linkColor: ",
+    link_color,
+    ";\n",
+    "$accentColor: ",
+    accent_color,
+    ";\n",
+    "$mainFont: ",
+    font_value,
+    ";\n",
     "\n",
     "/*-- scss:rules --*/\n",
     "\n",
@@ -331,11 +368,14 @@ generate_custom_scss <- function(name, bg_color, text_color, accent_color, link_
     "}\n"
   )
 
-  tryCatch({
-    dir.create(themes_dir, recursive = TRUE, showWarnings = FALSE)
-    writeLines(scss_content, file_path)
-    file_path
-  }, error = function(e) NULL)
+  tryCatch(
+    {
+      dir.create(themes_dir, recursive = TRUE, showWarnings = FALSE)
+      writeLines(scss_content, file_path)
+      file_path
+    },
+    error = function(e) NULL
+  )
 }
 
 # ── JSON extraction from LLM response ────────────────────────────────────────
@@ -356,7 +396,9 @@ extract_theme_json <- function(llm_response) {
     # Try dotall mode for multi-line JSON
     m <- regexpr("(?s)```json\\s*(\\{.*?\\})\\s*```", llm_response, perl = TRUE)
   }
-  if (m == -1) return(NULL)
+  if (m == -1) {
+    return(NULL)
+  }
   matched <- regmatches(llm_response, m)
   # Strip the fence markers
   json_str <- sub("^```json\\s*", "", matched)
@@ -376,11 +418,19 @@ validate_theme_colors <- function(theme_list) {
   is_valid_hex <- function(v) {
     is.character(v) && length(v) == 1 && grepl("^#[0-9A-Fa-f]{6}$", v)
   }
-  bad <- fields[!vapply(fields, function(f) {
-    val <- theme_list[[f]]
-    if (is.null(val)) return(FALSE)
-    is_valid_hex(val)
-  }, logical(1))]
+  bad <- fields[
+    !vapply(
+      fields,
+      function(f) {
+        val <- theme_list[[f]]
+        if (is.null(val)) {
+          return(FALSE)
+        }
+        is_valid_hex(val)
+      },
+      logical(1)
+    )
+  ]
   bad
 }
 
@@ -404,8 +454,7 @@ validate_and_fix_font <- function(font_name) {
   if (!is.na(idx)) {
     return(list(font = all_fonts[[idx]], warning = NULL))
   }
-  list(font = "Source Sans Pro",
-       warning = "Font not recognized \u2014 using Source Sans Pro instead.")
+  list(font = "Source Sans Pro", warning = "Font not recognized \u2014 using Source Sans Pro instead.")
 }
 
 # ── AI theme generation via LLM ───────────────────────────────────────────────
@@ -432,7 +481,9 @@ generate_theme_from_description <- function(api_key, model, description) {
     "- mainColor: body text color as 6-digit hex\n",
     "- accentColor: heading/accent color as 6-digit hex\n",
     "- linkColor: hyperlink color as 6-digit hex\n",
-    "- mainFont: font family name, must be exactly one of: ", font_list, "\n\n",
+    "- mainFont: font family name, must be exactly one of: ",
+    font_list,
+    "\n\n",
     "Rules:\n",
     "- All hex values MUST be exactly 6 digits with # prefix\n",
     "- Ensure sufficient contrast between backgroundColor and mainColor\n",

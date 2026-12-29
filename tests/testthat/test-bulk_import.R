@@ -119,7 +119,7 @@ test_that("write and read import progress round-trips correctly", {
   expect_equal(result$found, 45)
   expect_equal(result$failed, 5)
   expect_equal(result$message, "Batch 3/10: 45 found, 5 not found")
-  expect_equal(result$pct, 30)  # 3/10 * 100
+  expect_equal(result$pct, 30) # 3/10 * 100
 })
 
 test_that("read_import_progress returns defaults for missing file", {
@@ -149,22 +149,44 @@ test_that("get_notebook_dois returns existing DOIs from notebook", {
 
   db_path <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(path = db_path)
-  on.exit({
-    close_db_connection(con)
-    unlink(db_path)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      unlink(db_path)
+    },
+    add = TRUE
+  )
 
   # Create test notebook
   nb_id <- create_notebook(con, "Test NB", "search")
 
   # Add abstracts with DOIs
-  create_abstract(con, nb_id, "W123", "Paper 1", list("Author"),
-                  "Abstract text", 2020, "Journal", NA, doi = "10.1234/abc")
-  create_abstract(con, nb_id, "W456", "Paper 2", list("Author"),
-                  "Abstract text", 2021, "Journal", NA, doi = "10.5678/xyz")
+  create_abstract(
+    con,
+    nb_id,
+    "W123",
+    "Paper 1",
+    list("Author"),
+    "Abstract text",
+    2020,
+    "Journal",
+    NA,
+    doi = "10.1234/abc"
+  )
+  create_abstract(
+    con,
+    nb_id,
+    "W456",
+    "Paper 2",
+    list("Author"),
+    "Abstract text",
+    2021,
+    "Journal",
+    NA,
+    doi = "10.5678/xyz"
+  )
   # One without DOI
-  create_abstract(con, nb_id, "W789", "Paper 3", list("Author"),
-                  "Abstract text", 2022, "Journal", NA)
+  create_abstract(con, nb_id, "W789", "Paper 3", list("Author"), "Abstract text", 2022, "Journal", NA)
 
   dois <- get_notebook_dois(con, nb_id)
   expect_equal(length(dois), 2)
@@ -183,10 +205,13 @@ test_that("get_notebook_dois returns empty for notebook with no DOIs", {
 
   db_path <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(path = db_path)
-  on.exit({
-    close_db_connection(con)
-    unlink(db_path)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      unlink(db_path)
+    },
+    add = TRUE
+  )
 
   nb_id <- create_notebook(con, "Empty NB", "search")
   dois <- get_notebook_dois(con, nb_id)
@@ -236,7 +261,7 @@ test_that("parse_bibtex_metadata filters to entries with DOI only when requested
   # Filter to DOI-only entries
   doi_rows <- result$data[!is.na(result$data$DOI), ]
   expect_equal(nrow(doi_rows), 4)
-  expect_true(all(!is.na(doi_rows$DOI)))
+  expect_true(!anyNA(doi_rows$DOI))
 })
 
 # --- merge_bibtex_openalex tests (Phase 36) ---

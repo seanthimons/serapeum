@@ -9,28 +9,39 @@
 #' @return Data frame sorted by RRF score descending, with `rrf_score` column added
 rrf_merge <- function(ranked_lists, k = 60) {
   # Filter out empty lists
-  ranked_lists <- ranked_lists[vapply(ranked_lists, function(df) {
-    is.data.frame(df) && nrow(df) > 0
-  }, logical(1))]
+  ranked_lists <- ranked_lists[vapply(
+    ranked_lists,
+    function(df) {
+      is.data.frame(df) && nrow(df) > 0
+    },
+    logical(1)
+  )]
 
   if (length(ranked_lists) == 0) {
     return(data.frame(
-      text = character(), origin = character(), hash = character(),
-      rrf_score = numeric(), stringsAsFactors = FALSE
+      text = character(),
+      origin = character(),
+      hash = character(),
+      rrf_score = numeric(),
+      stringsAsFactors = FALSE
     ))
   }
 
   # Accumulate scores by hash
-  scores <- list()  # hash -> score
-  first_seen <- list()  # hash -> row data (preserve metadata from first occurrence)
+  scores <- list() # hash -> score
+  first_seen <- list() # hash -> row data (preserve metadata from first occurrence)
 
   for (df in ranked_lists) {
     # Ensure hash column exists
-    if (!"hash" %in% names(df)) next
+    if (!"hash" %in% names(df)) {
+      next
+    }
 
     for (rank_i in seq_len(nrow(df))) {
       h <- df$hash[rank_i]
-      if (is.na(h) || !nzchar(h)) next
+      if (is.na(h) || !nzchar(h)) {
+        next
+      }
 
       rrf_contribution <- 1 / (k + rank_i)
 
@@ -45,8 +56,11 @@ rrf_merge <- function(ranked_lists, k = 60) {
 
   if (length(scores) == 0) {
     return(data.frame(
-      text = character(), origin = character(), hash = character(),
-      rrf_score = numeric(), stringsAsFactors = FALSE
+      text = character(),
+      origin = character(),
+      hash = character(),
+      rrf_score = numeric(),
+      stringsAsFactors = FALSE
     ))
   }
 
@@ -61,7 +75,9 @@ rrf_merge <- function(ranked_lists, k = 60) {
   all_cols <- unique(unlist(lapply(first_seen, names)))
   first_seen <- lapply(first_seen, function(row) {
     missing <- setdiff(all_cols, names(row))
-    for (col in missing) row[[col]] <- NA
+    for (col in missing) {
+      row[[col]] <- NA
+    }
     row[, all_cols, drop = FALSE]
   })
   result <- do.call(rbind, first_seen)
@@ -106,8 +122,7 @@ parse_query_variants <- function(text) {
 #' @param session_id Optional session ID for cost logging
 #' @param n_variants Number of variants to generate (default 3)
 #' @return Character vector: original query + n_variants alternatives
-generate_query_variants <- function(query, provider, model, con = NULL,
-                                     session_id = NULL, n_variants = 3) {
+generate_query_variants <- function(query, provider, model, con = NULL, session_id = NULL, n_variants = 3) {
   system_prompt <- sprintf(
     "Generate %d alternative search queries for the following research question. Each variant should use different vocabulary, synonyms, or approach the topic from a different angle. Return only the queries, one per line.",
     n_variants
@@ -115,27 +130,39 @@ generate_query_variants <- function(query, provider, model, con = NULL,
 
   messages <- format_chat_messages(system_prompt, query)
 
-  result <- tryCatch({
-    provider_chat_completion(provider, model, messages)
-  }, error = function(e) {
-    message("[rag] Query reformulation failed: ", e$message)
-    return(NULL)
-  })
+  result <- tryCatch(
+    {
+      provider_chat_completion(provider, model, messages)
+    },
+    error = function(e) {
+      message("[rag] Query reformulation failed: ", e$message)
+      return(NULL)
+    }
+  )
 
-  if (is.null(result)) return(query)
+  if (is.null(result)) {
+    return(query)
+  }
 
   # Log cost
   if (!is.null(con) && !is.null(session_id) && !is.null(result$usage)) {
-    cost <- estimate_cost(model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0,
-                          is_local = is_local_provider(provider))
-    log_cost(con, "query_reformulation", model,
-             result$usage$prompt_tokens %||% 0,
-             result$usage$completion_tokens %||% 0,
-             result$usage$total_tokens %||% 0,
-             cost, session_id,
-             duration_ms = result$duration_ms)
+    cost <- estimate_cost(
+      model,
+      result$usage$prompt_tokens %||% 0,
+      result$usage$completion_tokens %||% 0,
+      is_local = is_local_provider(provider)
+    )
+    log_cost(
+      con,
+      "query_reformulation",
+      model,
+      result$usage$prompt_tokens %||% 0,
+      result$usage$completion_tokens %||% 0,
+      result$usage$total_tokens %||% 0,
+      cost,
+      session_id,
+      duration_ms = result$duration_ms
+    )
   }
 
   # Parse variants and prepend original
@@ -155,48 +182,75 @@ generate_query_variants <- function(query, provider, model, con = NULL,
 format_citation_label <- function(authors_json, year, fallback_label = "[Source]") {
   # Parse authors to "LastName et al." format
 
-  author_str <- tryCatch({
-    if (is.null(authors_json) || length(authors_json) == 0 ||
-        isTRUE(is.na(authors_json)) || !nzchar(trimws(authors_json))) {
-      NULL
-    } else {
-      parsed <- jsonlite::fromJSON(authors_json)
-
-      # Handle double-encoding (#177): if fromJSON returns a string that looks
-      # like JSON, try parsing again
-      if (is.character(parsed) && length(parsed) == 1 && grepl("^\\[", parsed)) {
-        parsed <- tryCatch(jsonlite::fromJSON(parsed), error = function(e) parsed)
-      }
-
-      if (is.null(parsed) || length(parsed) == 0) {
+  author_str <- tryCatch(
+    {
+      if (
+        is.null(authors_json) ||
+          length(authors_json) == 0 ||
+          isTRUE(is.na(authors_json)) ||
+          !nzchar(trimws(authors_json))
+      ) {
         NULL
-      } else if (is.data.frame(parsed) && "display_name" %in% names(parsed)) {
-        last_names <- vapply(parsed$display_name, function(a) {
-          parts <- strsplit(trimws(a), "\\s+")[[1]]
-          parts[length(parts)]
-        }, character(1))
-        if (length(last_names) == 0) NULL
-        else if (length(last_names) > 2) paste0(last_names[1], " et al.")
-        else if (length(last_names) == 2) paste0(last_names[1], " & ", last_names[2])
-        else last_names[1]
-      } else if (is.character(parsed)) {
-        last_names <- vapply(parsed, function(a) {
-          parts <- strsplit(trimws(a), "\\s+")[[1]]
-          parts[length(parts)]
-        }, character(1))
-        if (length(last_names) == 0) NULL
-        else if (length(last_names) > 2) paste0(last_names[1], " et al.")
-        else if (length(last_names) == 2) paste0(last_names[1], " & ", last_names[2])
-        else last_names[1]
       } else {
-        NULL
+        parsed <- jsonlite::fromJSON(authors_json)
+
+        # Handle double-encoding (#177): if fromJSON returns a string that looks
+        # like JSON, try parsing again
+        if (is.character(parsed) && length(parsed) == 1 && grepl("^\\[", parsed)) {
+          parsed <- tryCatch(jsonlite::fromJSON(parsed), error = function(e) parsed)
+        }
+
+        if (is.null(parsed) || length(parsed) == 0) {
+          NULL
+        } else if (is.data.frame(parsed) && "display_name" %in% names(parsed)) {
+          last_names <- vapply(
+            parsed$display_name,
+            function(a) {
+              parts <- strsplit(trimws(a), "\\s+")[[1]]
+              parts[length(parts)]
+            },
+            character(1)
+          )
+          if (length(last_names) == 0) {
+            NULL
+          } else if (length(last_names) > 2) {
+            paste0(last_names[1], " et al.")
+          } else if (length(last_names) == 2) {
+            paste0(last_names[1], " & ", last_names[2])
+          } else {
+            last_names[1]
+          }
+        } else if (is.character(parsed)) {
+          last_names <- vapply(
+            parsed,
+            function(a) {
+              parts <- strsplit(trimws(a), "\\s+")[[1]]
+              parts[length(parts)]
+            },
+            character(1)
+          )
+          if (length(last_names) == 0) {
+            NULL
+          } else if (length(last_names) > 2) {
+            paste0(last_names[1], " et al.")
+          } else if (length(last_names) == 2) {
+            paste0(last_names[1], " & ", last_names[2])
+          } else {
+            last_names[1]
+          }
+        } else {
+          NULL
+        }
       }
-    }
-  }, error = function(e) NULL)
+    },
+    error = function(e) NULL
+  )
 
   # Normalize year
   yr <- tryCatch(as.integer(year), error = function(e) NA_integer_)
-  if (length(yr) == 0 || isTRUE(is.na(yr))) yr <- NA_integer_
+  if (length(yr) == 0 || isTRUE(is.na(yr))) {
+    yr <- NA_integer_
+  }
 
   # Build label with fallback chain
   if (!is.null(author_str) && !is.na(yr)) {
@@ -214,64 +268,75 @@ format_citation_label <- function(authors_json, year, fallback_label = "[Source]
 #' @param chunks Data frame of chunks from search_chunks
 #' @return Formatted context string
 build_context <- function(chunks) {
-  if (!is.data.frame(chunks) || nrow(chunks) == 0) return("")
+  if (!is.data.frame(chunks) || nrow(chunks) == 0) {
+    return("")
+  }
 
-  contexts <- vapply(seq_len(nrow(chunks)), function(i) {
-    chunk <- chunks[i, , drop = FALSE]
+  contexts <- vapply(
+    seq_len(nrow(chunks)),
+    function(i) {
+      chunk <- chunks[i, , drop = FALSE]
 
-    # Safely extract scalar values (handle potential vector/NULL cases)
-    safe_chr <- function(field) {
-      if (field %in% names(chunk)) {
-        val <- chunk[[field]]
-        if (length(val) > 0 && !isTRUE(is.na(val[1]))) return(as.character(val)[1])
+      # Safely extract scalar values (handle potential vector/NULL cases)
+      safe_chr <- function(field) {
+        if (field %in% names(chunk)) {
+          val <- chunk[[field]]
+          if (length(val) > 0 && !isTRUE(is.na(val[1]))) return(as.character(val)[1])
+        }
+        NA_character_
       }
-      NA_character_
-    }
-    safe_int <- function(field) {
-      if (field %in% names(chunk)) {
-        val <- chunk[[field]]
-        if (length(val) > 0 && !isTRUE(is.na(val[1]))) return(as.integer(val)[1])
+      safe_int <- function(field) {
+        if (field %in% names(chunk)) {
+          val <- chunk[[field]]
+          if (length(val) > 0 && !isTRUE(is.na(val[1]))) return(as.integer(val)[1])
+        }
+        NA_integer_
       }
-      NA_integer_
-    }
 
-    doc_name <- safe_chr("doc_name")
-    abstract_title <- safe_chr("abstract_title")
-    abstract_authors <- safe_chr("abstract_authors")
-    doc_authors <- safe_chr("doc_authors")
-    page_number <- safe_int("page_number")
-    page_range <- safe_chr("page_range")
-    chunk_index <- safe_int("chunk_index")
-    abstract_year <- safe_int("abstract_year")
-    doc_year <- safe_int("doc_year")
-    content <- safe_chr("content")
-    if (is.na(content)) content <- ""
-    if (!is.na(page_range) && !nzchar(trimws(page_range))) page_range <- NA_character_
-
-    # Build source label using format_citation_label() when metadata available
-    source <- "[Source]"
-    if (!is.na(doc_name) && nchar(doc_name) > 0) {
-      # Document chunk: try author/year, fall back to filename
-      label <- format_citation_label(doc_authors, doc_year, fallback_label = doc_name)
-      if (!is.na(page_range)) {
-        page_prefix <- if (grepl("-", page_range, fixed = TRUE)) "pp." else "p."
-        source <- sprintf("[%s, %s%s]", label, page_prefix, page_range)
-      } else if (!is.na(page_number)) {
-        source <- sprintf("[%s, p.%d]", label, page_number)
-      } else if (!is.na(chunk_index)) {
-        source <- sprintf("[%s, chunk %d]", label, chunk_index)
-      } else {
-        source <- sprintf("[%s]", label)
+      doc_name <- safe_chr("doc_name")
+      abstract_title <- safe_chr("abstract_title")
+      abstract_authors <- safe_chr("abstract_authors")
+      doc_authors <- safe_chr("doc_authors")
+      page_number <- safe_int("page_number")
+      page_range <- safe_chr("page_range")
+      chunk_index <- safe_int("chunk_index")
+      abstract_year <- safe_int("abstract_year")
+      doc_year <- safe_int("doc_year")
+      content <- safe_chr("content")
+      if (is.na(content)) {
+        content <- ""
       }
-    } else if (!is.na(abstract_title) && nchar(abstract_title) > 0) {
-      # Abstract chunk: try author/year, fall back to title
-      source <- sprintf("[%s]",
-        format_citation_label(abstract_authors, abstract_year,
-                               fallback_label = abstract_title))
-    }
+      if (!is.na(page_range) && !nzchar(trimws(page_range))) {
+        page_range <- NA_character_
+      }
 
-    sprintf("Source %s:\n%s", source, content)
-  }, FUN.VALUE = character(1))
+      # Build source label using format_citation_label() when metadata available
+      source <- "[Source]"
+      if (!is.na(doc_name) && nchar(doc_name) > 0) {
+        # Document chunk: try author/year, fall back to filename
+        label <- format_citation_label(doc_authors, doc_year, fallback_label = doc_name)
+        if (!is.na(page_range)) {
+          page_prefix <- if (grepl("-", page_range, fixed = TRUE)) "pp." else "p."
+          source <- sprintf("[%s, %s%s]", label, page_prefix, page_range)
+        } else if (!is.na(page_number)) {
+          source <- sprintf("[%s, p.%d]", label, page_number)
+        } else if (!is.na(chunk_index)) {
+          source <- sprintf("[%s, chunk %d]", label, chunk_index)
+        } else {
+          source <- sprintf("[%s]", label)
+        }
+      } else if (!is.na(abstract_title) && nchar(abstract_title) > 0) {
+        # Abstract chunk: try author/year, fall back to title
+        source <- sprintf(
+          "[%s]",
+          format_citation_label(abstract_authors, abstract_year, fallback_label = abstract_title)
+        )
+      }
+
+      sprintf("Source %s:\n%s", source, content)
+    },
+    FUN.VALUE = character(1)
+  )
 
   paste(contexts, collapse = "\n\n---\n\n")
 }
@@ -294,8 +359,7 @@ rag_query <- function(con, config, question, notebook_id, session_id = NULL) {
 
   # Safely check api_key
   api_key <- provider$api_key
-  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) ||
-                   (is.character(api_key) && nchar(api_key) == 0)
+  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) || (is.character(api_key) && nchar(api_key) == 0)
   if (api_key_empty) {
     return("Error: OpenRouter API key not configured. Please set your API key in Settings.")
   }
@@ -306,34 +370,51 @@ rag_query <- function(con, config, question, notebook_id, session_id = NULL) {
   store_path <- get_notebook_ragnar_path(notebook_id)
   message("[rag_query] Store path: ", store_path, " exists: ", file.exists(store_path))
 
-  chunks <- tryCatch({
-    search_chunks_hybrid(con, question, notebook_id, limit = 12,
-                         candidate_limit = 40,
-                         provider = provider, embed_model = embed_model,
-                         config = config, session_id = session_id,
-                         rerank_context = "chat")
-  }, error = function(e) {
-    message("[rag_query] Ragnar search failed: ", e$message)
-    NULL
-  })
+  chunks <- tryCatch(
+    {
+      search_chunks_hybrid(
+        con,
+        question,
+        notebook_id,
+        limit = 12,
+        candidate_limit = 40,
+        provider = provider,
+        embed_model = embed_model,
+        config = config,
+        session_id = session_id,
+        rerank_context = "chat"
+      )
+    },
+    error = function(e) {
+      message("[rag_query] Ragnar search failed: ", e$message)
+      NULL
+    }
+  )
 
   if (!is.data.frame(chunks) || nrow(chunks) == 0) {
     # Provide actionable feedback based on store state
     if (!file.exists(store_path)) {
-      return("No search index found for this notebook. Please re-index to enable RAG chat (use the rebuild button in the document list).")
+      return(
+        "No search index found for this notebook. Please re-index to enable RAG chat (use the rebuild button in the document list)."
+      )
     }
-    return("I couldn't find any relevant information in your documents to answer this question. Make sure your documents have been processed and embedded.")
+    return(
+      "I couldn't find any relevant information in your documents to answer this question. Make sure your documents have been processed and embedded."
+    )
   }
 
   rerank_warning <- isTRUE(attr(chunks, "rerank_fallback"))
   rerank_error <- attr(chunks, "rerank_error")
 
   # Build context
-  context <- tryCatch({
-    build_context(chunks)
-  }, error = function(e) {
-    return("")
-  })
+  context <- tryCatch(
+    {
+      build_context(chunks)
+    },
+    error = function(e) {
+      return("")
+    }
+  )
 
   if (nchar(context) == 0) {
     return("Error: Failed to build context from documents.")
@@ -359,27 +440,37 @@ Wrong: \"Studies show increased resistance rates.\" (missing citation)"
   messages <- format_chat_messages(system_prompt, user_prompt)
 
   # Generate response
-  response <- tryCatch({
-    result <- provider_chat_completion(provider, chat_model, messages)
+  response <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, chat_model, messages)
 
-    # Log cost if session_id provided
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0,
-                          is_local = is_local_provider(provider))
-      log_cost(con, "chat", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if session_id provided
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "chat",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(sprintf("Error generating response: %s", e$message))
     }
-
-    result$content
-  }, error = function(e) {
-    return(sprintf("Error generating response: %s", e$message))
-  })
+  )
 
   if (rerank_warning) {
     warning_text <- "Note: the reranker was unavailable, so this answer used the hybrid retrieval order instead."
@@ -419,8 +510,7 @@ get_preset_instruction <- function(preset_type) {
 #' @param session_id Optional Shiny session ID for cost logging (default NULL)
 #' @param custom_prompt Optional custom prompt to override the default preset instruction
 #' @return Generated content
-generate_preset <- function(con, config, notebook_id, preset_type, session_id = NULL,
-                            custom_prompt = NULL) {
+generate_preset <- function(con, config, notebook_id, preset_type, session_id = NULL, custom_prompt = NULL) {
   prompt <- custom_prompt %||% get_effective_prompt(con, preset_type)
   if (is.null(prompt)) {
     return(sprintf("Unknown preset type: %s", preset_type))
@@ -432,8 +522,7 @@ generate_preset <- function(con, config, notebook_id, preset_type, session_id = 
 
   # Safely check api_key
   api_key <- provider$api_key
-  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) ||
-                   (is.character(api_key) && nchar(api_key) == 0)
+  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) || (is.character(api_key) && nchar(api_key) == 0)
   if (api_key_empty) {
     return("Error: OpenRouter API key not configured. Please set your API key in Settings.")
   }
@@ -447,7 +536,9 @@ generate_preset <- function(con, config, notebook_id, preset_type, session_id = 
   # Get chunks based on notebook type
   # Select explicit columns to avoid pulling large embedding data
   if (notebook$type == "document") {
-    chunks <- dbGetQuery(con, "
+    chunks <- dbGetQuery(
+      con,
+      "
       SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
              d.filename as doc_name, NULL as abstract_title,
              d.authors as doc_authors, d.year as doc_year,
@@ -457,9 +548,13 @@ generate_preset <- function(con, config, notebook_id, preset_type, session_id = 
       WHERE d.notebook_id = ?
       ORDER BY d.created_at, c.chunk_index
       LIMIT 50
-    ", list(notebook_id))
+    ",
+      list(notebook_id)
+    )
   } else {
-    chunks <- dbGetQuery(con, "
+    chunks <- dbGetQuery(
+      con,
+      "
       SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
              NULL as doc_name, a.title as abstract_title,
              NULL as doc_authors, NULL as doc_year,
@@ -469,7 +564,9 @@ generate_preset <- function(con, config, notebook_id, preset_type, session_id = 
       WHERE a.notebook_id = ?
       ORDER BY a.year DESC, c.chunk_index
       LIMIT 50
-    ", list(notebook_id))
+    ",
+      list(notebook_id)
+    )
   }
 
   if (nrow(chunks) == 0) {
@@ -495,27 +592,37 @@ Wrong: \"Machine learning improves diagnostic accuracy.\" (missing citation)"
 
   messages <- format_chat_messages(system_prompt, user_prompt)
 
-  response <- tryCatch({
-    result <- provider_chat_completion(provider, chat_model, messages)
+  response <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, chat_model, messages)
 
-    # Log cost if session_id provided
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0,
-                          is_local = is_local_provider(provider))
-      log_cost(con, "chat", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if session_id provided
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "chat",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(sprintf("Error generating content: %s", e$message))
     }
-
-    result$content
-  }, error = function(e) {
-    return(sprintf("Error generating content: %s", e$message))
-  })
+  )
 
   response
 }
@@ -541,8 +648,7 @@ generate_conclusions_preset <- function(con, config, notebook_id, notebook_type 
 
   # Check api_key
   api_key <- provider$api_key
-  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) ||
-                   (is.character(api_key) && nchar(api_key) == 0)
+  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) || (is.character(api_key) && nchar(api_key) == 0)
   if (api_key_empty) {
     return("Error: OpenRouter API key not configured. Please set your API key in Settings.")
   }
@@ -558,59 +664,74 @@ generate_conclusions_preset <- function(con, config, notebook_id, notebook_type 
 
   if (notebook_type == "document") {
     # Try section-filtered search first
-    chunks <- tryCatch({
-      search_chunks_hybrid(
-        con,
-        query = "conclusions results findings discussion agreements",
-        notebook_id = notebook_id,
-        limit = 10,
-        section_filter = c("conclusion", "limitations", "future_work", "discussion", "late_section"),
-        provider = provider, embed_model = embed_model
-      )
-    }, error = function(e) {
-      message("[generate_conclusions_preset] Section-filtered search failed: ", e$message)
-      NULL
-    })
-
-    # Fallback: retry without section filter (graceful degradation for pre-migration data)
-    if (is.null(chunks) || nrow(chunks) == 0) {
-      message("[generate_conclusions_preset] Retrying without section filter")
-      chunks <- tryCatch({
+    chunks <- tryCatch(
+      {
         search_chunks_hybrid(
           con,
           query = "conclusions results findings discussion agreements",
           notebook_id = notebook_id,
           limit = 10,
-          provider = provider, embed_model = embed_model
+          section_filter = c("conclusion", "limitations", "future_work", "discussion", "late_section"),
+          provider = provider,
+          embed_model = embed_model
         )
-      }, error = function(e) {
-        message("[generate_conclusions_preset] Fallback search failed: ", e$message)
+      },
+      error = function(e) {
+        message("[generate_conclusions_preset] Section-filtered search failed: ", e$message)
         NULL
-      })
+      }
+    )
+
+    # Fallback: retry without section filter (graceful degradation for pre-migration data)
+    if (is.null(chunks) || nrow(chunks) == 0) {
+      message("[generate_conclusions_preset] Retrying without section filter")
+      chunks <- tryCatch(
+        {
+          search_chunks_hybrid(
+            con,
+            query = "conclusions results findings discussion agreements",
+            notebook_id = notebook_id,
+            limit = 10,
+            provider = provider,
+            embed_model = embed_model
+          )
+        },
+        error = function(e) {
+          message("[generate_conclusions_preset] Fallback search failed: ", e$message)
+          NULL
+        }
+      )
     }
   } else {
     # Search notebooks: use generic retrieval (abstracts don't have section structure)
-    chunks <- tryCatch({
-      search_chunks_hybrid(
-        con,
-        query = "conclusions results findings discussion agreements",
-        notebook_id = notebook_id,
-        limit = 10,
-        provider = provider, embed_model = embed_model
-      )
-    }, error = function(e) {
-      message("[generate_conclusions_preset] Search notebook retrieval failed: ", e$message)
-      NULL
-    })
+    chunks <- tryCatch(
+      {
+        search_chunks_hybrid(
+          con,
+          query = "conclusions results findings discussion agreements",
+          notebook_id = notebook_id,
+          limit = 10,
+          provider = provider,
+          embed_model = embed_model
+        )
+      },
+      error = function(e) {
+        message("[generate_conclusions_preset] Search notebook retrieval failed: ", e$message)
+        NULL
+      }
+    )
   }
 
   # Final fallback: direct DB query if hybrid search returned nothing
   # (matches generate_preset pattern — works even without ragnar/embeddings)
   if (is.null(chunks) || !is.data.frame(chunks) || nrow(chunks) == 0) {
     message("[generate_conclusions_preset] Hybrid search empty, falling back to direct DB query")
-    chunks <- tryCatch({
-      if (notebook_type == "document") {
-        dbGetQuery(con, "
+    chunks <- tryCatch(
+      {
+        if (notebook_type == "document") {
+          dbGetQuery(
+            con,
+            "
           SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
                  d.filename as doc_name, NULL as abstract_title
           FROM chunks c
@@ -618,9 +739,13 @@ generate_conclusions_preset <- function(con, config, notebook_id, notebook_type 
           WHERE d.notebook_id = ?
           ORDER BY c.chunk_index DESC
           LIMIT 10
-        ", list(notebook_id))
-      } else {
-        dbGetQuery(con, "
+        ",
+            list(notebook_id)
+          )
+        } else {
+          dbGetQuery(
+            con,
+            "
           SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
                  NULL as doc_name, a.title as abstract_title
           FROM chunks c
@@ -628,12 +753,16 @@ generate_conclusions_preset <- function(con, config, notebook_id, notebook_type 
           WHERE a.notebook_id = ?
           ORDER BY a.year DESC, c.chunk_index
           LIMIT 10
-        ", list(notebook_id))
+        ",
+            list(notebook_id)
+          )
+        }
+      },
+      error = function(e) {
+        message("[generate_conclusions_preset] Direct DB fallback failed: ", e$message)
+        NULL
       }
-    }, error = function(e) {
-      message("[generate_conclusions_preset] Direct DB fallback failed: ", e$message)
-      NULL
-    })
+    )
   }
 
   if (is.null(chunks) || !is.data.frame(chunks) || nrow(chunks) == 0) {
@@ -664,36 +793,49 @@ generate_conclusions_preset <- function(con, config, notebook_id, notebook_type 
     "[Where sources agree and diverge, with specific (Author, Year, p.X) citations]"
   )
 
-  user_prompt <- sprintf("===== BEGIN RESEARCH SOURCES =====
+  user_prompt <- sprintf(
+    "===== BEGIN RESEARCH SOURCES =====
 %s
 ===== END RESEARCH SOURCES =====
 
-Synthesize the key conclusions and identify where sources agree or diverge.", context)
+Synthesize the key conclusions and identify where sources agree or diverge.",
+    context
+  )
 
   messages <- format_chat_messages(system_prompt, user_prompt)
 
   # Generate response
-  response <- tryCatch({
-    result <- provider_chat_completion(provider, chat_model, messages)
+  response <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, chat_model, messages)
 
-    # Log cost if session_id provided
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0,
-                          is_local = is_local_provider(provider))
-      log_cost(con, "conclusion_synthesis", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if session_id provided
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "conclusion_synthesis",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(sprintf("Error generating synthesis: %s", e$message))
     }
-
-    result$content
-  }, error = function(e) {
-    return(sprintf("Error generating synthesis: %s", e$message))
-  })
+  )
 
   response
 }
@@ -712,11 +854,15 @@ Synthesize the key conclusions and identify where sources agree or diverge.", co
 #' @param mode LLM call strategy: "quick" (single call) or "thorough" (two calls)
 #' @param session_id Optional Shiny session ID for cost logging (default NULL)
 #' @return Generated markdown with ## Summary and ## Key Points sections
-generate_overview_preset <- function(con, config, notebook_id,
-                                     notebook_type = "document",
-                                     depth = "concise",
-                                     mode = "quick",
-                                     session_id = NULL) {
+generate_overview_preset <- function(
+  con,
+  config,
+  notebook_id,
+  notebook_type = "document",
+  depth = "concise",
+  mode = "quick",
+  session_id = NULL
+) {
   # Extract settings with defensive scalar checks
   provider <- provider_from_config(config, con)
 
@@ -724,45 +870,55 @@ generate_overview_preset <- function(con, config, notebook_id,
 
   # Check api_key
   api_key <- provider$api_key
-  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) ||
-                   (is.character(api_key) && nchar(api_key) == 0)
+  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) || (is.character(api_key) && nchar(api_key) == 0)
   if (api_key_empty) {
     return("Error: OpenRouter API key not configured. Please set your API key in Settings.")
   }
 
   # Retrieve ALL content (not RAG top-k) — no LIMIT
-  content_df <- tryCatch({
-    if (notebook_type == "document") {
-      dbGetQuery(con, "
+  content_df <- tryCatch(
+    {
+      if (notebook_type == "document") {
+        dbGetQuery(
+          con,
+          "
         SELECT c.content, d.filename AS source_name, c.page_number
         FROM chunks c
         JOIN documents d ON c.source_id = d.id
         WHERE d.notebook_id = ?
         ORDER BY d.created_at, c.chunk_index
-      ", list(notebook_id))
-    } else {
-      dbGetQuery(con, "
+      ",
+          list(notebook_id)
+        )
+      } else {
+        dbGetQuery(
+          con,
+          "
         SELECT abstract AS content, title AS source_name, year
         FROM abstracts
         WHERE notebook_id = ?
           AND abstract IS NOT NULL
           AND LENGTH(abstract) > 0
         ORDER BY year DESC
-      ", list(notebook_id))
+      ",
+          list(notebook_id)
+        )
+      }
+    },
+    error = function(e) {
+      message("[generate_overview_preset] DB query failed: ", e$message)
+      NULL
     }
-  }, error = function(e) {
-    message("[generate_overview_preset] DB query failed: ", e$message)
-    NULL
-  })
+  )
 
   if (is.null(content_df) || nrow(content_df) == 0) {
     return("No content found in this notebook. Please add documents or search for papers first.")
   }
 
   # Batching thresholds
-  BATCH_SIZE   <- if (notebook_type == "document") 10L else 20L
-  CHAR_LIMIT   <- 300000L
-  total_chars  <- sum(nchar(content_df$content), na.rm = TRUE)
+  BATCH_SIZE <- if (notebook_type == "document") 10L else 20L
+  CHAR_LIMIT <- 300000L
+  total_chars <- sum(nchar(content_df$content), na.rm = TRUE)
   use_batching <- total_chars > CHAR_LIMIT || nrow(content_df) > BATCH_SIZE * 2L
 
   # Depth instruction string
@@ -774,35 +930,38 @@ generate_overview_preset <- function(con, config, notebook_id,
 
   # Helper: format rows as delimited source block
   format_sources <- function(df) {
-    rows <- vapply(seq_len(nrow(df)), function(i) {
-      row <- df[i, , drop = FALSE]
-      content <- as.character(row$content[1])
-      if (notebook_type == "document") {
-        name <- as.character(row$source_name[1])
-        page <- if ("page_number" %in% names(row)) as.integer(row$page_number[1]) else NA_integer_
-        header <- if (!is.na(page)) {
-          sprintf("[Source: %s, Page %d]", name, page)
+    rows <- vapply(
+      seq_len(nrow(df)),
+      function(i) {
+        row <- df[i, , drop = FALSE]
+        content <- as.character(row$content[1])
+        if (notebook_type == "document") {
+          name <- as.character(row$source_name[1])
+          page <- if ("page_number" %in% names(row)) as.integer(row$page_number[1]) else NA_integer_
+          header <- if (!is.na(page)) {
+            sprintf("[Source: %s, Page %d]", name, page)
+          } else {
+            sprintf("[Source: %s]", name)
+          }
+          sprintf("%s\nContent: %s", header, content)
         } else {
-          sprintf("[Source: %s]", name)
+          name <- as.character(row$source_name[1])
+          year <- if ("year" %in% names(row)) as.integer(row$year[1]) else NA_integer_
+          header <- if (!is.na(year)) {
+            sprintf("[%d] %s (%d)", i, name, year)
+          } else {
+            sprintf("[%d] %s", i, name)
+          }
+          sprintf("%s\nAbstract: %s", header, content)
         }
-        sprintf("%s\nContent: %s", header, content)
-      } else {
-        name <- as.character(row$source_name[1])
-        year <- if ("year" %in% names(row)) as.integer(row$year[1]) else NA_integer_
-        header <- if (!is.na(year)) {
-          sprintf("[%d] %s (%d)", i, name, year)
-        } else {
-          sprintf("[%d] %s", i, name)
-        }
-        sprintf("%s\nAbstract: %s", header, content)
-      }
-    }, FUN.VALUE = character(1))
+      },
+      FUN.VALUE = character(1)
+    )
     paste(rows, collapse = "\n\n")
   }
 
   wrap_sources <- function(df) {
-    sprintf("===== BEGIN SOURCES =====\n%s\n===== END SOURCES =====",
-            format_sources(df))
+    sprintf("===== BEGIN SOURCES =====\n%s\n===== END SOURCES =====", format_sources(df))
   }
 
   # Helper: single "Quick" LLM call returning full overview text
@@ -812,28 +971,40 @@ generate_overview_preset <- function(con, config, notebook_id,
       "You are a research synthesis assistant. %s\n\nCITATION RULES:\n- Cite every substantive claim using (Author, Year, p.X) format\n- For abstracts: (Author, Year, abstract)\n- For missing page numbers: (Author, Year, chunk N)\n- When multiple sources support a claim, cite all\n- Extract author/year from the source labels in the provided data",
       sprintf(task_instruction, depth_instruction)
     )
-    user_prompt <- sprintf("%s\n\nGenerate an Overview with a Summary and thematically organized Key Points.",
-                           wrap_sources(df))
+    user_prompt <- sprintf(
+      "%s\n\nGenerate an Overview with a Summary and thematically organized Key Points.",
+      wrap_sources(df)
+    )
     messages <- format_chat_messages(system_prompt, user_prompt)
 
-    tryCatch({
-      result <- provider_chat_completion(provider, chat_model, messages)
-      if (!is.null(session_id) && !is.null(result$usage)) {
-        cost <- estimate_cost(chat_model,
-                              result$usage$prompt_tokens %||% 0,
-                              result$usage$completion_tokens %||% 0,
-                              is_local = is_local_provider(provider))
-        log_cost(con, "overview", chat_model,
-                 result$usage$prompt_tokens %||% 0,
-                 result$usage$completion_tokens %||% 0,
-                 result$usage$total_tokens %||% 0,
-                 cost, session_id,
-               duration_ms = result$duration_ms)
+    tryCatch(
+      {
+        result <- provider_chat_completion(provider, chat_model, messages)
+        if (!is.null(session_id) && !is.null(result$usage)) {
+          cost <- estimate_cost(
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            is_local = is_local_provider(provider)
+          )
+          log_cost(
+            con,
+            "overview",
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            result$usage$total_tokens %||% 0,
+            cost,
+            session_id,
+            duration_ms = result$duration_ms
+          )
+        }
+        result$content
+      },
+      error = function(e) {
+        sprintf("Error generating overview: %s", e$message)
       }
-      result$content
-    }, error = function(e) {
-      sprintf("Error generating overview: %s", e$message)
-    })
+    )
   }
 
   # Citation and grounding instructions appended to all overview calls
@@ -847,29 +1018,37 @@ generate_overview_preset <- function(con, config, notebook_id,
       citation_rules,
       depth_instruction
     )
-    user_prompt <- sprintf("%s\n\n%s",
-                           wrap_sources(df),
-                           depth_instruction)
+    user_prompt <- sprintf("%s\n\n%s", wrap_sources(df), depth_instruction)
     messages <- format_chat_messages(system_prompt, user_prompt)
 
-    tryCatch({
-      result <- provider_chat_completion(provider, chat_model, messages)
-      if (!is.null(session_id) && !is.null(result$usage)) {
-        cost <- estimate_cost(chat_model,
-                              result$usage$prompt_tokens %||% 0,
-                              result$usage$completion_tokens %||% 0,
-                              is_local = is_local_provider(provider))
-        log_cost(con, "overview_summary", chat_model,
-                 result$usage$prompt_tokens %||% 0,
-                 result$usage$completion_tokens %||% 0,
-                 result$usage$total_tokens %||% 0,
-                 cost, session_id,
-               duration_ms = result$duration_ms)
+    tryCatch(
+      {
+        result <- provider_chat_completion(provider, chat_model, messages)
+        if (!is.null(session_id) && !is.null(result$usage)) {
+          cost <- estimate_cost(
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            is_local = is_local_provider(provider)
+          )
+          log_cost(
+            con,
+            "overview_summary",
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            result$usage$total_tokens %||% 0,
+            cost,
+            session_id,
+            duration_ms = result$duration_ms
+          )
+        }
+        result$content
+      },
+      error = function(e) {
+        sprintf("Error generating summary: %s", e$message)
       }
-      result$content
-    }, error = function(e) {
-      sprintf("Error generating summary: %s", e$message)
-    })
+    )
   }
 
   # Helper: "Thorough" Call 2 — Key Points only
@@ -885,51 +1064,59 @@ generate_overview_preset <- function(con, config, notebook_id,
     )
     messages <- format_chat_messages(system_prompt, user_prompt)
 
-    tryCatch({
-      result <- provider_chat_completion(provider, chat_model, messages)
-      if (!is.null(session_id) && !is.null(result$usage)) {
-        cost <- estimate_cost(chat_model,
-                              result$usage$prompt_tokens %||% 0,
-                              result$usage$completion_tokens %||% 0,
-                              is_local = is_local_provider(provider))
-        log_cost(con, "overview_keypoints", chat_model,
-                 result$usage$prompt_tokens %||% 0,
-                 result$usage$completion_tokens %||% 0,
-                 result$usage$total_tokens %||% 0,
-                 cost, session_id,
-               duration_ms = result$duration_ms)
+    tryCatch(
+      {
+        result <- provider_chat_completion(provider, chat_model, messages)
+        if (!is.null(session_id) && !is.null(result$usage)) {
+          cost <- estimate_cost(
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            is_local = is_local_provider(provider)
+          )
+          log_cost(
+            con,
+            "overview_keypoints",
+            chat_model,
+            result$usage$prompt_tokens %||% 0,
+            result$usage$completion_tokens %||% 0,
+            result$usage$total_tokens %||% 0,
+            cost,
+            session_id,
+            duration_ms = result$duration_ms
+          )
+        }
+        result$content
+      },
+      error = function(e) {
+        sprintf("Error generating key points: %s", e$message)
       }
-      result$content
-    }, error = function(e) {
-      sprintf("Error generating key points: %s", e$message)
-    })
+    )
   }
 
   # Execute calls with optional batching
   if (mode == "thorough") {
     # --- Thorough mode: two separate LLM calls ---
     if (use_batching) {
-      batches <- split(seq_len(nrow(content_df)),
-                       ceiling(seq_len(nrow(content_df)) / BATCH_SIZE))
+      batches <- split(seq_len(nrow(content_df)), ceiling(seq_len(nrow(content_df)) / BATCH_SIZE))
       summary_parts <- lapply(batches, function(idx) {
         call_overview_summary(content_df[idx, , drop = FALSE])
       })
       keypoints_parts <- lapply(batches, function(idx) {
         call_overview_keypoints(content_df[idx, , drop = FALSE])
       })
-      summary_text   <- paste(summary_parts, collapse = "\n\n---\n\n")
+      summary_text <- paste(summary_parts, collapse = "\n\n---\n\n")
       keypoints_text <- paste(keypoints_parts, collapse = "\n\n---\n\n")
       # TODO (future): if batch divergence causes inconsistency, add merge-pass LLM call
     } else {
-      summary_text   <- call_overview_summary(content_df)
+      summary_text <- call_overview_summary(content_df)
       keypoints_text <- call_overview_keypoints(content_df)
     }
     paste0("## Summary\n\n", summary_text, "\n\n## Key Points\n\n", keypoints_text)
   } else {
     # --- Quick mode: single LLM call ---
     if (use_batching) {
-      batches <- split(seq_len(nrow(content_df)),
-                       ceiling(seq_len(nrow(content_df)) / BATCH_SIZE))
+      batches <- split(seq_len(nrow(content_df)), ceiling(seq_len(nrow(content_df)) / BATCH_SIZE))
       batch_results <- lapply(batches, function(idx) {
         call_overview_quick(content_df[idx, , drop = FALSE])
       })
@@ -962,45 +1149,58 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
 
   # Check api_key
   api_key <- provider$api_key
-  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) ||
-                   (is.character(api_key) && nchar(api_key) == 0)
+  api_key_empty <- is.null(api_key) || isTRUE(is.na(api_key)) || (is.character(api_key) && nchar(api_key) == 0)
   if (api_key_empty) {
     return("Error: OpenRouter API key not configured. Please set your API key in Settings.")
   }
 
   # Early return for small notebooks (need at least 2 papers to identify gaps)
-  paper_count <- tryCatch({
-    dbGetQuery(con, "SELECT COUNT(*) as cnt FROM abstracts WHERE notebook_id = ?", list(notebook_id))$cnt[1]
-  }, error = function(e) {
-    message("[generate_research_questions] Paper count query failed: ", e$message)
-    0L
-  })
+  paper_count <- tryCatch(
+    {
+      dbGetQuery(con, "SELECT COUNT(*) as cnt FROM abstracts WHERE notebook_id = ?", list(notebook_id))$cnt[1]
+    },
+    error = function(e) {
+      message("[generate_research_questions] Paper count query failed: ", e$message)
+      0L
+    }
+  )
 
   if (is.na(paper_count) || paper_count < 2) {
     return("At least 2 papers are needed to identify research gaps and generate research questions.")
   }
 
   # Get paper metadata for citation info
-  papers <- tryCatch({
-    dbGetQuery(con, "SELECT id, title, authors, year FROM abstracts WHERE notebook_id = ?", list(notebook_id))
-  }, error = function(e) {
-    message("[generate_research_questions] Paper metadata query failed: ", e$message)
-    NULL
-  })
+  papers <- tryCatch(
+    {
+      dbGetQuery(con, "SELECT id, title, authors, year FROM abstracts WHERE notebook_id = ?", list(notebook_id))
+    },
+    error = function(e) {
+      message("[generate_research_questions] Paper metadata query failed: ", e$message)
+      NULL
+    }
+  )
 
   # Format citation-ready paper list for the prompt
   paper_list_text <- if (!is.null(papers) && nrow(papers) > 0) {
-    paper_refs <- vapply(seq_len(nrow(papers)), function(i) {
-      authors <- tryCatch(
-        jsonlite::fromJSON(papers$authors[i]),
-        error = function(e) character()
-      )
-      author_str <- if (length(authors) == 0) "Unknown"
-        else if (length(authors) > 2) paste0(authors[1], " et al.")
-        else paste(authors, collapse = " & ")
-      year_str <- if (is.na(papers$year[i])) "n.d." else as.character(papers$year[i])
-      sprintf("- %s (%s): \"%s\"", author_str, year_str, papers$title[i])
-    }, character(1))
+    paper_refs <- vapply(
+      seq_len(nrow(papers)),
+      function(i) {
+        authors <- tryCatch(
+          jsonlite::fromJSON(papers$authors[i]),
+          error = function(e) character()
+        )
+        author_str <- if (length(authors) == 0) {
+          "Unknown"
+        } else if (length(authors) > 2) {
+          paste0(authors[1], " et al.")
+        } else {
+          paste(authors, collapse = " & ")
+        }
+        year_str <- if (is.na(papers$year[i])) "n.d." else as.character(papers$year[i])
+        sprintf("- %s (%s): \"%s\"", author_str, year_str, papers$title[i])
+      },
+      character(1)
+    )
     paste(paper_refs, collapse = "\n")
   } else {
     "(Paper metadata unavailable)"
@@ -1010,25 +1210,32 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
   chunks <- NULL
 
   # For search notebooks: no section filter (abstracts lack section structure)
-  chunks <- tryCatch({
-    search_chunks_hybrid(
-      con,
-      query = "research gaps limitations future work methodology population understudied contradictions",
-      notebook_id = notebook_id,
-      limit = 15,
-      provider = provider, embed_model = embed_model
-    )
-  }, error = function(e) {
-    message("[generate_research_questions] Hybrid search failed: ", e$message)
-    NULL
-  })
+  chunks <- tryCatch(
+    {
+      search_chunks_hybrid(
+        con,
+        query = "research gaps limitations future work methodology population understudied contradictions",
+        notebook_id = notebook_id,
+        limit = 15,
+        provider = provider,
+        embed_model = embed_model
+      )
+    },
+    error = function(e) {
+      message("[generate_research_questions] Hybrid search failed: ", e$message)
+      NULL
+    }
+  )
 
   # Fallback: direct DB query if hybrid search returned nothing
   if (is.null(chunks) || !is.data.frame(chunks) || nrow(chunks) == 0) {
     message("[generate_research_questions] Hybrid search empty, falling back to direct DB query")
-    chunks <- tryCatch({
-      if (notebook_type == "document") {
-        dbGetQuery(con, "
+    chunks <- tryCatch(
+      {
+        if (notebook_type == "document") {
+          dbGetQuery(
+            con,
+            "
           SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
                  d.filename as doc_name, NULL as abstract_title
           FROM chunks c
@@ -1036,9 +1243,13 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
           WHERE d.notebook_id = ?
           ORDER BY c.chunk_index DESC
           LIMIT 15
-        ", list(notebook_id))
-      } else {
-        dbGetQuery(con, "
+        ",
+            list(notebook_id)
+          )
+        } else {
+          dbGetQuery(
+            con,
+            "
           SELECT c.id, c.source_id, c.source_type, c.chunk_index, c.content, c.page_number, c.page_range,
                  NULL as doc_name, a.title as abstract_title
           FROM chunks c
@@ -1046,12 +1257,16 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
           WHERE a.notebook_id = ?
           ORDER BY a.year DESC, c.chunk_index
           LIMIT 15
-        ", list(notebook_id))
+        ",
+            list(notebook_id)
+          )
+        }
+      },
+      error = function(e) {
+        message("[generate_research_questions] Direct DB fallback failed: ", e$message)
+        NULL
       }
-    }, error = function(e) {
-      message("[generate_research_questions] Direct DB fallback failed: ", e$message)
-      NULL
-    })
+    )
   }
 
   if (is.null(chunks) || !is.data.frame(chunks) || nrow(chunks) == 0) {
@@ -1080,27 +1295,37 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
   messages <- format_chat_messages(system_prompt, user_prompt)
 
   # Generate response
-  response <- tryCatch({
-    result <- provider_chat_completion(provider, chat_model, messages)
+  response <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, chat_model, messages)
 
-    # Log cost if session_id provided
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0,
-                          is_local = is_local_provider(provider))
-      log_cost(con, "research_questions", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if session_id provided
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "research_questions",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(sprintf("Error generating research questions: %s", e$message))
     }
-
-    result$content
-  }, error = function(e) {
-    return(sprintf("Error generating research questions: %s", e$message))
-  })
+  )
 
   response
 }
@@ -1109,23 +1334,31 @@ generate_research_questions <- function(con, config, notebook_id, notebook_type 
 #' @param papers_with_chunks List of lists, each with $label, $doc_id, $chunks data frame
 #' @return Single string with === PAPER: {label} === delimiters
 build_context_by_paper <- function(papers_with_chunks) {
-  sections <- vapply(papers_with_chunks, function(paper) {
-    if (is.null(paper$chunks) || nrow(paper$chunks) == 0) {
-      return(sprintf("=== PAPER: %s ===\n[No content available]", paper$label))
-    }
-
-    chunk_texts <- vapply(seq_len(nrow(paper$chunks)), function(i) {
-      hint <- if (!is.na(paper$chunks$section_hint[i])) paper$chunks$section_hint[i] else "general"
-      page_ref <- if (!isTRUE(is.na(paper$chunks$page_number[i]))) {
-        sprintf("p.%d, ", paper$chunks$page_number[i])
-      } else {
-        ""
+  sections <- vapply(
+    papers_with_chunks,
+    function(paper) {
+      if (is.null(paper$chunks) || nrow(paper$chunks) == 0) {
+        return(sprintf("=== PAPER: %s ===\n[No content available]", paper$label))
       }
-      sprintf("[%s%s] %s", page_ref, hint, paper$chunks$content[i])
-    }, character(1))
 
-    sprintf("=== PAPER: %s ===\n%s", paper$label, paste(chunk_texts, collapse = "\n\n"))
-  }, character(1))
+      chunk_texts <- vapply(
+        seq_len(nrow(paper$chunks)),
+        function(i) {
+          hint <- if (!is.na(paper$chunks$section_hint[i])) paper$chunks$section_hint[i] else "general"
+          page_ref <- if (!isTRUE(is.na(paper$chunks$page_number[i]))) {
+            sprintf("p.%d, ", paper$chunks$page_number[i])
+          } else {
+            ""
+          }
+          sprintf("[%s%s] %s", page_ref, hint, paper$chunks$content[i])
+        },
+        character(1)
+      )
+
+      sprintf("=== PAPER: %s ===\n%s", paper$label, paste(chunk_texts, collapse = "\n\n"))
+    },
+    character(1)
+  )
 
   paste(sections, collapse = "\n\n")
 }
@@ -1138,11 +1371,18 @@ validate_gfm_table <- function(text) {
   table_lines <- trimws(lines[grepl("\\|", lines)])
   table_lines <- table_lines[nchar(table_lines) > 0]
 
-  if (length(table_lines) < 3) return(FALSE)  # header + separator + at least 1 row
+  if (length(table_lines) < 3) {
+    return(FALSE)
+  } # header + separator + at least 1 row
 
-  pipe_counts <- vapply(table_lines, function(l) {
-    nchar(gsub("[^|]", "", l))
-  }, integer(1), USE.NAMES = FALSE)
+  pipe_counts <- vapply(
+    table_lines,
+    function(l) {
+      nchar(gsub("[^|]", "", l))
+    },
+    integer(1),
+    USE.NAMES = FALSE
+  )
 
   length(unique(pipe_counts)) == 1
 }
@@ -1154,191 +1394,234 @@ validate_gfm_table <- function(text) {
 #' @param session_id Optional session token for cost logging
 #' @return GFM pipe table string with DOI injection, or error message string
 generate_lit_review_table <- function(con, config, notebook_id, session_id = NULL) {
-  tryCatch({
-    # API setup
-    provider <- provider_from_config(config, con)
-    api_key <- provider$api_key %||% ""
-    if (nchar(trimws(api_key)) == 0) {
-      return("API key not configured. Please add your OpenRouter API key in Settings.")
-    }
-    chat_model <- resolve_model_for_operation(config, "lit_review_table")
+  tryCatch(
+    {
+      # API setup
+      provider <- provider_from_config(config, con)
+      api_key <- provider$api_key %||% ""
+      if (nchar(trimws(api_key)) == 0) {
+        return("API key not configured. Please add your OpenRouter API key in Settings.")
+      }
+      chat_model <- resolve_model_for_operation(config, "lit_review_table")
 
-    # Get documents with metadata
-    docs <- dbGetQuery(con, "
+      # Get documents with metadata
+      docs <- dbGetQuery(
+        con,
+        "
       SELECT id, filename, title, authors, year, doi
       FROM documents WHERE notebook_id = ?
       ORDER BY year DESC NULLS LAST, filename
-    ", list(notebook_id))
+    ",
+        list(notebook_id)
+      )
 
-    if (nrow(docs) == 0) {
-      return("No documents found in this notebook.")
-    }
-
-    paper_count <- nrow(docs)
-
-    # Build paper labels with metadata fallback
-    paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
-      doc <- docs[i, ]
-      if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
-        authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
-        if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
-          # Extract last names - authors stored as JSON array of objects with display_name
-          if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
-            last_names <- vapply(authors_parsed$display_name, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else if (is.character(authors_parsed)) {
-            last_names <- vapply(authors_parsed, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else {
-            last_names <- "Unknown"
-          }
-
-          author_str <- if (length(last_names) > 2) {
-            paste0(last_names[1], " et al.")
-          } else if (length(last_names) == 2) {
-            paste0(last_names[1], " & ", last_names[2])
-          } else {
-            last_names[1]
-          }
-          label <- sprintf("%s (%d)", author_str, doc$year)
-        } else {
-          label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
-        }
-      } else {
-        label <- tools::file_path_sans_ext(doc$filename)
+      if (nrow(docs) == 0) {
+        return("No documents found in this notebook.")
       }
-      list(label = label, doi = doc$doi, doc_id = doc$id)
-    })
 
-    # Section-aware chunk retrieval with dynamic token budget
-    # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
-    max_context_tokens <- 80000L
-    chunks_per_paper <- 7L
+      paper_count <- nrow(docs)
 
-    repeat {
-      # Re-query chunks with current chunks_per_paper limit
-      papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+      # Build paper labels with metadata fallback
+      paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
         doc <- docs[i, ]
+        if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
+          authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
+          if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
+            # Extract last names - authors stored as JSON array of objects with display_name
+            if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed$display_name,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else if (is.character(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else {
+              last_names <- "Unknown"
+            }
 
-        # Try section-filtered first
-        section_chunks <- dbGetQuery(con, "
+            author_str <- if (length(last_names) > 2) {
+              paste0(last_names[1], " et al.")
+            } else if (length(last_names) == 2) {
+              paste0(last_names[1], " & ", last_names[2])
+            } else {
+              last_names[1]
+            }
+            label <- sprintf("%s (%d)", author_str, doc$year)
+          } else {
+            label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
+          }
+        } else {
+          label <- tools::file_path_sans_ext(doc$filename)
+        }
+        list(label = label, doi = doc$doi, doc_id = doc$id)
+      })
+
+      # Section-aware chunk retrieval with dynamic token budget
+      # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
+      max_context_tokens <- 80000L
+      chunks_per_paper <- 7L
+
+      repeat {
+        # Re-query chunks with current chunks_per_paper limit
+        papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+          doc <- docs[i, ]
+
+          # Try section-filtered first
+          section_chunks <- dbGetQuery(
+            con,
+            "
           SELECT chunk_index, content, page_number, section_hint
           FROM chunks
           WHERE source_id = ? AND section_hint IN ('methods', 'methodology', 'results', 'limitations', 'discussion', 'conclusion')
           ORDER BY chunk_index
           LIMIT ?
-        ", list(doc$id, chunks_per_paper))
+        ",
+            list(doc$id, chunks_per_paper)
+          )
 
-        if (nrow(section_chunks) < 2) {
-          # Fallback: distributed sampling
-          all_chunks <- dbGetQuery(con, "
+          if (nrow(section_chunks) < 2) {
+            # Fallback: distributed sampling
+            all_chunks <- dbGetQuery(
+              con,
+              "
             SELECT chunk_index, content, page_number,
                    COALESCE(section_hint, 'general') as section_hint
             FROM chunks WHERE source_id = ?
             ORDER BY chunk_index
-          ", list(doc$id))
+          ",
+              list(doc$id)
+            )
 
-          if (nrow(all_chunks) > chunks_per_paper) {
-            n <- nrow(all_chunks)
-            indices <- unique(c(1, 2, ceiling(n/2), n-1, n))
-            indices <- indices[indices >= 1 & indices <= n]
-            indices <- sort(head(indices, chunks_per_paper))
-            all_chunks <- all_chunks[indices, ]
+            if (nrow(all_chunks) > chunks_per_paper) {
+              n <- nrow(all_chunks)
+              indices <- unique(c(1, 2, ceiling(n / 2), n - 1, n))
+              indices <- indices[indices >= 1 & indices <= n]
+              indices <- sort(head(indices, chunks_per_paper))
+              all_chunks <- all_chunks[indices, ]
+            }
+            section_chunks <- all_chunks
           }
-          section_chunks <- all_chunks
+
+          list(label = paper_labels[[i]]$label, doc_id = doc$id, chunks = section_chunks)
+        })
+
+        # Estimate tokens
+        total_est <- sum(vapply(
+          papers_data,
+          function(p) {
+            if (is.null(p$chunks) || nrow(p$chunks) == 0) {
+              return(0)
+            }
+            ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
+          },
+          numeric(1)
+        ))
+
+        if (total_est <= max_context_tokens || chunks_per_paper <= 2L) {
+          break
         }
-
-        list(label = paper_labels[[i]]$label, doc_id = doc$id, chunks = section_chunks)
-      })
-
-      # Estimate tokens
-      total_est <- sum(vapply(papers_data, function(p) {
-        if (is.null(p$chunks) || nrow(p$chunks) == 0) return(0)
-        ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
-      }, numeric(1)))
-
-      if (total_est <= max_context_tokens || chunks_per_paper <= 2L) break
-      chunks_per_paper <- chunks_per_paper - 1L
-    }
-
-    # Token budget hard check after loop
-    context <- build_context_by_paper(papers_data)
-    est_tokens <- ceiling(nchar(context) / 4)
-    if (est_tokens > max_context_tokens) {
-      return(sprintf(
-        "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
-        round(est_tokens / 1000), round(max_context_tokens / 1000)
-      ))
-    }
-
-    # System prompt
-    task_instruction <- get_effective_prompt(con, "lit_review")
-    system_prompt <- paste0(
-      "You are a systematic review assistant. Generate a literature review comparison table in GFM (GitHub Flavored Markdown) pipe table format.\n\n",
-      task_instruction
-    )
-
-    # User prompt
-    user_prompt <- sprintf(
-      "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the literature review comparison table.",
-      paper_count, context
-    )
-
-    messages <- format_chat_messages(system_prompt, user_prompt)
-    result <- provider_chat_completion(provider, chat_model, messages)
-
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                            result$usage$prompt_tokens %||% 0,
-                            result$usage$completion_tokens %||% 0,
-                            is_local = is_local_provider(provider))
-      log_cost(con, "lit_review_table", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
-    }
-
-    response <- result$content
-
-    # Strip any markdown code fences the LLM might wrap the table in
-    response <- gsub("^```[a-z]*\\s*\n", "", response)
-    response <- gsub("\n```\\s*$", "", response)
-    response <- trimws(response)
-
-    if (!validate_gfm_table(response)) {
-      return("Table appears malformed. Please try again by clicking the Lit Review button.")
-    }
-
-    # DOI injection: replace Author/Year text with markdown links where DOI is available
-    for (pl in paper_labels) {
-      if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
-        # Use fixed string matching (labels don't need regex)
-        doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
-        response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        chunks_per_paper <- chunks_per_paper - 1L
       }
-    }
 
-    # Check for missing papers and add note
-    lines <- strsplit(response, "\n")[[1]]
-    data_rows <- lines[!grepl("^\\s*\\|[-:| ]+\\|\\s*$", lines)]  # exclude separator row
-    data_rows <- data_rows[grepl("\\|", data_rows)]
-    # Subtract 1 for header row
-    actual_rows <- length(data_rows) - 1
-    if (actual_rows < paper_count && actual_rows > 0) {
-      missing <- paper_count - actual_rows
-      response <- paste0(response, sprintf("\n\n*Note: %d paper(s) could not be analyzed and are not shown.*", missing))
-    }
+      # Token budget hard check after loop
+      context <- build_context_by_paper(papers_data)
+      est_tokens <- ceiling(nchar(context) / 4)
+      if (est_tokens > max_context_tokens) {
+        return(sprintf(
+          "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
+          round(est_tokens / 1000),
+          round(max_context_tokens / 1000)
+        ))
+      }
 
-    response
-  }, error = function(e) {
-    sprintf("Error generating literature review table: %s", e$message)
-  })
+      # System prompt
+      task_instruction <- get_effective_prompt(con, "lit_review")
+      system_prompt <- paste0(
+        "You are a systematic review assistant. Generate a literature review comparison table in GFM (GitHub Flavored Markdown) pipe table format.\n\n",
+        task_instruction
+      )
+
+      # User prompt
+      user_prompt <- sprintf(
+        "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the literature review comparison table.",
+        paper_count,
+        context
+      )
+
+      messages <- format_chat_messages(system_prompt, user_prompt)
+      result <- provider_chat_completion(provider, chat_model, messages)
+
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "lit_review_table",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      response <- result$content
+
+      # Strip any markdown code fences the LLM might wrap the table in
+      response <- gsub("^```[a-z]*\\s*\n", "", response)
+      response <- gsub("\n```\\s*$", "", response)
+      response <- trimws(response)
+
+      if (!validate_gfm_table(response)) {
+        return("Table appears malformed. Please try again by clicking the Lit Review button.")
+      }
+
+      # DOI injection: replace Author/Year text with markdown links where DOI is available
+      for (pl in paper_labels) {
+        if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
+          # Use fixed string matching (labels don't need regex)
+          doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
+          response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        }
+      }
+
+      # Check for missing papers and add note
+      lines <- strsplit(response, "\n")[[1]]
+      data_rows <- lines[!grepl("^\\s*\\|[-:| ]+\\|\\s*$", lines)] # exclude separator row
+      data_rows <- data_rows[grepl("\\|", data_rows)]
+      # Subtract 1 for header row
+      actual_rows <- length(data_rows) - 1
+      if (actual_rows < paper_count && actual_rows > 0) {
+        missing <- paper_count - actual_rows
+        response <- paste0(
+          response,
+          sprintf("\n\n*Note: %d paper(s) could not be analyzed and are not shown.*", missing)
+        )
+      }
+
+      response
+    },
+    error = function(e) {
+      sprintf("Error generating literature review table: %s", e$message)
+    }
+  )
 }
 
 #' Generate a methodology comparison table for all documents in a notebook
@@ -1348,192 +1631,235 @@ generate_lit_review_table <- function(con, config, notebook_id, session_id = NUL
 #' @param session_id Optional session token for cost logging
 #' @return GFM pipe table string with DOI injection, or error message string
 generate_methodology_extractor <- function(con, config, notebook_id, session_id = NULL) {
-  tryCatch({
-    # API setup
-    provider <- provider_from_config(config, con)
-    api_key <- provider$api_key %||% ""
-    if (nchar(trimws(api_key)) == 0) {
-      return("API key not configured. Please add your OpenRouter API key in Settings.")
-    }
-    chat_model <- resolve_model_for_operation(config, "methodology_extractor")
-    embed_model <- resolve_model_for_operation(config, "embedding")
+  tryCatch(
+    {
+      # API setup
+      provider <- provider_from_config(config, con)
+      api_key <- provider$api_key %||% ""
+      if (nchar(trimws(api_key)) == 0) {
+        return("API key not configured. Please add your OpenRouter API key in Settings.")
+      }
+      chat_model <- resolve_model_for_operation(config, "methodology_extractor")
+      embed_model <- resolve_model_for_operation(config, "embedding")
 
-    # Get documents with metadata
-    docs <- dbGetQuery(con, "
+      # Get documents with metadata
+      docs <- dbGetQuery(
+        con,
+        "
       SELECT id, filename, title, authors, year, doi
       FROM documents WHERE notebook_id = ?
       ORDER BY year DESC NULLS LAST, filename
-    ", list(notebook_id))
+    ",
+        list(notebook_id)
+      )
 
-    if (nrow(docs) == 0) {
-      return("No documents found in this notebook.")
-    }
-
-    paper_count <- nrow(docs)
-
-    # Build paper labels with metadata fallback
-    paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
-      doc <- docs[i, ]
-      if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
-        authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
-        if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
-          # Extract last names - authors stored as JSON array of objects with display_name
-          if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
-            last_names <- vapply(authors_parsed$display_name, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else if (is.character(authors_parsed)) {
-            last_names <- vapply(authors_parsed, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else {
-            last_names <- "Unknown"
-          }
-
-          author_str <- if (length(last_names) > 2) {
-            paste0(last_names[1], " et al.")
-          } else if (length(last_names) == 2) {
-            paste0(last_names[1], " & ", last_names[2])
-          } else {
-            last_names[1]
-          }
-          label <- sprintf("%s (%d)", author_str, doc$year)
-        } else {
-          label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
-        }
-      } else {
-        label <- tools::file_path_sans_ext(doc$filename)
+      if (nrow(docs) == 0) {
+        return("No documents found in this notebook.")
       }
-      list(label = label, doi = doc$doi, doc_id = doc$id)
-    })
 
-    # Section-aware chunk retrieval with dynamic token budget
-    # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
-    max_context_tokens <- 80000L
-    chunks_per_paper <- 7L
+      paper_count <- nrow(docs)
 
-    repeat {
-      # Re-query chunks with current chunks_per_paper limit
-      papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+      # Build paper labels with metadata fallback
+      paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
         doc <- docs[i, ]
+        if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
+          authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
+          if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
+            # Extract last names - authors stored as JSON array of objects with display_name
+            if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed$display_name,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else if (is.character(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else {
+              last_names <- "Unknown"
+            }
 
-        # Try section-filtered first (methods/methodology only)
-        section_chunks <- dbGetQuery(con, "
+            author_str <- if (length(last_names) > 2) {
+              paste0(last_names[1], " et al.")
+            } else if (length(last_names) == 2) {
+              paste0(last_names[1], " & ", last_names[2])
+            } else {
+              last_names[1]
+            }
+            label <- sprintf("%s (%d)", author_str, doc$year)
+          } else {
+            label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
+          }
+        } else {
+          label <- tools::file_path_sans_ext(doc$filename)
+        }
+        list(label = label, doi = doc$doi, doc_id = doc$id)
+      })
+
+      # Section-aware chunk retrieval with dynamic token budget
+      # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
+      max_context_tokens <- 80000L
+      chunks_per_paper <- 7L
+
+      repeat {
+        # Re-query chunks with current chunks_per_paper limit
+        papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+          doc <- docs[i, ]
+
+          # Try section-filtered first (methods/methodology only)
+          section_chunks <- dbGetQuery(
+            con,
+            "
           SELECT chunk_index, content, page_number, section_hint
           FROM chunks
           WHERE source_id = ? AND section_hint IN ('methods', 'methodology')
           ORDER BY chunk_index
           LIMIT ?
-        ", list(doc$id, chunks_per_paper))
+        ",
+            list(doc$id, chunks_per_paper)
+          )
 
-        if (nrow(section_chunks) < 2) {
-          # Fallback: distributed sampling
-          all_chunks <- dbGetQuery(con, "
+          if (nrow(section_chunks) < 2) {
+            # Fallback: distributed sampling
+            all_chunks <- dbGetQuery(
+              con,
+              "
             SELECT chunk_index, content, page_number,
                    COALESCE(section_hint, 'general') as section_hint
             FROM chunks WHERE source_id = ?
             ORDER BY chunk_index
-          ", list(doc$id))
+          ",
+              list(doc$id)
+            )
 
-          if (nrow(all_chunks) > chunks_per_paper) {
-            n <- nrow(all_chunks)
-            indices <- unique(c(1, 2, ceiling(n/2), n-1, n))
-            indices <- indices[indices >= 1 & indices <= n]
-            indices <- sort(head(indices, chunks_per_paper))
-            all_chunks <- all_chunks[indices, ]
+            if (nrow(all_chunks) > chunks_per_paper) {
+              n <- nrow(all_chunks)
+              indices <- unique(c(1, 2, ceiling(n / 2), n - 1, n))
+              indices <- indices[indices >= 1 & indices <= n]
+              indices <- sort(head(indices, chunks_per_paper))
+              all_chunks <- all_chunks[indices, ]
+            }
+            section_chunks <- all_chunks
           }
-          section_chunks <- all_chunks
+
+          list(label = paper_labels[[i]]$label, doc_id = doc$id, chunks = section_chunks)
+        })
+
+        # Estimate tokens
+        total_est <- sum(vapply(
+          papers_data,
+          function(p) {
+            if (is.null(p$chunks) || nrow(p$chunks) == 0) {
+              return(0)
+            }
+            ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
+          },
+          numeric(1)
+        ))
+
+        if (total_est <= max_context_tokens || chunks_per_paper <= 2L) {
+          break
         }
-
-        list(label = paper_labels[[i]]$label, doc_id = doc$id, chunks = section_chunks)
-      })
-
-      # Estimate tokens
-      total_est <- sum(vapply(papers_data, function(p) {
-        if (is.null(p$chunks) || nrow(p$chunks) == 0) return(0)
-        ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
-      }, numeric(1)))
-
-      if (total_est <= max_context_tokens || chunks_per_paper <= 2L) break
-      chunks_per_paper <- chunks_per_paper - 1L
-    }
-
-    # Token budget hard check after loop
-    context <- build_context_by_paper(papers_data)
-    est_tokens <- ceiling(nchar(context) / 4)
-    if (est_tokens > max_context_tokens) {
-      return(sprintf(
-        "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
-        round(est_tokens / 1000), round(max_context_tokens / 1000)
-      ))
-    }
-
-    # System prompt
-    task_instruction <- get_effective_prompt(con, "methodology")
-    system_prompt <- paste0(
-      "You are a methodology extraction assistant. Generate a table in GFM (GitHub Flavored Markdown) pipe table format.\n\n",
-      task_instruction
-    )
-
-    # User prompt
-    user_prompt <- sprintf(
-      "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the methodology comparison table.",
-      paper_count, context
-    )
-
-    messages <- format_chat_messages(system_prompt, user_prompt)
-    result <- provider_chat_completion(provider, chat_model, messages)
-
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                            result$usage$prompt_tokens %||% 0,
-                            result$usage$completion_tokens %||% 0,
-                            is_local = is_local_provider(provider))
-      log_cost(con, "methodology_extractor", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
-    }
-
-    response <- result$content
-
-    # Strip any markdown code fences the LLM might wrap the table in
-    response <- gsub("^```[a-z]*\\s*\n", "", response)
-    response <- gsub("\n```\\s*$", "", response)
-    response <- trimws(response)
-
-    if (!validate_gfm_table(response)) {
-      return("Table appears malformed. Please try again by clicking the Methods button.")
-    }
-
-    # DOI injection: replace Paper text with markdown links where DOI is available
-    for (pl in paper_labels) {
-      if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
-        # Use fixed string matching (labels don't need regex)
-        doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
-        response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        chunks_per_paper <- chunks_per_paper - 1L
       }
-    }
 
-    # Check for missing papers and add note
-    lines <- strsplit(response, "\n")[[1]]
-    data_rows <- lines[!grepl("^\\s*\\|[-:| ]+\\|\\s*$", lines)]  # exclude separator row
-    data_rows <- data_rows[grepl("\\|", data_rows)]
-    # Subtract 1 for header row
-    actual_rows <- length(data_rows) - 1
-    if (actual_rows < paper_count && actual_rows > 0) {
-      missing <- paper_count - actual_rows
-      response <- paste0(response, sprintf("\n\n*Note: %d paper(s) could not be analyzed and are not shown.*", missing))
-    }
+      # Token budget hard check after loop
+      context <- build_context_by_paper(papers_data)
+      est_tokens <- ceiling(nchar(context) / 4)
+      if (est_tokens > max_context_tokens) {
+        return(sprintf(
+          "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
+          round(est_tokens / 1000),
+          round(max_context_tokens / 1000)
+        ))
+      }
 
-    response
-  }, error = function(e) {
-    sprintf("Error generating methodology table: %s", e$message)
-  })
+      # System prompt
+      task_instruction <- get_effective_prompt(con, "methodology")
+      system_prompt <- paste0(
+        "You are a methodology extraction assistant. Generate a table in GFM (GitHub Flavored Markdown) pipe table format.\n\n",
+        task_instruction
+      )
+
+      # User prompt
+      user_prompt <- sprintf(
+        "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the methodology comparison table.",
+        paper_count,
+        context
+      )
+
+      messages <- format_chat_messages(system_prompt, user_prompt)
+      result <- provider_chat_completion(provider, chat_model, messages)
+
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "methodology_extractor",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      response <- result$content
+
+      # Strip any markdown code fences the LLM might wrap the table in
+      response <- gsub("^```[a-z]*\\s*\n", "", response)
+      response <- gsub("\n```\\s*$", "", response)
+      response <- trimws(response)
+
+      if (!validate_gfm_table(response)) {
+        return("Table appears malformed. Please try again by clicking the Methods button.")
+      }
+
+      # DOI injection: replace Paper text with markdown links where DOI is available
+      for (pl in paper_labels) {
+        if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
+          # Use fixed string matching (labels don't need regex)
+          doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
+          response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        }
+      }
+
+      # Check for missing papers and add note
+      lines <- strsplit(response, "\n")[[1]]
+      data_rows <- lines[!grepl("^\\s*\\|[-:| ]+\\|\\s*$", lines)] # exclude separator row
+      data_rows <- data_rows[grepl("\\|", data_rows)]
+      # Subtract 1 for header row
+      actual_rows <- length(data_rows) - 1
+      if (actual_rows < paper_count && actual_rows > 0) {
+        missing <- paper_count - actual_rows
+        response <- paste0(
+          response,
+          sprintf("\n\n*Note: %d paper(s) could not be analyzed and are not shown.*", missing)
+        )
+      }
+
+      response
+    },
+    error = function(e) {
+      sprintf("Error generating methodology table: %s", e$message)
+    }
+  )
 }
 
 #' Generate Gap Analysis Report
@@ -1548,200 +1874,240 @@ generate_methodology_extractor <- function(con, config, notebook_id, session_id 
 #' @return Character string with narrative gap analysis or error message
 #' @export
 generate_gap_analysis <- function(con, config, notebook_id, session_id = NULL) {
-  tryCatch({
-    # API setup
-    provider <- provider_from_config(config, con)
-    api_key <- provider$api_key %||% ""
-    if (nchar(trimws(api_key)) == 0) {
-      return("API key not configured. Please add your OpenRouter API key in Settings.")
-    }
-    chat_model <- resolve_model_for_operation(config, "gap_analysis")
-    embed_model <- resolve_model_for_operation(config, "embedding")
+  tryCatch(
+    {
+      # API setup
+      provider <- provider_from_config(config, con)
+      api_key <- provider$api_key %||% ""
+      if (nchar(trimws(api_key)) == 0) {
+        return("API key not configured. Please add your OpenRouter API key in Settings.")
+      }
+      chat_model <- resolve_model_for_operation(config, "gap_analysis")
+      embed_model <- resolve_model_for_operation(config, "embedding")
 
-    # Get documents with metadata
-    docs <- dbGetQuery(con, "
+      # Get documents with metadata
+      docs <- dbGetQuery(
+        con,
+        "
       SELECT id, filename, title, authors, year, doi
       FROM documents WHERE notebook_id = ?
       ORDER BY year DESC NULLS LAST, filename
-    ", list(notebook_id))
+    ",
+        list(notebook_id)
+      )
 
-    if (nrow(docs) == 0) {
-      return("No documents found in this notebook.")
-    }
-
-    # Minimum 3 papers threshold for gap analysis
-    if (nrow(docs) < 3) {
-      return("Gap analysis requires at least 3 papers to identify meaningful patterns.")
-    }
-
-    paper_count <- nrow(docs)
-
-    # Build paper labels with metadata fallback
-    paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
-      doc <- docs[i, ]
-      if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
-        authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
-        if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
-          # Extract last names - authors stored as JSON array of objects with display_name
-          if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
-            last_names <- vapply(authors_parsed$display_name, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else if (is.character(authors_parsed)) {
-            last_names <- vapply(authors_parsed, function(a) {
-              parts <- strsplit(trimws(a), "\\s+")[[1]]
-              parts[length(parts)]
-            }, character(1))
-          } else {
-            last_names <- "Unknown"
-          }
-
-          author_str <- if (length(last_names) > 2) {
-            paste0(last_names[1], " et al.")
-          } else if (length(last_names) == 2) {
-            paste0(last_names[1], " & ", last_names[2])
-          } else {
-            last_names[1]
-          }
-          label <- sprintf("%s (%d)", author_str, doc$year)
-        } else {
-          label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
-        }
-      } else {
-        label <- tools::file_path_sans_ext(doc$filename)
+      if (nrow(docs) == 0) {
+        return("No documents found in this notebook.")
       }
-      list(label = label, doi = doc$doi, doc_id = doc$id)
-    })
 
-    # Section-aware chunk retrieval with dynamic token budget
-    # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
-    max_context_tokens <- 80000L
-    chunks_per_paper <- 7L
-    papers_with_fallback <- character(0)  # Track papers that used fallback
+      # Minimum 3 papers threshold for gap analysis
+      if (nrow(docs) < 3) {
+        return("Gap analysis requires at least 3 papers to identify meaningful patterns.")
+      }
 
-    repeat {
-      # Re-query chunks with current chunks_per_paper limit
-      papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+      paper_count <- nrow(docs)
+
+      # Build paper labels with metadata fallback
+      paper_labels <- lapply(seq_len(nrow(docs)), function(i) {
         doc <- docs[i, ]
+        if (!is.na(doc$title) && !is.na(doc$authors) && !is.na(doc$year)) {
+          authors_parsed <- tryCatch(jsonlite::fromJSON(doc$authors), error = function(e) NULL)
+          if (!is.null(authors_parsed) && length(authors_parsed) > 0) {
+            # Extract last names - authors stored as JSON array of objects with display_name
+            if (is.data.frame(authors_parsed) && "display_name" %in% names(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed$display_name,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else if (is.character(authors_parsed)) {
+              last_names <- vapply(
+                authors_parsed,
+                function(a) {
+                  parts <- strsplit(trimws(a), "\\s+")[[1]]
+                  parts[length(parts)]
+                },
+                character(1)
+              )
+            } else {
+              last_names <- "Unknown"
+            }
 
-        # Try section-filtered first (discussion/limitations/future_work only)
-        section_chunks <- dbGetQuery(con, "
+            author_str <- if (length(last_names) > 2) {
+              paste0(last_names[1], " et al.")
+            } else if (length(last_names) == 2) {
+              paste0(last_names[1], " & ", last_names[2])
+            } else {
+              last_names[1]
+            }
+            label <- sprintf("%s (%d)", author_str, doc$year)
+          } else {
+            label <- sprintf("Unknown (%s)", if (!is.na(doc$year)) as.character(doc$year) else "n.d.")
+          }
+        } else {
+          label <- tools::file_path_sans_ext(doc$filename)
+        }
+        list(label = label, doi = doc$doi, doc_id = doc$id)
+      })
+
+      # Section-aware chunk retrieval with dynamic token budget
+      # CRITICAL: lapply is INSIDE the repeat loop so re-querying occurs when chunks_per_paper is reduced
+      max_context_tokens <- 80000L
+      chunks_per_paper <- 7L
+      papers_with_fallback <- character(0) # Track papers that used fallback
+
+      repeat {
+        # Re-query chunks with current chunks_per_paper limit
+        papers_data <- lapply(seq_len(nrow(docs)), function(i) {
+          doc <- docs[i, ]
+
+          # Try section-filtered first (discussion/limitations/future_work only)
+          section_chunks <- dbGetQuery(
+            con,
+            "
           SELECT chunk_index, content, page_number, section_hint
           FROM chunks
           WHERE source_id = ? AND section_hint IN ('discussion', 'limitations', 'future_work')
           ORDER BY chunk_index
           LIMIT ?
-        ", list(doc$id, chunks_per_paper))
+        ",
+            list(doc$id, chunks_per_paper)
+          )
 
-        used_fallback <- FALSE
-        if (nrow(section_chunks) < 2) {
-          # Fallback: distributed sampling
-          all_chunks <- dbGetQuery(con, "
+          used_fallback <- FALSE
+          if (nrow(section_chunks) < 2) {
+            # Fallback: distributed sampling
+            all_chunks <- dbGetQuery(
+              con,
+              "
             SELECT chunk_index, content, page_number,
                    COALESCE(section_hint, 'general') as section_hint
             FROM chunks WHERE source_id = ?
             ORDER BY chunk_index
-          ", list(doc$id))
+          ",
+              list(doc$id)
+            )
 
-          if (nrow(all_chunks) > chunks_per_paper) {
-            n <- nrow(all_chunks)
-            indices <- unique(c(1, 2, ceiling(n/2), n-1, n))
-            indices <- indices[indices >= 1 & indices <= n]
-            indices <- sort(head(indices, chunks_per_paper))
-            all_chunks <- all_chunks[indices, ]
+            if (nrow(all_chunks) > chunks_per_paper) {
+              n <- nrow(all_chunks)
+              indices <- unique(c(1, 2, ceiling(n / 2), n - 1, n))
+              indices <- indices[indices >= 1 & indices <= n]
+              indices <- sort(head(indices, chunks_per_paper))
+              all_chunks <- all_chunks[indices, ]
+            }
+            section_chunks <- all_chunks
+            used_fallback <- TRUE
           }
-          section_chunks <- all_chunks
-          used_fallback <- TRUE
+
+          list(
+            label = paper_labels[[i]]$label,
+            doc_id = doc$id,
+            chunks = section_chunks,
+            used_fallback = used_fallback
+          )
+        })
+
+        # Track which papers used fallback (for transparency note)
+        papers_with_fallback <- vapply(papers_data, function(p) p$used_fallback, logical(1))
+
+        # Estimate tokens
+        total_est <- sum(vapply(
+          papers_data,
+          function(p) {
+            if (is.null(p$chunks) || nrow(p$chunks) == 0) {
+              return(0)
+            }
+            ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
+          },
+          numeric(1)
+        ))
+
+        if (total_est <= max_context_tokens || chunks_per_paper <= 2L) {
+          break
         }
-
-        list(
-          label = paper_labels[[i]]$label,
-          doc_id = doc$id,
-          chunks = section_chunks,
-          used_fallback = used_fallback
-        )
-      })
-
-      # Track which papers used fallback (for transparency note)
-      papers_with_fallback <- vapply(papers_data, function(p) p$used_fallback, logical(1))
-
-      # Estimate tokens
-      total_est <- sum(vapply(papers_data, function(p) {
-        if (is.null(p$chunks) || nrow(p$chunks) == 0) return(0)
-        ceiling(nchar(paste(p$chunks$content, collapse = " ")) / 4)
-      }, numeric(1)))
-
-      if (total_est <= max_context_tokens || chunks_per_paper <= 2L) break
-      chunks_per_paper <- chunks_per_paper - 1L
-    }
-
-    # Token budget hard check after loop
-    context <- build_context_by_paper(papers_data)
-    est_tokens <- ceiling(nchar(context) / 4)
-    if (est_tokens > max_context_tokens) {
-      return(sprintf(
-        "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
-        round(est_tokens / 1000), round(max_context_tokens / 1000)
-      ))
-    }
-
-    # System prompt for gap analysis
-    task_instruction <- get_effective_prompt(con, "gap_analysis")
-    system_prompt <- paste0(
-      "You are a research gap analyst. Generate a narrative prose gap analysis report.\n\n",
-      task_instruction
-    )
-
-    # User prompt
-    user_prompt <- sprintf(
-      "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the gap analysis report.",
-      paper_count, context
-    )
-
-    messages <- format_chat_messages(system_prompt, user_prompt)
-    result <- provider_chat_completion(provider, chat_model, messages)
-
-    if (!is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(chat_model,
-                            result$usage$prompt_tokens %||% 0,
-                            result$usage$completion_tokens %||% 0,
-                            is_local = is_local_provider(provider))
-      log_cost(con, "gap_analysis", chat_model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
-    }
-
-    response <- result$content
-
-    # Strip any markdown code fences the LLM might wrap the response in
-    response <- gsub("^```[a-z]*\\s*\n", "", response)
-    response <- gsub("\n```\\s*$", "", response)
-    response <- trimws(response)
-
-    # DOI injection: replace citations with markdown links where DOI is available
-    for (pl in paper_labels) {
-      if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
-        # Create pattern that matches the label in citation format
-        # Pattern: match the label anywhere it appears in text
-        doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
-        response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        chunks_per_paper <- chunks_per_paper - 1L
       }
-    }
 
-    # Coverage transparency note if any papers used fallback
-    if (any(papers_with_fallback)) {
-      response <- paste0(
-        response,
-        "\n\n---\n*Note: Some papers lacked structured Discussion/Limitations sections; analysis drew from available content.*"
+      # Token budget hard check after loop
+      context <- build_context_by_paper(papers_data)
+      est_tokens <- ceiling(nchar(context) / 4)
+      if (est_tokens > max_context_tokens) {
+        return(sprintf(
+          "The combined document content (~%dk tokens) exceeds the analysis limit (%dk). Consider splitting documents across multiple notebooks or reducing the number of papers.",
+          round(est_tokens / 1000),
+          round(max_context_tokens / 1000)
+        ))
+      }
+
+      # System prompt for gap analysis
+      task_instruction <- get_effective_prompt(con, "gap_analysis")
+      system_prompt <- paste0(
+        "You are a research gap analyst. Generate a narrative prose gap analysis report.\n\n",
+        task_instruction
       )
-    }
 
-    response
-  }, error = function(e) {
-    sprintf("Error generating gap analysis: %s", e$message)
-  })
+      # User prompt
+      user_prompt <- sprintf(
+        "===== DOCUMENTS (%d papers) =====\n%s\n===== END =====\n\nGenerate the gap analysis report.",
+        paper_count,
+        context
+      )
+
+      messages <- format_chat_messages(system_prompt, user_prompt)
+      result <- provider_chat_completion(provider, chat_model, messages)
+
+      if (!is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          is_local = is_local_provider(provider)
+        )
+        log_cost(
+          con,
+          "gap_analysis",
+          chat_model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      response <- result$content
+
+      # Strip any markdown code fences the LLM might wrap the response in
+      response <- gsub("^```[a-z]*\\s*\n", "", response)
+      response <- gsub("\n```\\s*$", "", response)
+      response <- trimws(response)
+
+      # DOI injection: replace citations with markdown links where DOI is available
+      for (pl in paper_labels) {
+        if (!is.na(pl$doi) && nchar(pl$doi) > 0) {
+          # Create pattern that matches the label in citation format
+          # Pattern: match the label anywhere it appears in text
+          doi_link <- sprintf("[%s](https://doi.org/%s)", pl$label, pl$doi)
+          response <- gsub(pl$label, doi_link, response, fixed = TRUE)
+        }
+      }
+
+      # Coverage transparency note if any papers used fallback
+      if (any(papers_with_fallback)) {
+        response <- paste0(
+          response,
+          "\n\n---\n*Note: Some papers lacked structured Discussion/Limitations sections; analysis drew from available content.*"
+        )
+      }
+
+      response
+    },
+    error = function(e) {
+      sprintf("Error generating gap analysis: %s", e$message)
+    }
+  )
 }

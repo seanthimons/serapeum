@@ -19,12 +19,15 @@ load_bundled_aa_data <- function(base_path = NULL) {
     return(empty_aa_frame())
   }
 
-  tryCatch({
-    readRDS(path)
-  }, error = function(e) {
-    message("[AA] Failed to load bundled data: ", e$message)
-    empty_aa_frame()
-  })
+  tryCatch(
+    {
+      readRDS(path)
+    },
+    error = function(e) {
+      message("[AA] Failed to load bundled data: ", e$message)
+      empty_aa_frame()
+    }
+  )
 }
 
 #' Fetch latest AA data from API
@@ -40,20 +43,28 @@ fetch_aa_models <- function(api_key) {
     req_headers("x-api-key" = api_key) |>
     req_timeout(15)
 
-  resp <- tryCatch({
-    req_perform(req)
-  }, error = function(e) {
-    stop("Failed to reach Artificial Analytics API: ", e$message)
-  })
+  resp <- tryCatch(
+    {
+      req_perform(req)
+    },
+    error = function(e) {
+      stop("Failed to reach Artificial Analytics API: ", e$message)
+    }
+  )
 
-  body <- tryCatch({
-    resp_body_json(resp)
-  }, error = function(e) {
-    warning("Artificial Analytics API returned non-JSON response: ", e$message)
-    return(empty_aa_frame())
-  })
+  body <- tryCatch(
+    {
+      resp_body_json(resp)
+    },
+    error = function(e) {
+      warning("Artificial Analytics API returned non-JSON response: ", e$message)
+      return(empty_aa_frame())
+    }
+  )
 
-  if (inherits(body, "data.frame")) return(body)
+  if (inherits(body, "data.frame")) {
+    return(body)
+  }
 
   # API returns an array of model objects
   models <- if (is.list(body) && !is.null(body$data)) body$data else body
@@ -71,27 +82,41 @@ fetch_aa_models <- function(api_key) {
 #' @return Data frame of AA model data
 get_aa_models <- function(con) {
   # Try DB cache first
-  cached <- tryCatch({
-    raw <- get_db_setting(con, "aa_model_cache")
-    if (!is.null(raw) && !is.null(raw$models)) {
-      models <- raw$models
-      # fromJSON may return a data.frame or list — handle both
-      if (is.data.frame(models)) {
-        # Already a data frame from simplified JSON
-        names_needed <- c("aa_model_id", "aa_model_name", "aa_model_slug",
-                          "creator_name", "intelligence_index", "coding_index",
-                          "tokens_per_second", "ttft_seconds",
-                          "price_input_1m", "price_output_1m", "price_blended_1m")
-        missing <- setdiff(names_needed, names(models))
-        for (col in missing) models[[col]] <- NA
-        models
+  cached <- tryCatch(
+    {
+      raw <- get_db_setting(con, "aa_model_cache")
+      if (!is.null(raw) && !is.null(raw$models)) {
+        models <- raw$models
+        # fromJSON may return a data.frame or list — handle both
+        if (is.data.frame(models)) {
+          # Already a data frame from simplified JSON
+          names_needed <- c(
+            "aa_model_id",
+            "aa_model_name",
+            "aa_model_slug",
+            "creator_name",
+            "intelligence_index",
+            "coding_index",
+            "tokens_per_second",
+            "ttft_seconds",
+            "price_input_1m",
+            "price_output_1m",
+            "price_blended_1m"
+          )
+          missing <- setdiff(names_needed, names(models))
+          for (col in missing) {
+            models[[col]] <- NA
+          }
+          models
+        } else {
+          parse_aa_models(models)
+        }
       } else {
-        parse_aa_models(models)
+        NULL
       }
-    } else {
-      NULL
-    }
-  }, error = function(e) NULL)
+    },
+    error = function(e) NULL
+  )
 
   if (!is.null(cached) && nrow(cached) > 0) {
     return(cached)
@@ -125,14 +150,19 @@ load_aa_model_mapping <- function(base_path = NULL) {
     "data/support/aa_model_mapping.json"
   )
   path <- Find(file.exists, candidates)
-  if (is.null(path)) return(character())
+  if (is.null(path)) {
+    return(character())
+  }
 
-  tryCatch({
-    raw <- jsonlite::fromJSON(path)
-    # Remove comment entries
-    raw <- raw[!grepl("^_", names(raw))]
-    unlist(raw)
-  }, error = function(e) character())
+  tryCatch(
+    {
+      raw <- jsonlite::fromJSON(path)
+      # Remove comment entries
+      raw <- raw[!grepl("^_", names(raw))]
+      unlist(raw)
+    },
+    error = function(e) character()
+  )
 }
 
 #' Normalize a model ID for fuzzy matching
@@ -161,8 +191,12 @@ normalize_model_id <- function(model_id) {
 #' @param mapping Manual mapping (from load_aa_model_mapping)
 #' @return Single-row data frame of AA data, or NULL if no match
 match_aa_model <- function(openrouter_id, aa_df, mapping = NULL, base_path = NULL) {
-  if (is.null(openrouter_id) || is.na(openrouter_id) || !nzchar(openrouter_id)) return(NULL)
-  if (is.null(aa_df) || nrow(aa_df) == 0) return(NULL)
+  if (is.null(openrouter_id) || is.na(openrouter_id) || !nzchar(openrouter_id)) {
+    return(NULL)
+  }
+  if (is.null(aa_df) || nrow(aa_df) == 0) {
+    return(NULL)
+  }
 
   if (is.null(mapping)) {
     mapping <- load_aa_model_mapping(base_path)
@@ -207,12 +241,13 @@ enrich_models_with_aa <- function(models_df, aa_df, base_path = NULL) {
   aa_data <- lapply(models_df$id, function(model_id) {
     row <- match_aa_model(model_id, aa_df, mapping)
     if (is.null(row)) {
-      list(intelligence_index = NA_real_, tokens_per_second = NA_real_,
-           price_blended_1m = NA_real_)
+      list(intelligence_index = NA_real_, tokens_per_second = NA_real_, price_blended_1m = NA_real_)
     } else {
-      list(intelligence_index = row$intelligence_index,
-           tokens_per_second = row$tokens_per_second,
-           price_blended_1m = row$price_blended_1m)
+      list(
+        intelligence_index = row$intelligence_index,
+        tokens_per_second = row$tokens_per_second,
+        price_blended_1m = row$price_blended_1m
+      )
     }
   })
 
@@ -233,18 +268,28 @@ enrich_models_with_aa <- function(models_df, aa_df, base_path = NULL) {
 suggest_model_for_slot <- function(models_df, slot = c("fast", "quality", "embedding")) {
   slot <- match.arg(slot)
 
-  if (is.null(models_df) || nrow(models_df) == 0) return(NULL)
+  if (is.null(models_df) || nrow(models_df) == 0) {
+    return(NULL)
+  }
 
-  if (slot == "embedding") return(NULL)  # Keep current default
+  if (slot == "embedding") {
+    return(NULL)
+  } # Keep current default
 
   if (slot == "fast") {
     # Cheapest model with intelligence >= 50
-    candidates <- models_df[!is.na(models_df$intelligence_index) &
-                              models_df$intelligence_index >= 50, , drop = FALSE]
+    candidates <- models_df[
+      !is.na(models_df$intelligence_index) &
+        models_df$intelligence_index >= 50,
+      ,
+      drop = FALSE
+    ]
     if (nrow(candidates) == 0) {
       # Fallback: prefer models with "mini" or "flash" in name
       flash_models <- models_df[grepl("mini|flash|lite", tolower(models_df$name)), , drop = FALSE]
-      if (nrow(flash_models) > 0) return(flash_models$id[1])
+      if (nrow(flash_models) > 0) {
+        return(flash_models$id[1])
+      }
       return(NULL)
     }
     candidates <- candidates[order(candidates$price_blended_1m, na.last = TRUE), , drop = FALSE]
@@ -254,9 +299,15 @@ suggest_model_for_slot <- function(models_df, slot = c("fast", "quality", "embed
   if (slot == "quality") {
     # Highest intelligence with price <= $10/M
     candidates <- models_df[!is.na(models_df$intelligence_index), , drop = FALSE]
-    candidates <- candidates[is.na(candidates$price_blended_1m) |
-                               candidates$price_blended_1m <= 10, , drop = FALSE]
-    if (nrow(candidates) == 0) return(NULL)
+    candidates <- candidates[
+      is.na(candidates$price_blended_1m) |
+        candidates$price_blended_1m <= 10,
+      ,
+      drop = FALSE
+    ]
+    if (nrow(candidates) == 0) {
+      return(NULL)
+    }
     candidates <- candidates[order(-candidates$intelligence_index), , drop = FALSE]
     return(candidates$id[1])
   }
@@ -271,36 +322,70 @@ suggest_model_for_slot <- function(models_df, slot = c("fast", "quality", "embed
 #' @param models List of model objects
 #' @return Data frame with standardized columns
 parse_aa_models <- function(models) {
-  if (length(models) == 0) return(empty_aa_frame())
+  if (length(models) == 0) {
+    return(empty_aa_frame())
+  }
 
   data.frame(
     aa_model_id = vapply(models, function(m) m$aa_model_id %||% m$id %||% "", character(1)),
     aa_model_name = vapply(models, function(m) m$aa_model_name %||% m$name %||% "", character(1)),
     aa_model_slug = vapply(models, function(m) m$aa_model_slug %||% m$slug %||% "", character(1)),
-    creator_name = vapply(models, function(m) {
-      m$creator_name %||% m$model_creator$name %||% ""
-    }, character(1)),
-    intelligence_index = vapply(models, function(m) {
-      as.numeric(m$intelligence_index %||% m$evaluations$artificial_analysis_intelligence_index %||% NA_real_)
-    }, numeric(1)),
-    coding_index = vapply(models, function(m) {
-      as.numeric(m$coding_index %||% m$evaluations$artificial_analysis_coding_index %||% NA_real_)
-    }, numeric(1)),
-    tokens_per_second = vapply(models, function(m) {
-      as.numeric(m$tokens_per_second %||% m$median_output_tokens_per_second %||% NA_real_)
-    }, numeric(1)),
-    ttft_seconds = vapply(models, function(m) {
-      as.numeric(m$ttft_seconds %||% m$median_time_to_first_token_seconds %||% NA_real_)
-    }, numeric(1)),
-    price_input_1m = vapply(models, function(m) {
-      as.numeric(m$price_input_1m %||% m$pricing$price_1m_input_tokens %||% NA_real_)
-    }, numeric(1)),
-    price_output_1m = vapply(models, function(m) {
-      as.numeric(m$price_output_1m %||% m$pricing$price_1m_output_tokens %||% NA_real_)
-    }, numeric(1)),
-    price_blended_1m = vapply(models, function(m) {
-      as.numeric(m$price_blended_1m %||% m$pricing$price_1m_blended_3_to_1 %||% NA_real_)
-    }, numeric(1)),
+    creator_name = vapply(
+      models,
+      function(m) {
+        m$creator_name %||% m$model_creator$name %||% ""
+      },
+      character(1)
+    ),
+    intelligence_index = vapply(
+      models,
+      function(m) {
+        as.numeric(m$intelligence_index %||% m$evaluations$artificial_analysis_intelligence_index %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    coding_index = vapply(
+      models,
+      function(m) {
+        as.numeric(m$coding_index %||% m$evaluations$artificial_analysis_coding_index %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    tokens_per_second = vapply(
+      models,
+      function(m) {
+        as.numeric(m$tokens_per_second %||% m$median_output_tokens_per_second %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    ttft_seconds = vapply(
+      models,
+      function(m) {
+        as.numeric(m$ttft_seconds %||% m$median_time_to_first_token_seconds %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    price_input_1m = vapply(
+      models,
+      function(m) {
+        as.numeric(m$price_input_1m %||% m$pricing$price_1m_input_tokens %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    price_output_1m = vapply(
+      models,
+      function(m) {
+        as.numeric(m$price_output_1m %||% m$pricing$price_1m_output_tokens %||% NA_real_)
+      },
+      numeric(1)
+    ),
+    price_blended_1m = vapply(
+      models,
+      function(m) {
+        as.numeric(m$price_blended_1m %||% m$pricing$price_1m_blended_3_to_1 %||% NA_real_)
+      },
+      numeric(1)
+    ),
     stringsAsFactors = FALSE
   )
 }
@@ -308,11 +393,17 @@ parse_aa_models <- function(models) {
 #' Empty AA data frame with correct column types
 empty_aa_frame <- function() {
   data.frame(
-    aa_model_id = character(), aa_model_name = character(),
-    aa_model_slug = character(), creator_name = character(),
-    intelligence_index = numeric(), coding_index = numeric(),
-    tokens_per_second = numeric(), ttft_seconds = numeric(),
-    price_input_1m = numeric(), price_output_1m = numeric(),
-    price_blended_1m = numeric(), stringsAsFactors = FALSE
+    aa_model_id = character(),
+    aa_model_name = character(),
+    aa_model_slug = character(),
+    creator_name = character(),
+    intelligence_index = numeric(),
+    coding_index = numeric(),
+    tokens_per_second = numeric(),
+    ttft_seconds = numeric(),
+    price_input_1m = numeric(),
+    price_output_1m = numeric(),
+    price_blended_1m = numeric(),
+    stringsAsFactors = FALSE
   )
 }

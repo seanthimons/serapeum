@@ -37,14 +37,16 @@ get_notebook_ragnar_path <- function(notebook_id) {
 #' @examples
 #' encode_origin_metadata("paper.pdf#page=5", "conclusion", "10.1234/abc", "pdf")
 #' # Returns: "paper.pdf#page=5|section=conclusion|doi=10.1234/abc|type=pdf"
-encode_origin_metadata <- function(base_origin,
-                                    section_hint = "general",
-                                    doi = NULL,
-                                    source_type = "pdf",
-                                    source_id = NULL,
-                                    chunk_index = NULL,
-                                    page_number = NULL,
-                                    page_range = NULL) {
+encode_origin_metadata <- function(
+  base_origin,
+  section_hint = "general",
+  doi = NULL,
+  source_type = "pdf",
+  source_id = NULL,
+  chunk_index = NULL,
+  page_number = NULL,
+  page_range = NULL
+) {
   # Validate required fields
   if (is.null(section_hint) || is.na(section_hint) || nchar(trimws(section_hint)) == 0) {
     stop("section_hint must be a non-empty string")
@@ -81,14 +83,102 @@ encode_origin_metadata <- function(base_origin,
 #' #               doi="10.1234/abc", source_type="pdf")
 decode_origin_metadata <- function(origin) {
   # Wrap in tryCatch for graceful fallback
-  tryCatch({
-    # Split on pipe delimiter
-    parts <- strsplit(origin, "\\|", fixed = FALSE)[[1]]
+  tryCatch(
+    {
+      # Split on pipe delimiter
+      parts <- strsplit(origin, "\\|", fixed = FALSE)[[1]]
 
-    if (length(parts) == 0) {
-      # Empty string
-      return(list(
-        base_origin = "",
+      if (length(parts) == 0) {
+        # Empty string
+        return(list(
+          base_origin = "",
+          section_hint = "general",
+          doi = NA_character_,
+          source_type = NA_character_,
+          source_id = NA_character_,
+          chunk_index = NA_integer_,
+          page_number = NA_integer_,
+          page_range = NA_character_
+        ))
+      }
+
+      # First element is always base_origin
+      base_origin <- parts[1]
+
+      # Parse remaining elements as key=value pairs
+      metadata <- list(
+        section_hint = "general", # Default fallback
+        doi = NA_character_,
+        source_type = NA_character_,
+        source_id = NA_character_,
+        chunk_index = NA_integer_,
+        page_number = NA_integer_,
+        page_range = NA_character_
+      )
+
+      if (length(parts) > 1) {
+        for (i in 2:length(parts)) {
+          kv <- strsplit(parts[i], "=", fixed = TRUE)[[1]]
+          if (length(kv) == 2) {
+            key <- trimws(kv[1])
+            value <- trimws(kv[2])
+
+            if (key == "section") {
+              metadata$section_hint <- value
+            } else if (key == "doi") {
+              metadata$doi <- value
+            } else if (key == "type") {
+              metadata$source_type <- value
+            } else if (key == "source_id") {
+              metadata$source_id <- value
+            } else if (key == "chunk") {
+              metadata$chunk_index <- suppressWarnings(as.integer(value))
+            } else if (key == "page") {
+              metadata$page_number <- suppressWarnings(as.integer(value))
+            } else if (key == "page_range") {
+              metadata$page_range <- value
+            }
+          }
+        }
+      }
+
+      if (is.na(metadata$source_id) || !nzchar(metadata$source_id)) {
+        if (grepl("^abstract:", base_origin)) {
+          metadata$source_id <- sub("#.*$", "", sub("^abstract:", "", base_origin))
+        } else if (grepl("^document:", base_origin)) {
+          metadata$source_id <- sub("#.*$", "", sub("^document:", "", base_origin))
+        }
+      }
+
+      if (is.na(metadata$page_number)) {
+        page_match <- regmatches(base_origin, regexec("#page=(\\d+)", base_origin))[[1]]
+        if (length(page_match) >= 2) {
+          metadata$page_number <- as.integer(page_match[2])
+        }
+      }
+
+      if (
+        (is.na(metadata$page_range) || !nzchar(metadata$page_range)) &&
+          !is.na(metadata$page_number)
+      ) {
+        metadata$page_range <- as.character(metadata$page_number)
+      }
+
+      list(
+        base_origin = base_origin,
+        section_hint = metadata$section_hint,
+        doi = metadata$doi,
+        source_type = metadata$source_type,
+        source_id = metadata$source_id,
+        chunk_index = metadata$chunk_index,
+        page_number = metadata$page_number,
+        page_range = metadata$page_range
+      )
+    },
+    error = function(e) {
+      # Graceful fallback on any parsing error
+      list(
+        base_origin = origin,
         section_hint = "general",
         doi = NA_character_,
         source_type = NA_character_,
@@ -96,92 +186,9 @@ decode_origin_metadata <- function(origin) {
         chunk_index = NA_integer_,
         page_number = NA_integer_,
         page_range = NA_character_
-      ))
+      )
     }
-
-    # First element is always base_origin
-    base_origin <- parts[1]
-
-    # Parse remaining elements as key=value pairs
-    metadata <- list(
-      section_hint = "general",  # Default fallback
-      doi = NA_character_,
-      source_type = NA_character_,
-      source_id = NA_character_,
-      chunk_index = NA_integer_,
-      page_number = NA_integer_,
-      page_range = NA_character_
-    )
-
-    if (length(parts) > 1) {
-      for (i in 2:length(parts)) {
-        kv <- strsplit(parts[i], "=", fixed = TRUE)[[1]]
-        if (length(kv) == 2) {
-          key <- trimws(kv[1])
-          value <- trimws(kv[2])
-
-          if (key == "section") {
-            metadata$section_hint <- value
-          } else if (key == "doi") {
-            metadata$doi <- value
-          } else if (key == "type") {
-            metadata$source_type <- value
-          } else if (key == "source_id") {
-            metadata$source_id <- value
-          } else if (key == "chunk") {
-            metadata$chunk_index <- suppressWarnings(as.integer(value))
-          } else if (key == "page") {
-            metadata$page_number <- suppressWarnings(as.integer(value))
-          } else if (key == "page_range") {
-            metadata$page_range <- value
-          }
-        }
-      }
-    }
-
-    if (is.na(metadata$source_id) || !nzchar(metadata$source_id)) {
-      if (grepl("^abstract:", base_origin)) {
-        metadata$source_id <- sub("#.*$", "", sub("^abstract:", "", base_origin))
-      } else if (grepl("^document:", base_origin)) {
-        metadata$source_id <- sub("#.*$", "", sub("^document:", "", base_origin))
-      }
-    }
-
-    if (is.na(metadata$page_number)) {
-      page_match <- regmatches(base_origin, regexec("#page=(\\d+)", base_origin))[[1]]
-      if (length(page_match) >= 2) {
-        metadata$page_number <- as.integer(page_match[2])
-      }
-    }
-
-    if ((is.na(metadata$page_range) || !nzchar(metadata$page_range)) &&
-        !is.na(metadata$page_number)) {
-      metadata$page_range <- as.character(metadata$page_number)
-    }
-
-    list(
-      base_origin = base_origin,
-      section_hint = metadata$section_hint,
-      doi = metadata$doi,
-      source_type = metadata$source_type,
-      source_id = metadata$source_id,
-      chunk_index = metadata$chunk_index,
-      page_number = metadata$page_number,
-      page_range = metadata$page_range
-    )
-  }, error = function(e) {
-    # Graceful fallback on any parsing error
-    list(
-      base_origin = origin,
-      section_hint = "general",
-      doi = NA_character_,
-      source_type = NA_character_,
-      source_id = NA_character_,
-      chunk_index = NA_integer_,
-      page_number = NA_integer_,
-      page_range = NA_character_
-    )
-  })
+  )
 }
 
 # ---- Ragnar Store Management ----
@@ -238,9 +245,11 @@ make_embed_function <- function(provider, embed_model, batch_size = 4L) {
 #' @param provider provider_config object (required for embedding)
 #' @param embed_model Embedding model (e.g., "openai/text-embedding-3-small")
 #' @return RagnarStore object
-get_ragnar_store <- function(path = "data/serapeum.ragnar.duckdb",
-                              provider = NULL,
-                              embed_model = "openai/text-embedding-3-small") {
+get_ragnar_store <- function(
+  path = "data/serapeum.ragnar.duckdb",
+  provider = NULL,
+  embed_model = "openai/text-embedding-3-small"
+) {
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
 
   # Require provider (needed for embed function; local providers may have NULL api_key)
@@ -279,12 +288,15 @@ connect_ragnar_store <- function(path = "data/serapeum.ragnar.duckdb") {
     return(NULL)
   }
 
-  tryCatch({
-    ragnar::ragnar_store_connect(path)
-  }, error = function(e) {
-    message("Failed to connect to ragnar store: ", e$message)
-    NULL
-  })
+  tryCatch(
+    {
+      ragnar::ragnar_store_connect(path)
+    },
+    error = function(e) {
+      message("Failed to connect to ragnar store: ", e$message)
+      NULL
+    }
+  )
 }
 
 #' Safely disconnect a RagnarStore connection
@@ -329,12 +341,11 @@ prepend_contextual_header <- function(content, paper_title = NULL, section_hint 
   label <- if (!is.null(paper_title) && !is.na(paper_title) && nchar(trimws(paper_title)) > 0) {
     paper_title
   } else {
-    return(content)  # No title available, return as-is
+    return(content) # No title available, return as-is
   }
 
   # Add section if available
-  if (!is.null(section_hint) && !is.na(section_hint) && nchar(trimws(section_hint)) > 0 &&
-      section_hint != "general") {
+  if (!is.null(section_hint) && !is.na(section_hint) && nchar(trimws(section_hint)) > 0 && section_hint != "general") {
     header <- sprintf("[%s | Section: %s]\n", label, section_hint)
   } else {
     header <- sprintf("[%s]\n", label)
@@ -354,20 +365,30 @@ prepend_contextual_header <- function(content, paper_title = NULL, section_hint 
 #' @return logical — TRUE if store needs re-indexing
 is_ragnar_store_stale <- function(con, notebook_id, current_embed_model = NULL) {
   # Check schema version
-  stored_version <- tryCatch({
-    key <- paste0("index_schema_version_", notebook_id)
-    get_db_setting(con, key)
-  }, error = function(e) NULL)
+  stored_version <- tryCatch(
+    {
+      key <- paste0("index_schema_version_", notebook_id)
+      get_db_setting(con, key)
+    },
+    error = function(e) NULL
+  )
 
-  if (is.null(stored_version)) return(TRUE)
-  if (as.integer(stored_version) < RAGNAR_INDEX_SCHEMA_VERSION) return(TRUE)
+  if (is.null(stored_version)) {
+    return(TRUE)
+  }
+  if (as.integer(stored_version) < RAGNAR_INDEX_SCHEMA_VERSION) {
+    return(TRUE)
+  }
 
   # Check embedding model mismatch
   if (!is.null(current_embed_model)) {
-    indexed_model <- tryCatch({
-      key <- paste0("index_embed_model_", notebook_id)
-      get_db_setting(con, key)
-    }, error = function(e) NULL)
+    indexed_model <- tryCatch(
+      {
+        key <- paste0("index_embed_model_", notebook_id)
+        get_db_setting(con, key)
+      },
+      error = function(e) NULL
+    )
 
     if (!is.null(indexed_model) && indexed_model != current_embed_model) {
       return(TRUE)
@@ -419,11 +440,17 @@ strip_serapeum_page_markers <- function(text) {
 
 build_marked_document <- function(pages) {
   page_count <- length(pages)
-  marked_pages <- vapply(seq_along(pages), function(page_num) {
-    page_text <- pages[[page_num]]
-    if (is.null(page_text) || is.na(page_text)) page_text <- ""
-    sprintf("[[SERAPEUM_PAGE_START:%d]]\n%s", page_num, page_text)
-  }, character(1))
+  marked_pages <- vapply(
+    seq_along(pages),
+    function(page_num) {
+      page_text <- pages[[page_num]]
+      if (is.null(page_text) || is.na(page_text)) {
+        page_text <- ""
+      }
+      sprintf("[[SERAPEUM_PAGE_START:%d]]\n%s", page_num, page_text)
+    },
+    character(1)
+  )
 
   text <- paste(marked_pages, collapse = "\n\n")
   marker_matches <- gregexpr("\\[\\[SERAPEUM_PAGE_START:([0-9]+)\\]\\]", text, perl = TRUE)[[1]]
@@ -456,8 +483,7 @@ page_span_for_offsets <- function(markers, start_offset, end_offset, fallback_pa
   list(first = as.integer(first_page), last = as.integer(max(first_page, last_page)))
 }
 
-page_span_for_chunk <- function(raw_chunk, marked_doc, markers, search_start = 1L,
-                                fallback_page = 1L) {
+page_span_for_chunk <- function(raw_chunk, marked_doc, markers, search_start = 1L, fallback_page = 1L) {
   if (!is.null(raw_chunk) && length(raw_chunk) > 0 && !is.na(raw_chunk) && nzchar(raw_chunk)) {
     search_region <- substring(marked_doc, search_start)
     loc <- regexpr(raw_chunk, search_region, fixed = TRUE)[[1]]
@@ -487,8 +513,7 @@ page_span_for_chunk <- function(raw_chunk, marked_doc, markers, search_start = 1
   list(first = as.integer(fallback_page), last = as.integer(fallback_page), next_start = search_start)
 }
 
-chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap = 0.5,
-                               paper_title = NULL) {
+chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap = 0.5, paper_title = NULL) {
   all_chunks <- data.frame(
     content = character(),
     page_number = integer(),
@@ -511,20 +536,23 @@ chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap 
 
   md_doc <- ragnar::MarkdownDocument(marked$text, origin = origin)
 
-  doc_chunks <- tryCatch({
-    ragnar::markdown_chunk(
-      md_doc,
-      target_size = target_size,
-      target_overlap = target_overlap,
-      context = TRUE
-    )
-  }, error = function(e) {
-    data.frame(
-      text = marked$text,
-      context = "",
-      stringsAsFactors = FALSE
-    )
-  })
+  doc_chunks <- tryCatch(
+    {
+      ragnar::markdown_chunk(
+        md_doc,
+        target_size = target_size,
+        target_overlap = target_overlap,
+        context = TRUE
+      )
+    },
+    error = function(e) {
+      data.frame(
+        text = marked$text,
+        context = "",
+        stringsAsFactors = FALSE
+      )
+    }
+  )
 
   if (nrow(doc_chunks) == 0) {
     return(all_chunks)
@@ -537,8 +565,7 @@ chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap 
     raw_text <- if ("text" %in% names(doc_chunks)) doc_chunks$text[i] else marked$text
     raw_context <- if ("context" %in% names(doc_chunks)) doc_chunks$context[i] else ""
 
-    if (is.null(raw_text) || length(raw_text) == 0 || is.na(raw_text) ||
-        nchar(trimws(raw_text)) == 0) {
+    if (is.null(raw_text) || length(raw_text) == 0 || is.na(raw_text) || nchar(trimws(raw_text)) == 0) {
       next
     }
 
@@ -554,7 +581,9 @@ chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap 
 
     chunk_text <- strip_serapeum_page_markers(raw_text)
     chunk_context <- strip_serapeum_page_markers(if (is.null(raw_context)) "" else raw_context)
-    if (nchar(trimws(chunk_text)) == 0) next
+    if (nchar(trimws(chunk_text)) == 0) {
+      next
+    }
 
     section_hint <- "general"
     if (exists("detect_section_hint", mode = "function")) {
@@ -571,16 +600,19 @@ chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap 
     page_range <- format_page_range(span$first, span$last)
     page_origin <- sprintf("%s#page=%d", origin, span$first)
 
-    all_chunks <- rbind(all_chunks, data.frame(
-      content = chunk_text,
-      page_number = span$first,
-      page_range = page_range,
-      chunk_index = nrow(all_chunks),
-      context = chunk_context,
-      origin = page_origin,
-      section_hint = section_hint,
-      stringsAsFactors = FALSE
-    ))
+    all_chunks <- rbind(
+      all_chunks,
+      data.frame(
+        content = chunk_text,
+        page_number = span$first,
+        page_range = page_range,
+        chunk_index = nrow(all_chunks),
+        context = chunk_context,
+        origin = page_origin,
+        section_hint = section_hint,
+        stringsAsFactors = FALSE
+      )
+    )
   }
 
   all_chunks
@@ -604,8 +636,12 @@ chunk_with_ragnar <- function(pages, origin, target_size = 1600, target_overlap 
 #' @return RagnarStore connection or NULL on error
 #' @examples
 #' store <- ensure_ragnar_store("notebook-id", session, provider, "openai/text-embedding-3-small")
-ensure_ragnar_store <- function(notebook_id, session = NULL, provider = NULL,
-                                 embed_model = "openai/text-embedding-3-small") {
+ensure_ragnar_store <- function(
+  notebook_id,
+  session = NULL,
+  provider = NULL,
+  embed_model = "openai/text-embedding-3-small"
+) {
   store_path <- get_notebook_ragnar_path(notebook_id)
 
   # If store exists, connect and attach embed function
@@ -628,27 +664,30 @@ ensure_ragnar_store <- function(notebook_id, session = NULL, provider = NULL,
   }
 
   # Attempt creation with error handling
-  store <- tryCatch({
-    get_ragnar_store(
-      path = store_path,
-      provider = provider,
-      embed_model = embed_model
-    )
-  }, error = function(e) {
-    # Creation failed - show persistent error notification
-    error_msg <- paste("Failed to create search index:", e$message)
-    message("[store_lifecycle] ", error_msg)
-
-    if (!is.null(session)) {
-      shiny::showNotification(
-        error_msg,
-        type = "error",
-        duration = NULL
+  store <- tryCatch(
+    {
+      get_ragnar_store(
+        path = store_path,
+        provider = provider,
+        embed_model = embed_model
       )
-    }
+    },
+    error = function(e) {
+      # Creation failed - show persistent error notification
+      error_msg <- paste("Failed to create search index:", e$message)
+      message("[store_lifecycle] ", error_msg)
 
-    NULL
-  })
+      if (!is.null(session)) {
+        shiny::showNotification(
+          error_msg,
+          type = "error",
+          duration = NULL
+        )
+      }
+
+      NULL
+    }
+  )
 
   store
 }
@@ -674,24 +713,26 @@ check_store_integrity <- function(store_path) {
   }
 
   # Try to connect and, when populated, verify BM25 retrieval works.
-  tryCatch({
-    store <- ragnar::ragnar_store_connect(store_path)
-    on.exit(disconnect_ragnar_store(store), add = TRUE)
+  tryCatch(
+    {
+      store <- ragnar::ragnar_store_connect(store_path)
+      on.exit(disconnect_ragnar_store(store), add = TRUE)
 
-    chunk_count <- DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
-    if (!is.na(chunk_count) && chunk_count > 0) {
-      ragnar::ragnar_retrieve_bm25(store, "__integrity_probe__", top_k = 1L)
+      chunk_count <- DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
+      if (!is.na(chunk_count) && chunk_count > 0) {
+        ragnar::ragnar_retrieve_bm25(store, "__integrity_probe__", top_k = 1L)
+      }
+
+      list(ok = TRUE)
+    },
+    error = function(e) {
+      list(
+        ok = FALSE,
+        missing = FALSE,
+        error = e$message
+      )
     }
-
-    list(ok = TRUE)
-
-  }, error = function(e) {
-    list(
-      ok = FALSE,
-      missing = FALSE,
-      error = e$message
-    )
-  })
+  )
 }
 
 #' Convert a low-level store integrity error into user-facing copy
@@ -724,23 +765,28 @@ summarize_store_integrity_error <- function(error_message) {
 #' @param source_type Source type ("abstract" or "document")
 #' @return Invisibly NULL
 clear_ragnar_indexed_marks <- function(con, source_ids, source_type = "document") {
-  if (length(source_ids) == 0) return(invisible(NULL))
+  if (length(source_ids) == 0) {
+    return(invisible(NULL))
+  }
 
-  tryCatch({
-    placeholders <- paste(rep("?", length(source_ids)), collapse = ", ")
-    DBI::dbExecute(
-      con,
-      sprintf(
-        "UPDATE chunks SET embedding = NULL WHERE source_id IN (%s) AND source_type = ? AND embedding = 'ragnar_indexed'",
-        placeholders
-      ),
-      c(as.list(source_ids), source_type)
-    )
-    invisible(NULL)
-  }, error = function(e) {
-    message("[ragnar] clear_ragnar_indexed_marks failed: ", e$message)
-    invisible(NULL)
-  })
+  tryCatch(
+    {
+      placeholders <- paste(rep("?", length(source_ids)), collapse = ", ")
+      DBI::dbExecute(
+        con,
+        sprintf(
+          "UPDATE chunks SET embedding = NULL WHERE source_id IN (%s) AND source_type = ? AND embedding = 'ragnar_indexed'",
+          placeholders
+        ),
+        c(as.list(source_ids), source_type)
+      )
+      invisible(NULL)
+    },
+    error = function(e) {
+      message("[ragnar] clear_ragnar_indexed_marks failed: ", e$message)
+      invisible(NULL)
+    }
+  )
 }
 
 #' Reconcile document embedding status markers with the notebook ragnar store
@@ -764,13 +810,17 @@ sync_document_ragnar_statuses <- function(con, notebook_id) {
     ))
   }
 
-  current_marked <- DBI::dbGetQuery(con, "
+  current_marked <- DBI::dbGetQuery(
+    con,
+    "
     SELECT DISTINCT c.source_id
     FROM chunks c
     WHERE c.source_type = 'document'
       AND c.embedding IS NOT NULL
       AND c.source_id IN (SELECT id FROM documents WHERE notebook_id = ?)
-  ", list(notebook_id))$source_id
+  ",
+    list(notebook_id)
+  )$source_id
 
   store_path <- get_notebook_ragnar_path(notebook_id)
   if (!file.exists(store_path)) {
@@ -789,16 +839,23 @@ sync_document_ragnar_statuses <- function(con, notebook_id) {
 
   origins <- DBI::dbGetQuery(store_con, "SELECT DISTINCT origin FROM chunks")$origin
   decoded <- lapply(origins, decode_origin_metadata)
-  origin_source_ids <- vapply(decoded, function(d) {
-    if (!is.na(d$source_id) && nzchar(d$source_id)) d$source_id else NA_character_
-  }, character(1))
+  origin_source_ids <- vapply(
+    decoded,
+    function(d) {
+      if (!is.na(d$source_id) && nzchar(d$source_id)) d$source_id else NA_character_
+    },
+    character(1)
+  )
   origin_bases <- vapply(decoded, function(d) d$base_origin, character(1))
-  present_mask <- vapply(seq_len(nrow(docs)), function(i) {
-    doc_id <- docs$id[i]
-    filename <- docs$filename[i]
-    doc_id %in% origin_source_ids ||
-      any(startsWith(origin_bases, paste0(filename, "#")))
-  }, logical(1))
+  present_mask <- vapply(
+    seq_len(nrow(docs)),
+    function(i) {
+      doc_id <- docs$id[i]
+      filename <- docs$filename[i]
+      doc_id %in% origin_source_ids || any(startsWith(origin_bases, paste0(filename, "#")))
+    },
+    logical(1)
+  )
 
   present_ids <- docs$id[present_mask]
   missing_ids <- docs$id[!present_mask]
@@ -841,8 +898,7 @@ delete_notebook_store <- function(notebook_id) {
     result <- tryCatch(file.remove(store_path), error = function(e) FALSE)
 
     if (!result) {
-      message("[store_lifecycle] file.remove returned FALSE for: ", store_path,
-              " (attempt ", attempt, "/5)")
+      message("[store_lifecycle] file.remove returned FALSE for: ", store_path, " (attempt ", attempt, "/5)")
     } else {
       suppressWarnings(tryCatch(file.remove(sidecar_paths[-1]), error = function(e) {}))
     }
@@ -886,19 +942,22 @@ find_orphaned_stores <- function(con) {
   )
 
   # Filter to orphans (files whose basename ID is not in valid_ids)
-  orphans <- Filter(function(file_path) {
-    # Extract notebook_id from filename (remove .duckdb extension)
-    basename_file <- basename(file_path)
-    notebook_id <- sub("\\.duckdb$", "", basename_file)
+  orphans <- Filter(
+    function(file_path) {
+      # Extract notebook_id from filename (remove .duckdb extension)
+      basename_file <- basename(file_path)
+      notebook_id <- sub("\\.duckdb$", "", basename_file)
 
-    # Exclude .wal and .tmp files
-    if (grepl("\\.(wal|tmp)$", basename_file)) {
-      return(FALSE)
-    }
+      # Exclude .wal and .tmp files
+      if (grepl("\\.(wal|tmp)$", basename_file)) {
+        return(FALSE)
+      }
 
-    # Is this ID missing from valid notebooks?
-    !(notebook_id %in% valid_ids)
-  }, store_files)
+      # Is this ID missing from valid notebooks?
+      !(notebook_id %in% valid_ids)
+    },
+    store_files
+  )
 
   orphans
 }
@@ -914,7 +973,9 @@ find_orphaned_stores <- function(con) {
 #' @param name Human-readable item name (will be truncated to 60 chars)
 #' @return Invisibly NULL
 write_reindex_progress <- function(progress_file, count, total, name) {
-  if (is.null(progress_file)) return(invisible(NULL))
+  if (is.null(progress_file)) {
+    return(invisible(NULL))
+  }
   pct <- round(count / max(total, 1) * 100)
   msg <- paste0("Embedding ", count, " of ", total, ": ", name)
   tryCatch(
@@ -972,7 +1033,9 @@ read_reindex_progress <- function(progress_file) {
   }
   line <- tryCatch(readLines(progress_file, n = 1, warn = FALSE), error = function(e) "0|0|0|Initializing...")
   parts <- strsplit(line, "\\|", fixed = FALSE)[[1]]
-  if (length(parts) < 4) return(list(count = 0, total = 0, pct = 0, message = "Initializing..."))
+  if (length(parts) < 4) {
+    return(list(count = 0, total = 0, pct = 0, message = "Initializing..."))
+  }
   list(
     count = as.integer(parts[1]),
     total = as.integer(parts[2]),
@@ -1004,13 +1067,18 @@ read_reindex_progress <- function(progress_file) {
 #' @return List with success (logical), count (integer), partial (logical), error (character if failed)
 #' @examples
 #' result <- rebuild_notebook_store(notebook_id, con, provider, "openai/text-embedding-3-small")
-rebuild_notebook_store <- function(notebook_id, con = NULL, provider, embed_model,
-                                    progress_callback = NULL,
-                                    interrupt_flag = NULL,
-                                    progress_file = NULL,
-                                    db_path = NULL,
-                                    documents = NULL,
-                                    abstracts = NULL) {
+rebuild_notebook_store <- function(
+  notebook_id,
+  con = NULL,
+  provider,
+  embed_model,
+  progress_callback = NULL,
+  interrupt_flag = NULL,
+  progress_file = NULL,
+  db_path = NULL,
+  documents = NULL,
+  abstracts = NULL
+) {
   # If pre-fetched data not provided, read from DB
   if (is.null(documents) || is.null(abstracts)) {
     # If db_path provided, open own connection (for mirai workers)
@@ -1022,180 +1090,186 @@ rebuild_notebook_store <- function(notebook_id, con = NULL, provider, embed_mode
     }
   }
 
-  tryCatch({
-    store_path <- get_notebook_ragnar_path(notebook_id)
+  tryCatch(
+    {
+      store_path <- get_notebook_ragnar_path(notebook_id)
 
-    # Delete existing store file and all DuckDB sidecar files
-    deleted <- delete_notebook_store(notebook_id)
-    if (!deleted || file.exists(store_path)) {
-      for (suffix in c("", ".wal", ".tmp")) {
-        suppressWarnings(file.remove(paste0(store_path, suffix)))
-      }
-      if (file.exists(store_path)) {
-        stop("Could not delete existing store file: ", store_path)
-      }
-    }
-
-    # Get documents and abstracts (use pre-fetched data if available)
-    if (is.null(documents)) documents <- list_documents(con, notebook_id)
-    if (is.null(abstracts)) abstracts <- list_abstracts(con, notebook_id)
-
-    total_items <- nrow(documents) + nrow(abstracts)
-    count <- 0
-
-    # If no content, nothing to rebuild
-    if (total_items == 0) {
-      return(list(success = TRUE, count = 0, partial = FALSE, error = NULL))
-    }
-
-    # Create new store
-    store <- get_ragnar_store(
-      path = store_path,
-      provider = provider,
-      embed_model = embed_model
-    )
-
-    # Re-chunk and embed all documents
-    if (nrow(documents) > 0) {
-      for (i in seq_len(nrow(documents))) {
-        # Check for cancellation before each item
-        if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
-          message("[ragnar] Rebuild interrupted after ", count, " of ", total_items, " items")
-          DBI::dbDisconnect(store@con, shutdown = TRUE)
-          return(list(success = FALSE, count = count, partial = TRUE, error = "Cancelled by user"))
+      # Delete existing store file and all DuckDB sidecar files
+      deleted <- delete_notebook_store(notebook_id)
+      if (!deleted || file.exists(store_path)) {
+        for (suffix in c("", ".wal", ".tmp")) {
+          suppressWarnings(file.remove(paste0(store_path, suffix)))
         }
+        if (file.exists(store_path)) {
+          stop("Could not delete existing store file: ", store_path)
+        }
+      }
 
-        doc <- documents[i, ]
-        item_name <- substr(doc$filename, 1, 60)
+      # Get documents and abstracts (use pre-fetched data if available)
+      if (is.null(documents)) {
+        documents <- list_documents(con, notebook_id)
+      }
+      if (is.null(abstracts)) {
+        abstracts <- list_abstracts(con, notebook_id)
+      }
 
-        # Chunk the document (with contextual header using filename as title)
-        full_text <- if (!is.null(doc$full_text) && !is.na(doc$full_text)) doc$full_text else ""
-        pages <- strsplit(full_text, "\f", fixed = TRUE)[[1]]
-        doc_title <- sub("\\.[^.]+$", "", doc$filename)  # Strip file extension for cleaner header
-        chunks <- chunk_with_ragnar(pages, doc$filename, paper_title = doc_title)
+      total_items <- nrow(documents) + nrow(abstracts)
+      count <- 0
 
-        if (!is.null(con)) {
-          DBI::dbExecute(
-            con,
-            "DELETE FROM chunks WHERE source_id = ? AND source_type = 'document'",
-            list(doc$id)
-          )
-          if (nrow(chunks) > 0) {
-            for (chunk_i in seq_len(nrow(chunks))) {
-              chunk <- chunks[chunk_i, ]
-              create_chunk(
-                con,
-                doc$id,
-                "document",
-                chunk$chunk_index,
-                chunk$content,
-                page_number = chunk$page_number,
-                section_hint = if ("section_hint" %in% names(chunk)) chunk$section_hint else "general",
-                page_range = if ("page_range" %in% names(chunk)) chunk$page_range else NULL
-              )
+      # If no content, nothing to rebuild
+      if (total_items == 0) {
+        return(list(success = TRUE, count = 0, partial = FALSE, error = NULL))
+      }
+
+      # Create new store
+      store <- get_ragnar_store(
+        path = store_path,
+        provider = provider,
+        embed_model = embed_model
+      )
+
+      # Re-chunk and embed all documents
+      if (nrow(documents) > 0) {
+        for (i in seq_len(nrow(documents))) {
+          # Check for cancellation before each item
+          if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
+            message("[ragnar] Rebuild interrupted after ", count, " of ", total_items, " items")
+            DBI::dbDisconnect(store@con, shutdown = TRUE)
+            return(list(success = FALSE, count = count, partial = TRUE, error = "Cancelled by user"))
+          }
+
+          doc <- documents[i, ]
+          item_name <- substr(doc$filename, 1, 60)
+
+          # Chunk the document (with contextual header using filename as title)
+          full_text <- if (!is.null(doc$full_text) && !is.na(doc$full_text)) doc$full_text else ""
+          pages <- strsplit(full_text, "\f", fixed = TRUE)[[1]]
+          doc_title <- sub("\\.[^.]+$", "", doc$filename) # Strip file extension for cleaner header
+          chunks <- chunk_with_ragnar(pages, doc$filename, paper_title = doc_title)
+
+          if (!is.null(con)) {
+            DBI::dbExecute(
+              con,
+              "DELETE FROM chunks WHERE source_id = ? AND source_type = 'document'",
+              list(doc$id)
+            )
+            if (nrow(chunks) > 0) {
+              for (chunk_i in seq_len(nrow(chunks))) {
+                chunk <- chunks[chunk_i, ]
+                create_chunk(
+                  con,
+                  doc$id,
+                  "document",
+                  chunk$chunk_index,
+                  chunk$content,
+                  page_number = chunk$page_number,
+                  section_hint = if ("section_hint" %in% names(chunk)) chunk$section_hint else "general",
+                  page_range = if ("page_range" %in% names(chunk)) chunk$page_range else NULL
+                )
+              }
             }
           }
-        }
 
-        # Insert chunks to store
-        insert_chunks_to_ragnar(store, chunks, doc$id, "document")
+          # Insert chunks to store
+          insert_chunks_to_ragnar(store, chunks, doc$id, "document")
 
-        count <- count + 1
-
-        if (!is.null(progress_file)) {
-          write_reindex_progress(progress_file, count, total_items, item_name)
-        }
-        invoke_reindex_progress_callback(progress_callback, count, total_items, item_name)
-      }
-    }
-
-    # Re-embed all abstracts (skip those with NA/empty abstract text)
-    if (nrow(abstracts) > 0) {
-      for (i in seq_len(nrow(abstracts))) {
-        # Check for cancellation before each item
-        if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
-          message("[ragnar] Rebuild interrupted after ", count, " of ", total_items, " items")
-          DBI::dbDisconnect(store@con, shutdown = TRUE)
-          return(list(success = FALSE, count = count, partial = TRUE, error = "Cancelled by user"))
-        }
-
-        abstract <- abstracts[i, ]
-
-        # Skip abstracts without text (e.g., BibTeX imports without abstracts)
-        if (is.na(abstract$abstract) || nchar(trimws(abstract$abstract)) == 0) {
           count <- count + 1
-          next
+
+          if (!is.null(progress_file)) {
+            write_reindex_progress(progress_file, count, total_items, item_name)
+          }
+          invoke_reindex_progress_callback(progress_callback, count, total_items, item_name)
         }
-
-        # Derive human-readable item name for progress display
-        item_name <- if (!is.null(abstract$title) && !is.na(abstract$title) && nchar(abstract$title) > 0) {
-          substr(abstract$title, 1, 60)
-        } else if (!is.null(abstract$first_author) && !is.na(abstract$first_author)) {
-          substr(paste0(abstract$first_author, " et al."), 1, 60)
-        } else {
-          substr(paste0("abstract:", abstract$id), 1, 60)
-        }
-
-        # Create single-chunk data frame for abstract
-        origin <- encode_origin_metadata(
-          paste0("abstract:", abstract$id),
-          section_hint = "general",
-          doi = if (!is.na(abstract$doi)) abstract$doi else NULL,
-          source_type = "abstract"
-        )
-
-        # Prepend contextual header with paper title (fixes #159 for abstracts)
-        abstract_content <- abstract$abstract
-        abstract_label <- if (!is.null(abstract$title) && !is.na(abstract$title) && nchar(abstract$title) > 0) {
-          abstract$title
-        } else if (!is.null(abstract$doi) && !is.na(abstract$doi) && nchar(abstract$doi) > 0) {
-          abstract$doi
-        } else {
-          "Untitled"
-        }
-        abstract_content <- prepend_contextual_header(abstract_content, abstract_label)
-
-        abstract_chunks <- data.frame(
-          content = abstract_content,
-          page_number = NA_integer_,
-          chunk_index = 0,
-          context = "",
-          origin = origin,
-          stringsAsFactors = FALSE
-        )
-
-        insert_chunks_to_ragnar(store, abstract_chunks, abstract$id, "abstract")
-
-        count <- count + 1
-
-        if (!is.null(progress_file)) {
-          write_reindex_progress(progress_file, count, total_items, item_name)
-        }
-        invoke_reindex_progress_callback(progress_callback, count, total_items, item_name)
       }
+
+      # Re-embed all abstracts (skip those with NA/empty abstract text)
+      if (nrow(abstracts) > 0) {
+        for (i in seq_len(nrow(abstracts))) {
+          # Check for cancellation before each item
+          if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
+            message("[ragnar] Rebuild interrupted after ", count, " of ", total_items, " items")
+            DBI::dbDisconnect(store@con, shutdown = TRUE)
+            return(list(success = FALSE, count = count, partial = TRUE, error = "Cancelled by user"))
+          }
+
+          abstract <- abstracts[i, ]
+
+          # Skip abstracts without text (e.g., BibTeX imports without abstracts)
+          if (is.na(abstract$abstract) || nchar(trimws(abstract$abstract)) == 0) {
+            count <- count + 1
+            next
+          }
+
+          # Derive human-readable item name for progress display
+          item_name <- if (!is.null(abstract$title) && !is.na(abstract$title) && nchar(abstract$title) > 0) {
+            substr(abstract$title, 1, 60)
+          } else if (!is.null(abstract$first_author) && !is.na(abstract$first_author)) {
+            substr(paste0(abstract$first_author, " et al."), 1, 60)
+          } else {
+            substr(paste0("abstract:", abstract$id), 1, 60)
+          }
+
+          # Create single-chunk data frame for abstract
+          origin <- encode_origin_metadata(
+            paste0("abstract:", abstract$id),
+            section_hint = "general",
+            doi = if (!is.na(abstract$doi)) abstract$doi else NULL,
+            source_type = "abstract"
+          )
+
+          # Prepend contextual header with paper title (fixes #159 for abstracts)
+          abstract_content <- abstract$abstract
+          abstract_label <- if (!is.null(abstract$title) && !is.na(abstract$title) && nchar(abstract$title) > 0) {
+            abstract$title
+          } else if (!is.null(abstract$doi) && !is.na(abstract$doi) && nchar(abstract$doi) > 0) {
+            abstract$doi
+          } else {
+            "Untitled"
+          }
+          abstract_content <- prepend_contextual_header(abstract_content, abstract_label)
+
+          abstract_chunks <- data.frame(
+            content = abstract_content,
+            page_number = NA_integer_,
+            chunk_index = 0,
+            context = "",
+            origin = origin,
+            stringsAsFactors = FALSE
+          )
+
+          insert_chunks_to_ragnar(store, abstract_chunks, abstract$id, "abstract")
+
+          count <- count + 1
+
+          if (!is.null(progress_file)) {
+            write_reindex_progress(progress_file, count, total_items, item_name)
+          }
+          invoke_reindex_progress_callback(progress_callback, count, total_items, item_name)
+        }
+      }
+
+      # Build the index
+      build_ragnar_index(store)
+
+      # Mark store schema as current
+      if (!is.null(con)) {
+        mark_ragnar_store_current(con, notebook_id, embed_model)
+      }
+
+      # Disconnect store
+      DBI::dbDisconnect(store@con, shutdown = TRUE)
+
+      list(success = TRUE, count = total_items, partial = FALSE, error = NULL)
+    },
+    error = function(e) {
+      list(
+        success = FALSE,
+        error = e$message,
+        count = if (exists("count")) count else 0,
+        partial = FALSE
+      )
     }
-
-    # Build the index
-    build_ragnar_index(store)
-
-    # Mark store schema as current
-    if (!is.null(con)) {
-      mark_ragnar_store_current(con, notebook_id, embed_model)
-    }
-
-    # Disconnect store
-    DBI::dbDisconnect(store@con, shutdown = TRUE)
-
-    list(success = TRUE, count = total_items, partial = FALSE, error = NULL)
-
-  }, error = function(e) {
-    list(
-      success = FALSE,
-      error = e$message,
-      count = if (exists("count")) count else 0,
-      partial = FALSE
-    )
-  })
+  )
 }
 
 #' Delete document chunks from ragnar store
@@ -1208,54 +1282,58 @@ rebuild_notebook_store <- function(notebook_id, con = NULL, provider, embed_mode
 #' @param document_id Stable document ID whose chunks should be deleted
 #' @return Invisibly NULL
 delete_document_chunks_from_ragnar <- function(notebook_id, filename = NULL, document_id = NULL) {
-  tryCatch({
-    store_path <- get_notebook_ragnar_path(notebook_id)
+  tryCatch(
+    {
+      store_path <- get_notebook_ragnar_path(notebook_id)
 
-    if (!file.exists(store_path)) {
-      return(invisible(NULL))
+      if (!file.exists(store_path)) {
+        return(invisible(NULL))
+      }
+
+      con <- DBI::dbConnect(duckdb::duckdb(), dbdir = store_path)
+      on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+      deleted <- 0L
+      if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
+        deleted <- deleted +
+          DBI::dbExecute(
+            con,
+            "DELETE FROM chunks WHERE origin LIKE ? OR origin LIKE ?",
+            list(paste0("document:", document_id, "%"), paste0("%source_id=", document_id, "%"))
+          )
+      }
+
+      if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
+        deleted <- deleted +
+          DBI::dbExecute(
+            con,
+            "DELETE FROM chunks WHERE origin LIKE ?",
+            list(paste0(filename, "#%"))
+          )
+      }
+
+      label <- if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
+        document_id
+      } else if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
+        filename
+      } else {
+        "<unknown>"
+      }
+      message("[ragnar] Deleted ", deleted, " chunks for document: ", label)
+      invisible(NULL)
+    },
+    error = function(e) {
+      label <- if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
+        document_id
+      } else if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
+        filename
+      } else {
+        "<unknown>"
+      }
+      message("[ragnar] Document chunk deletion failed for ", label, ": ", e$message)
+      invisible(NULL)
     }
-
-    con <- DBI::dbConnect(duckdb::duckdb(), dbdir = store_path)
-    on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
-    deleted <- 0L
-    if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
-      deleted <- deleted + DBI::dbExecute(
-        con,
-        "DELETE FROM chunks WHERE origin LIKE ? OR origin LIKE ?",
-        list(paste0("document:", document_id, "%"), paste0("%source_id=", document_id, "%"))
-      )
-    }
-
-    if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
-      deleted <- deleted + DBI::dbExecute(
-        con,
-        "DELETE FROM chunks WHERE origin LIKE ?",
-        list(paste0(filename, "#%"))
-      )
-    }
-
-    label <- if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
-      document_id
-    } else if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
-      filename
-    } else {
-      "<unknown>"
-    }
-    message("[ragnar] Deleted ", deleted, " chunks for document: ", label)
-    invisible(NULL)
-
-  }, error = function(e) {
-    label <- if (!is.null(document_id) && !is.na(document_id) && nzchar(document_id)) {
-      document_id
-    } else if (!is.null(filename) && !is.na(filename) && nzchar(filename)) {
-      filename
-    } else {
-      "<unknown>"
-    }
-    message("[ragnar] Document chunk deletion failed for ", label, ": ", e$message)
-    invisible(NULL)
-  })
+  )
 }
 
 #' Delete abstract chunks from ragnar store
@@ -1269,27 +1347,29 @@ delete_document_chunks_from_ragnar <- function(notebook_id, filename = NULL, doc
 #' @examples
 #' delete_abstract_chunks_from_ragnar("notebook-id", "abstract-id")
 delete_abstract_chunks_from_ragnar <- function(notebook_id, abstract_id) {
-  tryCatch({
-    store_path <- get_notebook_ragnar_path(notebook_id)
+  tryCatch(
+    {
+      store_path <- get_notebook_ragnar_path(notebook_id)
 
-    # If store doesn't exist, nothing to delete
-    if (!file.exists(store_path)) {
-      return(invisible(NULL))
+      # If store doesn't exist, nothing to delete
+      if (!file.exists(store_path)) {
+        return(invisible(NULL))
+      }
+
+      con <- DBI::dbConnect(duckdb::duckdb(), dbdir = store_path)
+      on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+      origin_prefix <- paste0("abstract:", abstract_id)
+      DBI::dbExecute(con, "DELETE FROM chunks WHERE origin LIKE ?", list(paste0(origin_prefix, "%")))
+
+      message("[ragnar] Deleted chunks for abstract: ", abstract_id)
+      invisible(NULL)
+    },
+    error = function(e) {
+      message("[ragnar] Chunk deletion failed for ", abstract_id, ": ", e$message)
+      invisible(NULL)
     }
-
-    con <- DBI::dbConnect(duckdb::duckdb(), dbdir = store_path)
-    on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
-    origin_prefix <- paste0("abstract:", abstract_id)
-    DBI::dbExecute(con, "DELETE FROM chunks WHERE origin LIKE ?", list(paste0(origin_prefix, "%")))
-
-    message("[ragnar] Deleted chunks for abstract: ", abstract_id)
-    invisible(NULL)
-
-  }, error = function(e) {
-    message("[ragnar] Chunk deletion failed for ", abstract_id, ": ", e$message)
-    invisible(NULL)
-  })
+  )
 }
 
 #' Mark chunks as indexed in ragnar store
@@ -1305,23 +1385,28 @@ delete_abstract_chunks_from_ragnar <- function(notebook_id, abstract_id) {
 #' @examples
 #' mark_as_ragnar_indexed(con, c("id1", "id2"), "abstract")
 mark_as_ragnar_indexed <- function(con, source_ids, source_type = "abstract") {
-  if (length(source_ids) == 0) return(invisible(NULL))
+  if (length(source_ids) == 0) {
+    return(invisible(NULL))
+  }
 
-  tryCatch({
-    placeholders <- paste(rep("?", length(source_ids)), collapse = ", ")
-    DBI::dbExecute(
-      con,
-      sprintf(
-        "UPDATE chunks SET embedding = 'ragnar_indexed' WHERE source_id IN (%s) AND source_type = ?",
-        placeholders
-      ),
-      c(as.list(source_ids), source_type)
-    )
-    invisible(NULL)
-  }, error = function(e) {
-    message("[ragnar] mark_as_ragnar_indexed failed: ", e$message)
-    invisible(NULL)
-  })
+  tryCatch(
+    {
+      placeholders <- paste(rep("?", length(source_ids)), collapse = ", ")
+      DBI::dbExecute(
+        con,
+        sprintf(
+          "UPDATE chunks SET embedding = 'ragnar_indexed' WHERE source_id IN (%s) AND source_type = ?",
+          placeholders
+        ),
+        c(as.list(source_ids), source_type)
+      )
+      invisible(NULL)
+    },
+    error = function(e) {
+      message("[ragnar] mark_as_ragnar_indexed failed: ", e$message)
+      invisible(NULL)
+    }
+  )
 }
 
 #' Insert chunks into ragnar store with metadata
@@ -1338,58 +1423,70 @@ insert_chunks_to_ragnar <- function(store, chunks, source_id, source_type) {
     return(invisible(store))
   }
 
-  chunks$origin <- vapply(seq_len(nrow(chunks)), function(i) {
-    page_number <- if ("page_number" %in% names(chunks)) chunks$page_number[i] else NA_integer_
-    page_range <- if ("page_range" %in% names(chunks)) chunks$page_range[i] else NA_character_
-    chunk_index <- if ("chunk_index" %in% names(chunks)) chunks$chunk_index[i] else i - 1L
-    existing <- if ("origin" %in% names(chunks)) decode_origin_metadata(chunks$origin[i]) else NULL
-    section_hint <- if ("section_hint" %in% names(chunks)) {
-      chunks$section_hint[i]
-    } else if (!is.null(existing) && !is.na(existing$section_hint) && nzchar(existing$section_hint)) {
-      existing$section_hint
-    } else {
-      "general"
-    }
-    if (is.na(section_hint) || !nzchar(section_hint)) section_hint <- "general"
-    row_source_id <- if (!is.null(existing) &&
-                         !is.na(existing$source_id) &&
-                         nzchar(existing$source_id)) {
-      existing$source_id
-    } else {
-      source_id
-    }
-
-    base_origin <- if (identical(source_type, "abstract")) {
-      paste0("abstract:", row_source_id)
-    } else {
-      if (is.na(page_number)) {
-        paste0("document:", row_source_id)
+  chunks$origin <- vapply(
+    seq_len(nrow(chunks)),
+    function(i) {
+      page_number <- if ("page_number" %in% names(chunks)) chunks$page_number[i] else NA_integer_
+      page_range <- if ("page_range" %in% names(chunks)) chunks$page_range[i] else NA_character_
+      chunk_index <- if ("chunk_index" %in% names(chunks)) chunks$chunk_index[i] else i - 1L
+      existing <- if ("origin" %in% names(chunks)) decode_origin_metadata(chunks$origin[i]) else NULL
+      section_hint <- if ("section_hint" %in% names(chunks)) {
+        chunks$section_hint[i]
+      } else if (!is.null(existing) && !is.na(existing$section_hint) && nzchar(existing$section_hint)) {
+        existing$section_hint
       } else {
-        paste0("document:", row_source_id, "#page=", as.integer(page_number))
+        "general"
       }
-    }
+      if (is.na(section_hint) || !nzchar(section_hint)) {
+        section_hint <- "general"
+      }
+      row_source_id <- if (
+        !is.null(existing) &&
+          !is.na(existing$source_id) &&
+          nzchar(existing$source_id)
+      ) {
+        existing$source_id
+      } else {
+        source_id
+      }
 
-    encode_origin_metadata(
-      base_origin,
-      section_hint = section_hint,
-      doi = NULL,
-      source_type = source_type,
-      source_id = row_source_id,
-      chunk_index = chunk_index,
-      page_number = page_number,
-      page_range = page_range
-    )
-  }, character(1))
+      base_origin <- if (identical(source_type, "abstract")) {
+        paste0("abstract:", row_source_id)
+      } else {
+        if (is.na(page_number)) {
+          paste0("document:", row_source_id)
+        } else {
+          paste0("document:", row_source_id, "#page=", as.integer(page_number))
+        }
+      }
+
+      encode_origin_metadata(
+        base_origin,
+        section_hint = section_hint,
+        doi = NULL,
+        source_type = source_type,
+        source_id = row_source_id,
+        chunk_index = chunk_index,
+        page_number = page_number,
+        page_range = page_range
+      )
+    },
+    character(1)
+  )
 
   # Prepare chunks for ragnar (version 1 format: origin, hash, text)
   ragnar_chunks <- data.frame(
     origin = chunks$origin,
-    hash = vapply(seq_len(nrow(chunks)), function(i) {
-      page_number <- if ("page_number" %in% names(chunks)) chunks$page_number[i] else NA_integer_
-      page_range <- if ("page_range" %in% names(chunks)) chunks$page_range[i] else NA_character_
-      chunk_index <- if ("chunk_index" %in% names(chunks)) chunks$chunk_index[i] else i - 1L
-      rlang::hash(paste(chunks$content[i], page_number, page_range, chunk_index, sep = "|"))
-    }, character(1)),
+    hash = vapply(
+      seq_len(nrow(chunks)),
+      function(i) {
+        page_number <- if ("page_number" %in% names(chunks)) chunks$page_number[i] else NA_integer_
+        page_range <- if ("page_range" %in% names(chunks)) chunks$page_range[i] else NA_character_
+        chunk_index <- if ("chunk_index" %in% names(chunks)) chunks$chunk_index[i] else i - 1L
+        rlang::hash(paste(chunks$content[i], page_number, page_range, chunk_index, sep = "|"))
+      },
+      character(1)
+    ),
     text = chunks$content,
     stringsAsFactors = FALSE
   )
@@ -1419,24 +1516,38 @@ insert_chunks_to_ragnar <- function(store, chunks, source_id, source_type) {
 #' @param con Optional DuckDB connection for abstract title lookup
 #' @return Data frame with added source_type, page_number, doc_name, abstract_title columns
 enrich_retrieval_results <- function(results, con = NULL) {
-  if (nrow(results) == 0 || !"origin" %in% names(results)) return(results)
+  if (nrow(results) == 0 || !"origin" %in% names(results)) {
+    return(results)
+  }
 
-  results$source_type <- vapply(results$origin, function(o) {
-    if (grepl("^abstract:", o)) "abstract" else "document"
-  }, character(1))
+  results$source_type <- vapply(
+    results$origin,
+    function(o) {
+      if (grepl("^abstract:", o)) "abstract" else "document"
+    },
+    character(1)
+  )
 
-  results$page_number <- vapply(results$origin, function(o) {
-    match <- regmatches(o, regexec("#page=(\\d+)", o))[[1]]
-    if (length(match) >= 2) as.integer(match[2]) else NA_integer_
-  }, integer(1))
+  results$page_number <- vapply(
+    results$origin,
+    function(o) {
+      match <- regmatches(o, regexec("#page=(\\d+)", o))[[1]]
+      if (length(match) >= 2) as.integer(match[2]) else NA_integer_
+    },
+    integer(1)
+  )
 
-  results$doc_name <- vapply(results$origin, function(o) {
-    if (grepl("^abstract:", o)) {
-      NA_character_
-    } else {
-      sub("#page=\\d+.*$", "", o)
-    }
-  }, character(1))
+  results$doc_name <- vapply(
+    results$origin,
+    function(o) {
+      if (grepl("^abstract:", o)) {
+        NA_character_
+      } else {
+        sub("#page=\\d+.*$", "", o)
+      }
+    },
+    character(1)
+  )
 
   # Resolve abstract metadata from DB (#159)
   # Initialize all metadata columns
@@ -1454,38 +1565,47 @@ enrich_retrieval_results <- function(results, con = NULL) {
         # Extract abstract ID (strip prefix and any pipe-delimited metadata)
         abstract_id <- sub("\\|.*$", "", sub("^abstract:", "", o))
 
-        tryCatch({
-          row <- DBI::dbGetQuery(con,
-            "SELECT title, authors, year FROM abstracts WHERE id = ? LIMIT 1",
-            list(abstract_id))
-          if (nrow(row) > 0) {
-            results$abstract_title[i] <- if (!is.na(row$title[1]) && nchar(row$title[1]) > 0) {
-              row$title[1]
+        tryCatch(
+          {
+            row <- DBI::dbGetQuery(
+              con,
+              "SELECT title, authors, year FROM abstracts WHERE id = ? LIMIT 1",
+              list(abstract_id)
+            )
+            if (nrow(row) > 0) {
+              results$abstract_title[i] <- if (!is.na(row$title[1]) && nchar(row$title[1]) > 0) {
+                row$title[1]
+              } else {
+                "[Abstract]"
+              }
+              results$abstract_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
+              results$abstract_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
             } else {
-              "[Abstract]"
+              results$abstract_title[i] <- "[Abstract]"
             }
-            results$abstract_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
-            results$abstract_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
-          } else {
-            results$abstract_title[i] <- "[Abstract]"
+          },
+          error = function(e) {
+            results$abstract_title[i] <<- "[Abstract]"
           }
-        }, error = function(e) {
-          results$abstract_title[i] <<- "[Abstract]"
-        })
-
+        )
       } else {
         # Document chunk — look up metadata from documents table
         doc_filename <- results$doc_name[i]
         if (!is.na(doc_filename) && nchar(doc_filename) > 0) {
-          tryCatch({
-            row <- DBI::dbGetQuery(con,
-              "SELECT authors, year FROM documents WHERE filename = ? LIMIT 1",
-              list(doc_filename))
-            if (nrow(row) > 0) {
-              results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
-              results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
-            }
-          }, error = function(e) NULL)
+          tryCatch(
+            {
+              row <- DBI::dbGetQuery(
+                con,
+                "SELECT authors, year FROM documents WHERE filename = ? LIMIT 1",
+                list(doc_filename)
+              )
+              if (nrow(row) > 0) {
+                results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
+                results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
+              }
+            },
+            error = function(e) NULL
+          )
         }
       }
     }
@@ -1503,45 +1623,65 @@ enrich_retrieval_results <- function(results, con = NULL) {
 #' above. Keep this parser ID-first for new stores and filename-based only as a
 #' stale-store fallback.
 enrich_retrieval_results <- function(results, con = NULL) {
-  if (nrow(results) == 0 || !"origin" %in% names(results)) return(results)
+  if (nrow(results) == 0 || !"origin" %in% names(results)) {
+    return(results)
+  }
 
   decoded <- lapply(results$origin, decode_origin_metadata)
 
   normalize_source_type <- function(decoded_origin) {
     source_type <- decoded_origin$source_type
     if (!is.na(source_type) && nzchar(source_type)) {
-      if (source_type %in% c("pdf", "document")) return("document")
+      if (source_type %in% c("pdf", "document")) {
+        return("document")
+      }
       if (identical(source_type, "abstract")) return("abstract")
     }
     if (grepl("^abstract:", decoded_origin$base_origin)) "abstract" else "document"
   }
 
   results$source_type <- vapply(decoded, normalize_source_type, character(1))
-  results$source_id <- vapply(decoded, function(d) {
-    if (!is.na(d$source_id) && nzchar(d$source_id)) d$source_id else NA_character_
-  }, character(1))
+  results$source_id <- vapply(
+    decoded,
+    function(d) {
+      if (!is.na(d$source_id) && nzchar(d$source_id)) d$source_id else NA_character_
+    },
+    character(1)
+  )
   results$page_number <- vapply(decoded, function(d) d$page_number, integer(1))
-  results$page_range <- vapply(decoded, function(d) {
-    if (!is.na(d$page_range) && nzchar(d$page_range)) d$page_range else NA_character_
-  }, character(1))
-  results$section_hint <- vapply(decoded, function(d) {
-    if (!is.na(d$section_hint) && nzchar(d$section_hint)) d$section_hint else "general"
-  }, character(1))
+  results$page_range <- vapply(
+    decoded,
+    function(d) {
+      if (!is.na(d$page_range) && nzchar(d$page_range)) d$page_range else NA_character_
+    },
+    character(1)
+  )
+  results$section_hint <- vapply(
+    decoded,
+    function(d) {
+      if (!is.na(d$section_hint) && nzchar(d$section_hint)) d$section_hint else "general"
+    },
+    character(1)
+  )
 
   if (!"chunk_index" %in% names(results)) {
     results$chunk_index <- vapply(decoded, function(d) d$chunk_index, integer(1))
   }
 
-  results$doc_name <- vapply(seq_along(decoded), function(i) {
-    if (results$source_type[i] == "abstract") {
-      return(NA_character_)
-    }
-    base_origin <- decoded[[i]]$base_origin
-    if (grepl("^document:", base_origin)) {
-      return(NA_character_)
-    }
-    sub("#page=\\d+.*$", "", base_origin)
-  }, character(1))
+  results$doc_name <- vapply(
+    seq_along(decoded),
+    function(i) {
+      if (results$source_type[i] == "abstract") {
+        return(NA_character_)
+      }
+      base_origin <- decoded[[i]]$base_origin
+      if (grepl("^document:", base_origin)) {
+        return(NA_character_)
+      }
+      sub("#page=\\d+.*$", "", base_origin)
+    },
+    character(1)
+  )
 
   results$abstract_title <- NA_character_
   results$abstract_authors <- NA_character_
@@ -1557,58 +1697,70 @@ enrich_retrieval_results <- function(results, con = NULL) {
           abstract_id <- sub("#.*$", "", sub("^abstract:", "", decoded[[i]]$base_origin))
         }
 
-        tryCatch({
-          row <- DBI::dbGetQuery(
-            con,
-            "SELECT title, authors, year FROM abstracts WHERE id = ? LIMIT 1",
-            list(abstract_id)
-          )
-          if (nrow(row) > 0) {
-            results$abstract_title[i] <- if (!is.na(row$title[1]) && nchar(row$title[1]) > 0) {
-              row$title[1]
+        tryCatch(
+          {
+            row <- DBI::dbGetQuery(
+              con,
+              "SELECT title, authors, year FROM abstracts WHERE id = ? LIMIT 1",
+              list(abstract_id)
+            )
+            if (nrow(row) > 0) {
+              results$abstract_title[i] <- if (!is.na(row$title[1]) && nchar(row$title[1]) > 0) {
+                row$title[1]
+              } else {
+                "[Abstract]"
+              }
+              results$abstract_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
+              results$abstract_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
             } else {
-              "[Abstract]"
+              results$abstract_title[i] <- "[Abstract]"
             }
-            results$abstract_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
-            results$abstract_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
-          } else {
-            results$abstract_title[i] <- "[Abstract]"
+          },
+          error = function(e) {
+            results$abstract_title[i] <<- "[Abstract]"
           }
-        }, error = function(e) {
-          results$abstract_title[i] <<- "[Abstract]"
-        })
+        )
       } else {
         doc_id <- results$source_id[i]
         if (!is.na(doc_id) && nzchar(doc_id)) {
-          tryCatch({
-            row <- DBI::dbGetQuery(
-              con,
-              "SELECT filename, authors, year FROM documents WHERE id = ? LIMIT 1",
-              list(doc_id)
-            )
-            if (nrow(row) > 0) {
-              results$doc_name[i] <- if (!is.na(row$filename[1])) row$filename[1] else results$doc_name[i]
-              results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
-              results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
-            }
-          }, error = function(e) NULL)
+          tryCatch(
+            {
+              row <- DBI::dbGetQuery(
+                con,
+                "SELECT filename, authors, year FROM documents WHERE id = ? LIMIT 1",
+                list(doc_id)
+              )
+              if (nrow(row) > 0) {
+                results$doc_name[i] <- if (!is.na(row$filename[1])) row$filename[1] else results$doc_name[i]
+                results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
+                results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
+              }
+            },
+            error = function(e) NULL
+          )
         }
 
         doc_filename <- results$doc_name[i]
-        if ((is.na(results$doc_authors[i]) && is.na(results$doc_year[i])) &&
-            !is.na(doc_filename) && nchar(doc_filename) > 0) {
-          tryCatch({
-            row <- DBI::dbGetQuery(
-              con,
-              "SELECT filename, authors, year FROM documents WHERE filename = ? LIMIT 1",
-              list(doc_filename)
-            )
-            if (nrow(row) > 0) {
-              results$doc_name[i] <- if (!is.na(row$filename[1])) row$filename[1] else doc_filename
-              results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
-              results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
-            }
-          }, error = function(e) NULL)
+        if (
+          (is.na(results$doc_authors[i]) && is.na(results$doc_year[i])) &&
+            !is.na(doc_filename) &&
+            nchar(doc_filename) > 0
+        ) {
+          tryCatch(
+            {
+              row <- DBI::dbGetQuery(
+                con,
+                "SELECT filename, authors, year FROM documents WHERE filename = ? LIMIT 1",
+                list(doc_filename)
+              )
+              if (nrow(row) > 0) {
+                results$doc_name[i] <- if (!is.na(row$filename[1])) row$filename[1] else doc_filename
+                results$doc_authors[i] <- if (!is.na(row$authors[1])) row$authors[1] else NA_character_
+                results$doc_year[i] <- if (!is.na(row$year[1])) as.integer(row$year[1]) else NA_integer_
+              }
+            },
+            error = function(e) NULL
+          )
         }
       }
     }
@@ -1637,24 +1789,30 @@ retrieve_with_ragnar <- function(store, query, top_k = 5, k = 60, con = NULL) {
 
   for (q in queries) {
     # VSS retrieval
-    vss_results <- tryCatch({
-      ragnar::ragnar_retrieve_vss(store, q, top_k = top_k)
-    }, error = function(e) {
-      message("[ragnar] VSS retrieval failed: ", e$message)
-      data.frame(text = character(), origin = character(), hash = character(),
-                 stringsAsFactors = FALSE)
-    })
+    vss_results <- tryCatch(
+      {
+        ragnar::ragnar_retrieve_vss(store, q, top_k = top_k)
+      },
+      error = function(e) {
+        message("[ragnar] VSS retrieval failed: ", e$message)
+        data.frame(text = character(), origin = character(), hash = character(), stringsAsFactors = FALSE)
+      }
+    )
 
     # BM25 retrieval (note: ragnar uses 'text' not 'query' for bm25)
-    bm25_results <- tryCatch({
-      ragnar::ragnar_retrieve_bm25(store, text = q, top_k = top_k)
-    }, error = function(e) {
-      message("[ragnar] BM25 retrieval failed: ", e$message)
-      data.frame(text = character(), origin = character(), hash = character(),
-                 stringsAsFactors = FALSE)
-    })
+    bm25_results <- tryCatch(
+      {
+        ragnar::ragnar_retrieve_bm25(store, text = q, top_k = top_k)
+      },
+      error = function(e) {
+        message("[ragnar] BM25 retrieval failed: ", e$message)
+        data.frame(text = character(), origin = character(), hash = character(), stringsAsFactors = FALSE)
+      }
+    )
 
-    if (nrow(vss_results) > 0) ranked_lists <- c(ranked_lists, list(vss_results))
+    if (nrow(vss_results) > 0) {
+      ranked_lists <- c(ranked_lists, list(vss_results))
+    }
     if (nrow(bm25_results) > 0) ranked_lists <- c(ranked_lists, list(bm25_results))
   }
 

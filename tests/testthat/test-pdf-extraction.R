@@ -81,7 +81,9 @@ test_that("find_gaps returns one gap for fully empty vector", {
 
 test_that("bitmap_to_array transposes dimensions correctly", {
   # Simulate raw bitmap: 4 channels, 10 wide, 5 high
-  n_ch <- 4; w <- 10; h <- 5
+  n_ch <- 4
+  w <- 10
+  h <- 5
   bm <- array(as.raw(seq_len(n_ch * w * h) %% 256), dim = c(n_ch, w, h))
 
   result <- bitmap_to_array(bm)
@@ -91,7 +93,9 @@ test_that("bitmap_to_array transposes dimensions correctly", {
 })
 
 test_that("bitmap_to_array handles 3-channel bitmap", {
-  n_ch <- 3; w <- 8; h <- 6
+  n_ch <- 3
+  w <- 8
+  h <- 6
   bm <- array(as.raw(0), dim = c(n_ch, w, h))
 
   result <- bitmap_to_array(bm)
@@ -116,7 +120,7 @@ test_that("is_mostly_blank returns FALSE for non-white image", {
 test_that("is_mostly_blank respects threshold", {
   # 80% white
   img <- array(255L, dim = c(10, 10, 3))
-  img[1:2, , ] <- 0L  # 20% black
+  img[1:2, , ] <- 0L # 20% black
 
   expect_true(is_mostly_blank(img, threshold = 0.70))
   expect_false(is_mostly_blank(img, threshold = 0.90))
@@ -146,8 +150,11 @@ test_that("filter_by_size removes small figures", {
 test_that("filter_by_size returns empty for empty input", {
   cfg <- extraction_config()
   manifest <- data.frame(
-    page = integer(), width = integer(), height = integer(),
-    file_size = integer(), method = character(),
+    page = integer(),
+    width = integer(),
+    height = integer(),
+    file_size = integer(),
+    method = character(),
     stringsAsFactors = FALSE
   )
   result <- filter_by_size(manifest, cfg)
@@ -250,8 +257,7 @@ test_that("filter_margin_watermark removes rotated text at page edge", {
     y = seq(20, 740, length.out = 10),
     width = rep(4, 10),
     height = rep(10, 10),
-    text = c("Downloaded", "from", "https://example.com", "by", "US",
-             "EPA", "Library", "on", "2026", "Terms"),
+    text = c("Downloaded", "from", "https://example.com", "by", "US", "EPA", "Library", "on", "2026", "Terms"),
     stringsAsFactors = FALSE
   )
   page_text <- rbind(body, watermark)
@@ -280,9 +286,14 @@ test_that("filter_margin_watermark preserves narrow content text in page interio
 test_that("filter_margin_watermark handles empty/NULL input", {
   expect_null(filter_margin_watermark(NULL))
 
-  empty <- data.frame(x = numeric(), y = numeric(), width = numeric(),
-                      height = numeric(), text = character(),
-                      stringsAsFactors = FALSE)
+  empty <- data.frame(
+    x = numeric(),
+    y = numeric(),
+    width = numeric(),
+    height = numeric(),
+    text = character(),
+    stringsAsFactors = FALSE
+  )
   result <- filter_margin_watermark(empty)
   expect_equal(nrow(result), 0)
 })
@@ -294,8 +305,18 @@ test_that("filter_margin_watermark handles empty/NULL input", {
 test_that("empty_figures_df has expected columns", {
   df <- empty_figures_df()
   expect_equal(nrow(df), 0)
-  expected_cols <- c("page", "figure_index", "image_data", "width", "height",
-                     "file_size", "method", "figure_label", "caption", "caption_quality")
+  expected_cols <- c(
+    "page",
+    "figure_index",
+    "image_data",
+    "width",
+    "height",
+    "file_size",
+    "method",
+    "figure_label",
+    "caption",
+    "caption_quality"
+  )
   expect_true(all(expected_cols %in% names(df)))
 })
 

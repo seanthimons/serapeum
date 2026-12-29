@@ -12,12 +12,12 @@ mod_citation_audit_ui <- function(id) {
         icon_audit(class = "fa-2x text-primary"),
         div(
           h3("Citation Audit", class = "mb-0"),
-          p(class = "text-muted mb-0 small",
-            "Find frequently-cited papers missing from your collection")
+          p(class = "text-muted mb-0 small", "Find frequently-cited papers missing from your collection")
         )
       ),
 
-      div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+      div(
+        class = "text-muted mb-3 d-flex align-items-center gap-2",
         icon_circle_info(class = "text-primary"),
         "Check your collection for missing seminal papers and citation gaps."
       ),
@@ -32,8 +32,7 @@ mod_citation_audit_ui <- function(id) {
             uiOutput(ns("notebook_selector")),
             div(
               class = "d-flex align-items-end gap-2 h-100",
-              actionButton(ns("run_audit"), "Run Analysis",
-                           icon = icon_play(), class = "btn-primary"),
+              actionButton(ns("run_audit"), "Run Analysis", icon = icon_play(), class = "btn-primary"),
               uiOutput(ns("last_analyzed_text"))
             ),
             div(
@@ -63,9 +62,14 @@ mod_citation_audit_ui <- function(id) {
 #' @param config_r Reactive config (for email/API key)
 #' @param db_path DB file path string
 #' @param navigate_to_notebook Callback function(notebook_id) to navigate to notebook
-mod_citation_audit_server <- function(id, con, config_r, db_path,
-                                       navigate_to_notebook = NULL,
-                                       notebook_refresh = NULL) {
+mod_citation_audit_server <- function(
+  id,
+  con,
+  config_r,
+  db_path,
+  navigate_to_notebook = NULL,
+  notebook_refresh = NULL
+) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -80,9 +84,13 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Notebook list ---
     notebooks <- reactive({
       # Re-query when notebooks change (e.g., new notebook created via bulk import)
-      if (!is.null(notebook_refresh)) notebook_refresh()
+      if (!is.null(notebook_refresh)) {
+        notebook_refresh()
+      }
       nbs <- list_notebooks(con)
-      if (nrow(nbs) == 0) return(nbs)
+      if (nrow(nbs) == 0) {
+        return(nbs)
+      }
       nbs[nbs$type == "search", , drop = FALSE]
     })
 
@@ -93,16 +101,19 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
       } else {
         c("No search notebooks" = "")
       }
-      selectInput(ns("notebook_id"), "Search Notebook",
-                  choices = choices, width = "100%")
+      selectInput(ns("notebook_id"), "Search Notebook", choices = choices, width = "100%")
     })
 
     # --- Paper count badge ---
     output$paper_count_badge <- renderUI({
       req(input$notebook_id, nchar(input$notebook_id) > 0)
-      papers <- dbGetQuery(con, "
+      papers <- dbGetQuery(
+        con,
+        "
         SELECT COUNT(*) as n FROM abstracts WHERE notebook_id = ?
-      ", list(input$notebook_id))
+      ",
+        list(input$notebook_id)
+      )
       span(class = "badge bg-secondary", paste0(papers$n, " papers"))
     })
 
@@ -128,7 +139,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Last analyzed text ---
     output$last_analyzed_text <- renderUI({
       run <- audit_run()
-      if (is.null(run)) return(NULL)
+      if (is.null(run)) {
+        return(NULL)
+      }
       ts <- if (!is.null(run$completed_at) && !is.na(run$completed_at)) {
         format(as.POSIXct(run$completed_at), "%Y-%m-%d %H:%M")
       } else {
@@ -140,7 +153,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Partial results warning ---
     output$partial_warning <- renderUI({
       run <- audit_run()
-      if (is.null(run) || run$status != "cancelled") return(NULL)
+      if (is.null(run) || run$status != "cancelled") {
+        return(NULL)
+      }
       div(
         class = "alert alert-warning d-flex align-items-center mb-3",
         icon_warning(class = "me-2"),
@@ -151,7 +166,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Summary cards ---
     output$summary_cards <- renderUI({
       run <- audit_run()
-      if (is.null(run)) return(NULL)
+      if (is.null(run)) {
+        return(NULL)
+      }
 
       layout_columns(
         col_widths = c(3, 3, 3, 3),
@@ -183,39 +200,56 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     })
 
     # --- ExtendedTask for async audit (API-only — no DB access) ---
-    audit_task <- ExtendedTask$new(function(paper_ids, email, api_key,
-                                             interrupt_flag, progress_file, app_dir,
-                                             task_id, async_context) {
-      mirai::mirai({
-        setwd(app_dir)
-        source("R/async_observability.R")
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(paper_count = length(paper_ids)))
+    audit_task <- ExtendedTask$new(function(
+      paper_ids,
+      email,
+      api_key,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          setwd(app_dir)
+          source("R/async_observability.R")
+          async_task_set_context(async_context)
+          async_task_worker_started(task_id, metadata = list(paper_count = length(paper_ids)))
 
-        result <- tryCatch({
-          source("R/utils_doi.R")
-          source("R/api_openalex.R")
-          source("R/interrupt.R")
-          source("R/citation_audit.R")
-          fetch_citation_audit(paper_ids, email, api_key,
-                               interrupt_flag, progress_file)
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-        async_task_completed(
-          task_id,
-          async_task_status_from_result(result),
-          metadata = list(
-            backward_count = result$backward_count,
-            forward_count = result$forward_count,
-            missing_found = result$missing_found
+          result <- tryCatch(
+            {
+              source("R/utils_doi.R")
+              source("R/api_openalex.R")
+              source("R/interrupt.R")
+              source("R/citation_audit.R")
+              fetch_citation_audit(paper_ids, email, api_key, interrupt_flag, progress_file)
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
           )
-        )
-        result
-      }, paper_ids = paper_ids, email = email, api_key = api_key,
-         interrupt_flag = interrupt_flag, progress_file = progress_file,
-         app_dir = app_dir, task_id = task_id, async_context = async_context)
+          async_task_completed(
+            task_id,
+            async_task_status_from_result(result),
+            metadata = list(
+              backward_count = result$backward_count,
+              forward_count = result$forward_count,
+              missing_found = result$missing_found
+            )
+          )
+          result
+        },
+        paper_ids = paper_ids,
+        email = email,
+        api_key = api_key,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        task_id = task_id,
+        async_context = async_context
+      )
     })
 
     # Track the audit's notebook_id and run_id for the result handler
@@ -233,15 +267,18 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
       api_key <- get_setting(cfg, "openalex", "api_key")
 
       if (is.null(email) || nchar(email) == 0) {
-        showNotification("Please set your OpenAlex email in Settings first.",
-                         type = "error")
+        showNotification("Please set your OpenAlex email in Settings first.", type = "error")
         return()
       }
 
       # Pre-fetch paper_ids in main process (avoids DB access in worker)
-      papers <- DBI::dbGetQuery(con, "
+      papers <- DBI::dbGetQuery(
+        con,
+        "
         SELECT paper_id FROM abstracts WHERE notebook_id = ? AND paper_id IS NOT NULL
-      ", list(nb_id))
+      ",
+        list(nb_id)
+      )
       paper_ids <- papers$paper_id
 
       if (length(paper_ids) == 0) {
@@ -289,19 +326,20 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
           class = "mb-3",
           div(
             class = "progress",
-            div(id = ns("audit_bar"),
-                class = "progress-bar progress-bar-striped progress-bar-animated",
-                role = "progressbar",
-                style = "width: 0%",
-                `aria-valuenow` = "0",
-                `aria-valuemin` = "0",
-                `aria-valuemax` = "100",
-                "0%")
+            div(
+              id = ns("audit_bar"),
+              class = "progress-bar progress-bar-striped progress-bar-animated",
+              role = "progressbar",
+              style = "width: 0%",
+              `aria-valuenow` = "0",
+              `aria-valuemin` = "0",
+              `aria-valuemax` = "100",
+              "0%"
+            )
           )
         ),
         p(id = ns("audit_msg"), class = "text-muted", "Initializing..."),
-        footer = actionButton(ns("cancel_audit"), "Cancel",
-                              class = "btn-warning", icon = icon_stop()),
+        footer = actionButton(ns("cancel_audit"), "Cancel", class = "btn-warning", icon = icon_stop()),
         size = "m",
         easyClose = FALSE
       ))
@@ -360,12 +398,15 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
         100
       }
 
-      session$sendCustomMessage("updateAuditProgress", list(
-        bar_id = ns("audit_bar"),
-        msg_id = ns("audit_msg"),
-        percent = pct,
-        message = progress$message
-      ))
+      session$sendCustomMessage(
+        "updateAuditProgress",
+        list(
+          bar_id = ns("audit_bar"),
+          msg_id = ns("audit_msg"),
+          percent = pct,
+          message = progress$message
+        )
+      )
     })
 
     # Guard: track last processed audit result to prevent re-entry
@@ -377,7 +418,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
       req(result)
 
       # Prevent infinite re-fire
-      if (identical(result, isolate(last_processed_audit()))) return()
+      if (identical(result, isolate(last_processed_audit()))) {
+        return()
+      }
       last_processed_audit(result)
 
       isolate({
@@ -392,8 +435,7 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
         if (!is.null(result$error)) {
           # Mark run as failed
           if (!is.null(run_id)) {
-            tryCatch(update_audit_run(con, run_id, status = "failed"),
-                     error = function(e) NULL)
+            tryCatch(update_audit_run(con, run_id, status = "failed"), error = function(e) NULL)
           }
           showNotification(paste("Audit failed:", result$error), type = "error", duration = 10)
         } else {
@@ -409,11 +451,14 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
             }
 
             tryCatch(
-              update_audit_run(con, run_id,
-                               status = result$status,
-                               backward_count = result$backward_count,
-                               forward_count = result$forward_count,
-                               missing_found = result$missing_found),
+              update_audit_run(
+                con,
+                run_id,
+                status = result$status,
+                backward_count = result$backward_count,
+                forward_count = result$forward_count,
+                missing_found = result$missing_found
+              ),
               error = function(e) {
                 message("[citation_audit] Error updating run: ", e$message)
               }
@@ -459,11 +504,14 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Results table ---
     output$results_section <- renderUI({
       results <- audit_results()
-      if (is.null(results) || nrow(results) == 0) return(NULL)
+      if (is.null(results) || nrow(results) == 0) {
+        return(NULL)
+      }
 
       # Sort control
       sort_by <- input$sort_by %||% "collection_frequency"
-      results <- switch(sort_by,
+      results <- switch(
+        sort_by,
         "collection_frequency" = results[order(-results$collection_frequency), ],
         "cited_by_count" = results[order(-results$cited_by_count), ],
         "year" = results[order(-results$year, na.last = TRUE), ],
@@ -478,11 +526,16 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
           class = "d-flex justify-content-between align-items-center mb-2",
           div(
             class = "d-flex align-items-center gap-3",
-            radioButtons(ns("sort_by"), NULL,
-              choices = c("Collection Frequency" = "collection_frequency",
-                          "Global Citations" = "cited_by_count",
-                          "Year" = "year"),
-              selected = sort_by, inline = TRUE
+            radioButtons(
+              ns("sort_by"),
+              NULL,
+              choices = c(
+                "Collection Frequency" = "collection_frequency",
+                "Global Citations" = "cited_by_count",
+                "Year" = "year"
+              ),
+              selected = sort_by,
+              inline = TRUE
             )
           ),
           div(
@@ -490,8 +543,12 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
             if (length(sel) > 0) {
               tagList(
                 span(class = "badge bg-primary", paste(length(sel), "selected")),
-                actionButton(ns("batch_import"), "Import Selected",
-                             class = "btn-sm btn-success", icon = icon_download())
+                actionButton(
+                  ns("batch_import"),
+                  "Import Selected",
+                  class = "btn-sm btn-success",
+                  icon = icon_download()
+                )
               )
             },
             checkboxInput(ns("select_all"), "Select All", value = FALSE, width = "auto")
@@ -505,7 +562,7 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
             class = "table table-hover table-sm",
             tags$thead(
               tags$tr(
-                tags$th(width = "30px"),  # checkbox
+                tags$th(width = "30px"), # checkbox
                 tags$th("Title"),
                 tags$th("Authors", width = "150px"),
                 tags$th("Year", width = "60px"),
@@ -513,7 +570,7 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
                 tags$th("Forward", width = "80px", class = "text-center"),
                 tags$th("Frequency", width = "90px", class = "text-center"),
                 tags$th("Citations", width = "90px", class = "text-center"),
-                tags$th(width = "90px")  # action
+                tags$th(width = "90px") # action
               )
             ),
             tags$tbody(
@@ -532,9 +589,12 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
 
                 # Title with optional DOI link
                 title_el <- if (!is.na(row$doi) && nchar(row$doi) > 0) {
-                  tags$a(href = paste0("https://doi.org/", row$doi),
-                         target = "_blank", title = row$title %||% "",
-                         title_text)
+                  tags$a(
+                    href = paste0("https://doi.org/", row$doi),
+                    target = "_blank",
+                    title = row$title %||% "",
+                    title_text
+                  )
                 } else {
                   span(title = row$title %||% "", title_text)
                 }
@@ -551,8 +611,7 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
                   class = if (is_imported) "table-success" else NULL,
                   tags$td(
                     if (!is_imported) {
-                      checkboxInput(ns(paste0("sel_", wid)), label = NULL,
-                                    value = is_selected, width = "20px")
+                      checkboxInput(ns(paste0("sel_", wid)), label = NULL, value = is_selected, width = "20px")
                     }
                   ),
                   tags$td(title_el),
@@ -561,15 +620,17 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
                   tags$td(class = "text-center", row$backward_count),
                   tags$td(class = "text-center", row$forward_count),
                   tags$td(class = "text-center fw-bold", row$collection_frequency),
-                  tags$td(class = "text-center text-muted",
-                          format(row$cited_by_count, big.mark = ",")),
+                  tags$td(class = "text-center text-muted", format(row$cited_by_count, big.mark = ",")),
                   tags$td(
                     if (is_imported) {
                       span(class = "badge bg-success", "Imported")
                     } else {
-                      actionButton(ns(paste0("imp_", wid)), "Import",
-                                   class = "btn-sm btn-outline-success",
-                                   icon = icon_add())
+                      actionButton(
+                        ns(paste0("imp_", wid)),
+                        "Import",
+                        class = "btn-sm btn-outline-success",
+                        icon = icon_add()
+                      )
                     }
                   )
                 )
@@ -583,7 +644,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Select all handler ---
     observeEvent(input$select_all, {
       results <- audit_results()
-      if (is.null(results) || nrow(results) == 0) return()
+      if (is.null(results) || nrow(results) == 0) {
+        return()
+      }
 
       if (isTRUE(input$select_all)) {
         # Select all non-imported
@@ -597,7 +660,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
     # --- Individual checkbox tracking ---
     observe({
       results <- audit_results()
-      if (is.null(results) || nrow(results) == 0) return()
+      if (is.null(results) || nrow(results) == 0) {
+        return()
+      }
 
       sel <- character(0)
       for (wid in results$work_id) {
@@ -615,7 +680,9 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
 
     observe({
       results <- audit_results()
-      if (is.null(results) || nrow(results) == 0) return()
+      if (is.null(results) || nrow(results) == 0) {
+        return()
+      }
 
       already <- created_observers()
 
@@ -623,45 +690,51 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
         local({
           my_wid <- wid
           btn_id <- paste0("imp_", my_wid)
-          if (btn_id %in% already) return()  # Skip if already created
+          if (btn_id %in% already) {
+            return()
+          } # Skip if already created
 
-          observeEvent(input[[btn_id]], {
-            cfg <- config_r()
-            email <- get_setting(cfg, "openalex", "email")
-            api_key <- get_setting(cfg, "openalex", "api_key")
+          observeEvent(
+            input[[btn_id]],
+            {
+              cfg <- config_r()
+              email <- get_setting(cfg, "openalex", "email")
+              api_key <- get_setting(cfg, "openalex", "api_key")
 
-            # Show progress notification
-            notif_id <- showNotification("Importing paper...", duration = NULL, closeButton = FALSE, type = "message")
+              # Show progress notification
+              notif_id <- showNotification("Importing paper...", duration = NULL, closeButton = FALSE, type = "message")
 
-            result <- import_audit_papers(
-              work_ids = my_wid,
-              notebook_id = input$notebook_id,
-              email = email,
-              api_key = api_key,
-              con = con
-            )
+              result <- import_audit_papers(
+                work_ids = my_wid,
+                notebook_id = input$notebook_id,
+                email = email,
+                api_key = api_key,
+                con = con
+              )
 
-            removeNotification(notif_id)
+              removeNotification(notif_id)
 
-            if (result$imported_count > 0) {
-              showNotification("Paper imported successfully", type = "message", duration = 5)
-              # Trigger notebook refresh so abstract notebook updates
-              if (!is.null(notebook_refresh)) {
-                notebook_refresh(notebook_refresh() + 1)
+              if (result$imported_count > 0) {
+                showNotification("Paper imported successfully", type = "message", duration = 5)
+                # Trigger notebook refresh so abstract notebook updates
+                if (!is.null(notebook_refresh)) {
+                  notebook_refresh(notebook_refresh() + 1)
+                }
+              } else if (result$skipped_count > 0) {
+                showNotification("Paper already exists in notebook", type = "warning", duration = 5)
+              } else {
+                showNotification("Import failed", type = "error", duration = 5)
               }
-            } else if (result$skipped_count > 0) {
-              showNotification("Paper already exists in notebook", type = "warning", duration = 5)
-            } else {
-              showNotification("Import failed", type = "error", duration = 5)
-            }
 
-            # Refresh audit results to update imported status
-            latest <- get_latest_audit_run(con, input$notebook_id)
-            if (!is.null(latest)) {
-              check_audit_imports(con, latest$id, input$notebook_id)
-              audit_results(get_audit_results(con, latest$id))
-            }
-          }, ignoreInit = TRUE)
+              # Refresh audit results to update imported status
+              latest <- get_latest_audit_run(con, input$notebook_id)
+              if (!is.null(latest)) {
+                check_audit_imports(con, latest$id, input$notebook_id)
+                audit_results(get_audit_results(con, latest$id))
+              }
+            },
+            ignoreInit = TRUE
+          )
         })
       }
 
@@ -679,8 +752,7 @@ mod_citation_audit_server <- function(id, con, config_r, db_path,
         p(paste0("Import ", length(sel), " papers into the selected notebook?")),
         footer = tagList(
           modalButton("Cancel"),
-          actionButton(ns("confirm_batch"), "Import",
-                       class = "btn-success", icon = icon_download())
+          actionButton(ns("confirm_batch"), "Import", class = "btn-success", icon = icon_download())
         )
       ))
     })

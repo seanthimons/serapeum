@@ -15,8 +15,9 @@ source_app("api_artificialanalysis.R")
 test_that("load_bundled_aa_data loads the snapshot", {
   data <- load_bundled_aa_data(app_root())
   expect_true(nrow(data) > 0)
-  expect_true(all(c("aa_model_id", "aa_model_name", "intelligence_index",
-                     "tokens_per_second", "price_blended_1m") %in% names(data)))
+  expect_true(all(
+    c("aa_model_id", "aa_model_name", "intelligence_index", "tokens_per_second", "price_blended_1m") %in% names(data)
+  ))
 })
 
 test_that("load_bundled_aa_data has expected models", {
@@ -137,13 +138,18 @@ test_that("suggest_model_for_slot returns smartest affordable model for quality"
   )
 
   result <- suggest_model_for_slot(models, "quality")
-  expect_equal(result, "mid")  # 85 is highest with price <= $10
+  expect_equal(result, "mid") # 85 is highest with price <= $10
 })
 
 test_that("suggest_model_for_slot returns NULL for embedding", {
-  models <- data.frame(id = "test", name = "Test", intelligence_index = 80,
-                       tokens_per_second = 100, price_blended_1m = 1.0,
-                       stringsAsFactors = FALSE)
+  models <- data.frame(
+    id = "test",
+    name = "Test",
+    intelligence_index = 80,
+    tokens_per_second = 100,
+    price_blended_1m = 1.0,
+    stringsAsFactors = FALSE
+  )
   expect_null(suggest_model_for_slot(models, "embedding"))
 })
 
@@ -204,5 +210,5 @@ test_that("format_chat_model_choices falls back without AA data", {
 
   # Should use tier-based format since no AA columns
   label <- names(choices)[1]
-  expect_match(label, "\\[\\$")  # tier icon
+  expect_match(label, "\\[\\$") # tier icon
 })

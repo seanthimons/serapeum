@@ -46,43 +46,83 @@ extract_field <- function(m, ...) {
 }
 
 df <- data.frame(
-  aa_model_id = vapply(models, function(m) {
-    as.character(extract_field(m, "id", "aa_model_id"))
-  }, character(1)),
-  aa_model_name = vapply(models, function(m) {
-    as.character(extract_field(m, "name", "aa_model_name"))
-  }, character(1)),
-  aa_model_slug = vapply(models, function(m) {
-    as.character(extract_field(m, "slug", "aa_model_slug"))
-  }, character(1)),
-  creator_name = vapply(models, function(m) {
-    as.character(extract_field(m, c("model_creator", "name"), "creator_name"))
-  }, character(1)),
-  intelligence_index = vapply(models, function(m) {
-    as.numeric(extract_field(m,
-      c("evaluations", "artificial_analysis_intelligence_index"),
-      "intelligence_index"))
-  }, numeric(1)),
-  coding_index = vapply(models, function(m) {
-    as.numeric(extract_field(m,
-      c("evaluations", "artificial_analysis_coding_index"),
-      "coding_index"))
-  }, numeric(1)),
-  tokens_per_second = vapply(models, function(m) {
-    as.numeric(extract_field(m, "median_output_tokens_per_second", "tokens_per_second"))
-  }, numeric(1)),
-  ttft_seconds = vapply(models, function(m) {
-    as.numeric(extract_field(m, "median_time_to_first_token_seconds", "ttft_seconds"))
-  }, numeric(1)),
-  price_input_1m = vapply(models, function(m) {
-    as.numeric(extract_field(m, c("pricing", "price_1m_input_tokens"), "price_input_1m"))
-  }, numeric(1)),
-  price_output_1m = vapply(models, function(m) {
-    as.numeric(extract_field(m, c("pricing", "price_1m_output_tokens"), "price_output_1m"))
-  }, numeric(1)),
-  price_blended_1m = vapply(models, function(m) {
-    as.numeric(extract_field(m, c("pricing", "price_1m_blended_3_to_1"), "price_blended_1m"))
-  }, numeric(1)),
+  aa_model_id = vapply(
+    models,
+    function(m) {
+      as.character(extract_field(m, "id", "aa_model_id"))
+    },
+    character(1)
+  ),
+  aa_model_name = vapply(
+    models,
+    function(m) {
+      as.character(extract_field(m, "name", "aa_model_name"))
+    },
+    character(1)
+  ),
+  aa_model_slug = vapply(
+    models,
+    function(m) {
+      as.character(extract_field(m, "slug", "aa_model_slug"))
+    },
+    character(1)
+  ),
+  creator_name = vapply(
+    models,
+    function(m) {
+      as.character(extract_field(m, c("model_creator", "name"), "creator_name"))
+    },
+    character(1)
+  ),
+  intelligence_index = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, c("evaluations", "artificial_analysis_intelligence_index"), "intelligence_index"))
+    },
+    numeric(1)
+  ),
+  coding_index = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, c("evaluations", "artificial_analysis_coding_index"), "coding_index"))
+    },
+    numeric(1)
+  ),
+  tokens_per_second = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, "median_output_tokens_per_second", "tokens_per_second"))
+    },
+    numeric(1)
+  ),
+  ttft_seconds = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, "median_time_to_first_token_seconds", "ttft_seconds"))
+    },
+    numeric(1)
+  ),
+  price_input_1m = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, c("pricing", "price_1m_input_tokens"), "price_input_1m"))
+    },
+    numeric(1)
+  ),
+  price_output_1m = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, c("pricing", "price_1m_output_tokens"), "price_output_1m"))
+    },
+    numeric(1)
+  ),
+  price_blended_1m = vapply(
+    models,
+    function(m) {
+      as.numeric(extract_field(m, c("pricing", "price_1m_blended_3_to_1"), "price_blended_1m"))
+    },
+    numeric(1)
+  ),
   stringsAsFactors = FALSE
 )
 
@@ -94,5 +134,4 @@ saveRDS(df, out_path)
 
 message("[AA] Saved ", nrow(df), " models to ", out_path)
 message("[AA] Preview:")
-print(head(df[, c("aa_model_name", "creator_name", "intelligence_index",
-                   "tokens_per_second", "price_blended_1m")], 10))
+print(head(df[, c("aa_model_name", "creator_name", "intelligence_index", "tokens_per_second", "price_blended_1m")], 10))

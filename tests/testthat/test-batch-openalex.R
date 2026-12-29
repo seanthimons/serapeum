@@ -114,8 +114,7 @@ test_that("batch_fetch_papers calls progress_callback with correct values", {
   # Mock fetch_single_batch to avoid real HTTP calls
   mock_fetch <- function(dois, email, api_key = NULL, parse = TRUE) {
     works <- lapply(seq_along(dois), function(i) {
-      list(paper_id = paste0("W", i), doi = paste0("https://doi.org/", dois[i]),
-           title = paste("Paper", i))
+      list(paper_id = paste0("W", i), doi = paste0("https://doi.org/", dois[i]), title = paste("Paper", i))
     })
     list(found = works, not_found = list())
   }
@@ -141,8 +140,7 @@ test_that("batch_fetch_papers calls progress_callback with correct values", {
   }
 
   dois <- c("10.1000/a", "10.1000/b", "10.1000/c")
-  result <- batch_fetch_papers(dois, "test@test.com", batch_size = 2, delay = 0,
-                                progress_callback = callback)
+  result <- batch_fetch_papers(dois, "test@test.com", batch_size = 2, delay = 0, progress_callback = callback)
 
   # Should have 2 progress callbacks (2 batches: [a,b] and [c])
   expect_equal(length(progress_calls), 2)
@@ -168,8 +166,7 @@ test_that("batch_fetch_papers handles batch failure gracefully", {
     }
     # Second batch succeeds
     works <- lapply(seq_along(dois), function(i) {
-      list(paper_id = paste0("W", i + 10), doi = paste0("https://doi.org/", dois[i]),
-           title = paste("Paper", i))
+      list(paper_id = paste0("W", i + 10), doi = paste0("https://doi.org/", dois[i]), title = paste("Paper", i))
     })
     list(found = works, not_found = list())
   }
@@ -259,8 +256,7 @@ test_that("batch_fetch_papers writes to log file", {
   log_file <- tempfile(fileext = ".log")
 
   dois <- c("10.1000/a")
-  result <- batch_fetch_papers(dois, "test@test.com", batch_size = 50, delay = 0,
-                                log_file = log_file)
+  result <- batch_fetch_papers(dois, "test@test.com", batch_size = 50, delay = 0, log_file = log_file)
 
   # Log file should exist and have content
   expect_true(file.exists(log_file))

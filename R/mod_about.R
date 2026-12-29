@@ -15,8 +15,7 @@ mod_about_ui <- function(id) {
         class = "text-center mb-4",
         icon_book_open(class = "fa-3x text-primary mb-3"),
         h2("About Serapeum"),
-        p(class = "lead text-muted",
-          "A local-first, self-hosted research assistant inspired by NotebookLM")
+        p(class = "lead text-muted", "A local-first, self-hosted research assistant inspired by NotebookLM")
       ),
 
       hr(class = "my-4"),
@@ -43,22 +42,26 @@ mod_about_ui <- function(id) {
             tags$li(
               class = "mb-2",
               icon_database(class = "text-primary me-2"),
-              tags$strong("DuckDB"), " - Embedded analytical database with vector search"
+              tags$strong("DuckDB"),
+              " - Embedded analytical database with vector search"
             ),
             tags$li(
               class = "mb-2",
               icon_robot(class = "text-primary me-2"),
-              tags$strong("OpenRouter"), " - Unified API for multiple LLM providers"
+              tags$strong("OpenRouter"),
+              " - Unified API for multiple LLM providers"
             ),
             tags$li(
               class = "mb-2",
               icon_search(class = "text-primary me-2"),
-              tags$strong("OpenAlex"), " - Free academic paper search API (240M+ works)"
+              tags$strong("OpenAlex"),
+              " - Free academic paper search API (240M+ works)"
             ),
             tags$li(
               class = "mb-2",
               icon_file_pdf(class = "text-danger me-2"),
-              tags$strong("pdftools"), " - PDF text extraction"
+              tags$strong("pdftools"),
+              " - PDF text extraction"
             )
           )
         ),
@@ -80,9 +83,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://raw.githubusercontent.com/rstudio/shiny/main/man/figures/logo.png",
-                           height = "30", alt = "shiny", style = "max-width: 50px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://raw.githubusercontent.com/rstudio/shiny/main/man/figures/logo.png",
+                    height = "30",
+                    alt = "shiny",
+                    style = "max-width: 50px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "shiny")
                 )
               )
@@ -96,9 +103,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://raw.githubusercontent.com/rstudio/bslib/main/man/figures/logo.png",
-                           height = "30", alt = "bslib", style = "max-width: 50px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://raw.githubusercontent.com/rstudio/bslib/main/man/figures/logo.png",
+                    height = "30",
+                    alt = "bslib",
+                    style = "max-width: 50px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "bslib")
                 )
               )
@@ -112,9 +123,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://duckdb.org/images/logo-dl/DuckDB_Logo-horizontal.png",
-                           height = "30", alt = "duckdb", style = "max-width: 80px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://duckdb.org/images/logo-dl/DuckDB_Logo-horizontal.png",
+                    height = "30",
+                    alt = "duckdb",
+                    style = "max-width: 80px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "duckdb")
                 )
               )
@@ -128,9 +143,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://docs.ropensci.org/pdftools/logo.png",
-                           height = "30", alt = "pdftools", style = "max-width: 50px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://docs.ropensci.org/pdftools/logo.png",
+                    height = "30",
+                    alt = "pdftools",
+                    style = "max-width: 50px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "pdftools")
                 )
               )
@@ -144,9 +163,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://raw.githubusercontent.com/r-lib/httr2/main/man/figures/logo.png",
-                           height = "30", alt = "httr2", style = "max-width: 50px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://raw.githubusercontent.com/r-lib/httr2/main/man/figures/logo.png",
+                    height = "30",
+                    alt = "httr2",
+                    style = "max-width: 50px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "httr2")
                 )
               )
@@ -160,9 +183,13 @@ mod_about_ui <- function(id) {
                 div(
                   class = "p-2 border rounded d-flex align-items-center gap-2 hover-bg-light",
                   style = "min-height: 50px; overflow: hidden;",
-                  tags$img(src = "https://raw.githubusercontent.com/tidyverse/tidyverse/main/man/figures/logo.png",
-                           height = "30", alt = "tidyverse", style = "max-width: 50px; object-fit: contain;",
-                           onerror = "this.style.display='none'"),
+                  tags$img(
+                    src = "https://raw.githubusercontent.com/tidyverse/tidyverse/main/man/figures/logo.png",
+                    height = "30",
+                    alt = "tidyverse",
+                    style = "max-width: 50px; object-fit: contain;",
+                    onerror = "this.style.display='none'"
+                  ),
                   span(class = "text-truncate", "tidyverse")
                 )
               )
@@ -176,7 +203,8 @@ mod_about_ui <- function(id) {
       # What's New
       h4(class = "text-center mb-3", icon_star(), " What's New"),
       div(
-        class = "mx-auto", style = "max-width: 700px;",
+        class = "mx-auto",
+        style = "max-width: 700px;",
         h6(paste0("v", SERAPEUM_VERSION, " \u2014 UX Polish & Onboarding")),
         tags$ul(
           tags$li("Reworked welcome experience with guided workflow"),
@@ -224,7 +252,8 @@ mod_about_ui <- function(id) {
             href = "https://github.com/seanthimons/serapeum",
             target = "_blank",
             class = "btn btn-outline-secondary",
-            icon_github(), " View on GitHub"
+            icon_github(),
+            " View on GitHub"
           )
         ),
 
@@ -246,12 +275,8 @@ mod_about_ui <- function(id) {
           class = "text-center",
           icon_database(class = "fa-2x mb-2 text-info"),
           h5("Data Sources"),
-          p(class = "small mb-0",
-            tags$a(href = "https://openalex.org/", target = "_blank", "OpenAlex"), " for papers"
-          ),
-          p(class = "small mb-0",
-            tags$a(href = "https://openrouter.ai/", target = "_blank", "OpenRouter"), " for LLMs"
-          )
+          p(class = "small mb-0", tags$a(href = "https://openalex.org/", target = "_blank", "OpenAlex"), " for papers"),
+          p(class = "small mb-0", tags$a(href = "https://openrouter.ai/", target = "_blank", "OpenRouter"), " for LLMs")
         )
       ),
 
@@ -264,11 +289,26 @@ mod_about_ui <- function(id) {
         p(class = "mb-2", tags$strong("Serapeum is a research tool powered by AI language models.")),
         tags$ul(
           class = "small mb-0",
-          tags$li(tags$strong("Not an Oracle:"), " AI-generated responses may contain errors, hallucinations, or inaccuracies. Always verify important information from primary sources."),
-          tags$li(tags$strong("Not Professional Advice:"), " This tool is not a substitute for professional, medical, legal, financial, or other expert advice."),
-          tags$li(tags$strong("Makes Mistakes:"), " AI models can misinterpret documents, generate plausible-sounding but incorrect answers, and miss important context."),
-          tags$li(tags$strong("Not a Flotation Device:"), " Use at your own risk. The authors and contributors assume no liability for decisions made based on AI-generated content."),
-          tags$li(tags$strong("Research Tool Only:"), " Intended for exploratory research and learning. Critical decisions should be based on careful review of original sources.")
+          tags$li(
+            tags$strong("Not an Oracle:"),
+            " AI-generated responses may contain errors, hallucinations, or inaccuracies. Always verify important information from primary sources."
+          ),
+          tags$li(
+            tags$strong("Not Professional Advice:"),
+            " This tool is not a substitute for professional, medical, legal, financial, or other expert advice."
+          ),
+          tags$li(
+            tags$strong("Makes Mistakes:"),
+            " AI models can misinterpret documents, generate plausible-sounding but incorrect answers, and miss important context."
+          ),
+          tags$li(
+            tags$strong("Not a Flotation Device:"),
+            " Use at your own risk. The authors and contributors assume no liability for decisions made based on AI-generated content."
+          ),
+          tags$li(
+            tags$strong("Research Tool Only:"),
+            " Intended for exploratory research and learning. Critical decisions should be based on careful review of original sources."
+          )
         )
       ),
 

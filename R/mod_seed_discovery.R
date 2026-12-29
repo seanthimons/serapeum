@@ -6,7 +6,8 @@ mod_seed_discovery_ui <- function(id) {
   card(
     card_header("Discover from a Paper"),
     card_body(
-      div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+      div(
+        class = "text-muted mb-3 d-flex align-items-center gap-2",
         icon_circle_info(class = "text-primary"),
         "Paste a DOI or title to find related papers through citations and references."
       ),
@@ -50,56 +51,71 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
 
     # Handle pre-filled DOI from "Use as Seed" button
     if (!is.null(pre_fill_doi)) {
-      observeEvent(pre_fill_doi(), {
-        doi <- pre_fill_doi()
-        if (is.null(doi) || nchar(doi) == 0) return()
+      observeEvent(
+        pre_fill_doi(),
+        {
+          doi <- pre_fill_doi()
+          if (is.null(doi) || nchar(doi) == 0) {
+            return()
+          }
 
-        # Pre-fill the DOI input
-        updateTextInput(session, "doi_input", value = doi)
+          # Pre-fill the DOI input
+          updateTextInput(session, "doi_input", value = doi)
 
-        # Auto-trigger lookup - reuse existing lookup logic
-        # Get config values
-        cfg <- config()
-        email <- get_db_setting(con(), "openalex_email") %||%
-                 get_setting(cfg, "openalex", "email")
-        api_key <- get_setting(cfg, "openalex", "api_key")
+          # Auto-trigger lookup - reuse existing lookup logic
+          # Get config values
+          cfg <- config()
+          email <- get_db_setting(con(), "openalex_email") %||%
+            get_setting(cfg, "openalex", "email")
+          api_key <- get_setting(cfg, "openalex", "api_key")
 
-        if (is.null(email) || nchar(email) == 0) {
-          showNotification(
-            "OpenAlex email not configured. Please go to Settings.",
-            type = "warning", duration = 5
+          if (is.null(email) || nchar(email) == 0) {
+            showNotification(
+              "OpenAlex email not configured. Please go to Settings.",
+              type = "warning",
+              duration = 5
+            )
+            return()
+          }
+
+          # Fetch paper automatically
+          # Try to find Work ID in DB for fallback
+          db_paper <- tryCatch(
+            DBI::dbGetQuery(
+              con(),
+              "SELECT paper_id FROM abstracts WHERE doi = ? LIMIT 1",
+              list(normalize_doi_bare(doi))
+            ),
+            error = function(e) data.frame()
           )
-          return()
-        }
+          work_id <- if (nrow(db_paper) > 0) db_paper$paper_id[1] else NULL
 
-        # Fetch paper automatically
-        # Try to find Work ID in DB for fallback
-        db_paper <- tryCatch(
-          DBI::dbGetQuery(con(), "SELECT paper_id FROM abstracts WHERE doi = ? LIMIT 1", list(normalize_doi_bare(doi))),
-          error = function(e) data.frame()
-        )
-        work_id <- if (nrow(db_paper) > 0) db_paper$paper_id[1] else NULL
-
-        paper <- tryCatch({
-          fetch_paper_with_fallback(doi = doi, paper_id = work_id, email = email, api_key = api_key)
-        }, error = function(e) {
-          showNotification(
-            paste("Error fetching paper:", e$message),
-            type = "error", duration = 5
+          paper <- tryCatch(
+            {
+              fetch_paper_with_fallback(doi = doi, paper_id = work_id, email = email, api_key = api_key)
+            },
+            error = function(e) {
+              showNotification(
+                paste("Error fetching paper:", e$message),
+                type = "error",
+                duration = 5
+              )
+              NULL
+            }
           )
-          NULL
-        })
 
-        if (!is.null(paper)) {
-          seed_paper(paper)
-          # Note: No notification here - auto-lookup is silent, user sees paper preview appear
-        } else {
-          showNotification("Paper not found for this DOI.", type = "error", duration = 5)
-        }
+          if (!is.null(paper)) {
+            seed_paper(paper)
+            # Note: No notification here - auto-lookup is silent, user sees paper preview appear
+          } else {
+            showNotification("Paper not found for this DOI.", type = "error", duration = 5)
+          }
 
-        # Clear pre_fill_doi to prevent re-trigger on navigation
-        pre_fill_doi(NULL)
-      }, ignoreInit = TRUE)
+          # Clear pre_fill_doi to prevent re-trigger on navigation
+          pre_fill_doi(NULL)
+        },
+        ignoreInit = TRUE
+      )
     }
 
     # Lookup button click
@@ -121,7 +137,7 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
       # Get config values — prefer DB settings, fall back to config file
       cfg <- config()
       email <- get_db_setting(con(), "openalex_email") %||%
-               get_setting(cfg, "openalex", "email")
+        get_setting(cfg, "openalex", "email")
       api_key <- get_setting(cfg, "openalex", "api_key")
 
       if (is.null(email) || nchar(email) == 0) {
@@ -142,16 +158,19 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
         )
         work_id <- if (nrow(db_paper) > 0) db_paper$paper_id[1] else NULL
 
-        paper <- tryCatch({
-          fetch_paper_with_fallback(doi = doi, paper_id = work_id, email = email, api_key = api_key)
-        }, error = function(e) {
-          showNotification(
-            paste("Error fetching paper:", e$message),
-            type = "error",
-            duration = 5
-          )
-          NULL
-        })
+        paper <- tryCatch(
+          {
+            fetch_paper_with_fallback(doi = doi, paper_id = work_id, email = email, api_key = api_key)
+          },
+          error = function(e) {
+            showNotification(
+              paste("Error fetching paper:", e$message),
+              type = "error",
+              duration = 5
+            )
+            NULL
+          }
+        )
 
         if (is.null(paper)) {
           showNotification(
@@ -174,7 +193,9 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
     # Paper preview
     output$paper_preview <- renderUI({
       paper <- seed_paper()
-      if (is.null(paper)) return(NULL)
+      if (is.null(paper)) {
+        return(NULL)
+      }
 
       # Format authors (first 3 + "et al.")
       authors_display <- if (length(paper$authors) > 0) {
@@ -204,7 +225,8 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
         class = "border rounded p-3 bg-body-secondary",
         h5(class = "mb-2", paper$title),
         p(class = "text-muted small mb-1", authors_display),
-        p(class = "text-muted small mb-2",
+        p(
+          class = "text-muted small mb-2",
           paste0(
             if (!is.na(paper$year)) paste0(paper$year, " • ") else "",
             if (!is.na(paper$venue)) paper$venue else "No venue"
@@ -217,7 +239,9 @@ mod_seed_discovery_server <- function(id, con, config, pre_fill_doi = NULL) {
     # Citation controls
     output$citation_controls <- renderUI({
       paper <- seed_paper()
-      if (is.null(paper)) return(NULL)
+      if (is.null(paper)) {
+        return(NULL)
+      }
 
       div(
         hr(),

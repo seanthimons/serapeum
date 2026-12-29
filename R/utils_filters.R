@@ -70,7 +70,9 @@ validate_openalex_filters <- function(filter_string) {
   # Extract attribute name from each filter (everything before first colon)
   for (part in filter_parts) {
     part <- trimws(part)
-    if (nchar(part) == 0) next
+    if (nchar(part) == 0) {
+      next
+    }
 
     # Extract attribute (before first colon)
     colon_pos <- regexpr(":", part, fixed = TRUE)

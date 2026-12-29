@@ -103,15 +103,27 @@ test_that("make_embed_function returns a function that calls get_embeddings", {
 })
 
 test_that("get_ragnar_store creates a fresh store without invoking a placeholder embed", {
-  skip_if_not(tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE), "ragnar not loadable")
+  skip_if_not(
+    tryCatch(
+      {
+        library(ragnar)
+        TRUE
+      },
+      error = function(e) FALSE
+    ),
+    "ragnar not loadable"
+  )
 
   called_with <- list()
   mock_embeddings <- function(provider, model, texts) {
-    called_with <<- append(called_with, list(list(
-      provider = provider,
-      model = model,
-      texts = texts
-    )))
+    called_with <<- append(
+      called_with,
+      list(list(
+        provider = provider,
+        model = model,
+        texts = texts
+      ))
+    )
 
     embeddings <- lapply(texts, function(text) rep(as.numeric(nchar(text)), 4))
     list(embeddings = embeddings)
@@ -124,10 +136,13 @@ test_that("get_ragnar_store creates a fresh store without invoking a placeholder
   tmp_store <- tempfile(fileext = ".ragnar.duckdb")
   provider <- create_provider_config("Test Provider", "http://example.test", api_key = "test-key")
   store <- get_ragnar_store(tmp_store, provider = provider, embed_model = "test-model")
-  on.exit({
-    tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
-    unlink(c(tmp_store, paste0(tmp_store, ".wal"), paste0(tmp_store, ".tmp")), force = TRUE)
-  }, add = TRUE)
+  on.exit(
+    {
+      tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
+      unlink(c(tmp_store, paste0(tmp_store, ".wal"), paste0(tmp_store, ".tmp")), force = TRUE)
+    },
+    add = TRUE
+  )
 
   expect_true(file.exists(tmp_store))
   expect_true(length(called_with) >= 1)
@@ -146,11 +161,14 @@ test_that("invoke_reindex_progress_callback supports legacy and extended callbac
 
   extended_calls <- list()
   extended_callback <- function(count, total, item_name) {
-    extended_calls <<- append(extended_calls, list(list(
-      count = count,
-      total = total,
-      item_name = item_name
-    )))
+    extended_calls <<- append(
+      extended_calls,
+      list(list(
+        count = count,
+        total = total,
+        item_name = item_name
+      ))
+    )
   }
 
   expect_no_error(invoke_reindex_progress_callback(legacy_callback, 2, 5, "paper-a"))
@@ -164,17 +182,29 @@ test_that("invoke_reindex_progress_callback supports legacy and extended callbac
 })
 
 test_that("check_store_integrity flags stores with chunks but no BM25 index", {
-  skip_if_not(tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE), "ragnar not loadable")
+  skip_if_not(
+    tryCatch(
+      {
+        library(ragnar)
+        TRUE
+      },
+      error = function(e) FALSE
+    ),
+    "ragnar not loadable"
+  )
 
   tmp_store <- tempfile(fileext = ".ragnar.duckdb")
   mock_embed <- function(texts) matrix(0, nrow = length(texts), ncol = 4)
   store <- ragnar::ragnar_store_create(tmp_store, embed = mock_embed, embedding_size = 4L, version = 1)
-  on.exit({
-    if (!is.null(store)) {
-      tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
-    }
-    unlink(c(tmp_store, paste0(tmp_store, ".wal"), paste0(tmp_store, ".tmp")), force = TRUE)
-  }, add = TRUE)
+  on.exit(
+    {
+      if (!is.null(store)) {
+        tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
+      }
+      unlink(c(tmp_store, paste0(tmp_store, ".wal"), paste0(tmp_store, ".tmp")), force = TRUE)
+    },
+    add = TRUE
+  )
 
   dummy_chunk <- data.frame(
     origin = "abstract:test",
@@ -192,49 +222,79 @@ test_that("check_store_integrity flags stores with chunks but no BM25 index", {
 })
 
 test_that("sync_document_ragnar_statuses marks documents present in the notebook store", {
-  skip_if_not(tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE), "ragnar not loadable")
+  skip_if_not(
+    tryCatch(
+      {
+        library(ragnar)
+        TRUE
+      },
+      error = function(e) FALSE
+    ),
+    "ragnar not loadable"
+  )
 
   tmp_db <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(tmp_db)
-  on.exit({
-    close_db_connection(con)
-    unlink(tmp_db)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      unlink(tmp_db)
+    },
+    add = TRUE
+  )
 
   init_schema(con)
   nb_id <- create_notebook(con, "Sync Test", "document")
   doc_id <- uuid::UUIDgenerate()
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO documents (id, notebook_id, filename, filepath, full_text, page_count)
     VALUES (?, ?, ?, ?, ?, ?)
-  ", list(doc_id, nb_id, "paper.txt", "", "Abstract body", 1L))
+  ",
+    list(doc_id, nb_id, "paper.txt", "", "Abstract body", 1L)
+  )
   chunk_id <- uuid::UUIDgenerate()
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO chunks (id, source_id, source_type, chunk_index, content, page_number)
     VALUES (?, ?, ?, ?, ?, ?)
-  ", list(chunk_id, doc_id, "document", 0L, "Abstract body", 1L))
+  ",
+    list(chunk_id, doc_id, "document", 0L, "Abstract body", 1L)
+  )
 
   tmp_dir <- withr::local_tempdir()
   store_path <- file.path(tmp_dir, paste0(nb_id, ".duckdb"))
   mock_embed <- function(texts) matrix(0, nrow = length(texts), ncol = 4)
   store <- ragnar::ragnar_store_create(store_path, embed = mock_embed, embedding_size = 4L, version = 1)
-  on.exit({
-    tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
-  }, add = TRUE)
+  on.exit(
+    {
+      tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
+    },
+    add = TRUE
+  )
 
-  ragnar::ragnar_store_insert(store, data.frame(
-    origin = "paper.txt#page=1|section=general|type=pdf",
-    hash = rlang::hash("paper"),
-    text = "Abstract body",
-    stringsAsFactors = FALSE
-  ))
+  ragnar::ragnar_store_insert(
+    store,
+    data.frame(
+      origin = "paper.txt#page=1|section=general|type=pdf",
+      hash = rlang::hash("paper"),
+      text = "Abstract body",
+      stringsAsFactors = FALSE
+    )
+  )
   DBI::dbDisconnect(store@con, shutdown = TRUE)
   store <- NULL
 
   original_path_fun <- get_notebook_ragnar_path
-  assign("get_notebook_ragnar_path", function(notebook_id) {
-    file.path(tmp_dir, paste0(notebook_id, ".duckdb"))
-  }, envir = .GlobalEnv)
+  assign(
+    "get_notebook_ragnar_path",
+    function(notebook_id) {
+      file.path(tmp_dir, paste0(notebook_id, ".duckdb"))
+    },
+    envir = .GlobalEnv
+  )
   on.exit(assign("get_notebook_ragnar_path", original_path_fun, envir = .GlobalEnv), add = TRUE)
 
   result <- sync_document_ragnar_statuses(con, nb_id)

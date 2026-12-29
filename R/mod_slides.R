@@ -13,7 +13,7 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
   # Returns a div with label, swatch + hex field, and bidirectional JS sync
   color_picker_pair <- function(ns, id, label) {
     swatch_id <- ns(paste0(id, "_swatch"))
-    hex_id    <- ns(paste0(id, "_hex"))
+    hex_id <- ns(paste0(id, "_hex"))
     div(
       class = "mb-2",
       tags$label(label, `for` = hex_id, class = "form-label small fw-semibold"),
@@ -39,7 +39,8 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
              });
            }
          }, 0);",
-        swatch_id, hex_id
+        swatch_id,
+        hex_id
       ))),
       # JS: hex -> swatch (updates swatch when valid hex typed)
       tags$script(HTML(sprintf(
@@ -63,7 +64,8 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
              });
            }
          });",
-        hex_id, swatch_id
+        hex_id,
+        swatch_id
       )))
     )
   }
@@ -102,7 +104,11 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
         ),
         value = figure_count > 0
       ),
-      if (figure_count == 0) tags$small(class = "text-muted", "No figures available — extract figures from documents first") else NULL
+      if (figure_count == 0) {
+        tags$small(class = "text-muted", "No figures available — extract figures from documents first")
+      } else {
+        NULL
+      }
     ),
 
     # Configuration options
@@ -125,9 +131,7 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
         radioButtons(
           ns("length"),
           "Presentation Length",
-          choices = c("Short (5-8 slides)" = "short",
-                      "Medium (10-15 slides)" = "medium",
-                      "Long (20+ slides)" = "long"),
+          choices = c("Short (5-8 slides)" = "short", "Medium (10-15 slides)" = "medium", "Long (20+ slides)" = "long"),
           selected = "medium",
           inline = TRUE
         )
@@ -140,9 +144,7 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
         selectInput(
           ns("audience"),
           "Audience",
-          choices = c("Technical" = "technical",
-                      "Executive" = "executive",
-                      "General / Educational" = "general"),
+          choices = c("Technical" = "technical", "Executive" = "executive", "General / Educational" = "general"),
           selected = "general"
         ),
 
@@ -150,10 +152,12 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
         selectInput(
           ns("citation_style"),
           "Citation Style",
-          choices = c("Footnotes" = "footnotes",
-                      "Inline (Author, p.X)" = "inline",
-                      "Speaker Notes Only" = "notes_only",
-                      "None" = "none"),
+          choices = c(
+            "Footnotes" = "footnotes",
+            "Inline (Author, p.X)" = "inline",
+            "Speaker Notes Only" = "notes_only",
+            "None" = "none"
+          ),
           selected = "footnotes"
         ),
 
@@ -223,7 +227,9 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
                 '  var del = item.group === "custom"',
                 '    ? \'<span class="theme-delete-btn" data-value="\' + escape(item.value) + \'"',
                 '        onclick="event.stopPropagation();event.preventDefault();',
-                '          Shiny.setInputValue(\\\'', ns_prefix, 'theme_delete\\\',',
+                '          Shiny.setInputValue(\\\'',
+                ns_prefix,
+                'theme_delete\\\',',
                 '          this.getAttribute(\\\'data-value\\\'), {priority:\\\'event\\\'});return false;"',
                 '        style="margin-left:auto;cursor:pointer;color:#dc3545;padding:2px 6px;font-size:16px;line-height:1;">&#215;</span>\'',
                 '    : \'\';',
@@ -269,7 +275,9 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
             class = "d-flex gap-2 align-items-end",
             div(
               style = "flex:1; margin-bottom:0;",
-              textInput(ns("ai_theme_description"), NULL,
+              textInput(
+                ns("ai_theme_description"),
+                NULL,
                 placeholder = "e.g., ocean blues, dark background",
                 width = "100%"
               )
@@ -320,10 +328,10 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
           # 2x2 color picker grid
           layout_columns(
             col_widths = c(6, 6),
-            color_picker_pair(ns, "bg",     "Background"),
-            color_picker_pair(ns, "text",   "Text"),
+            color_picker_pair(ns, "bg", "Background"),
+            color_picker_pair(ns, "text", "Text"),
             color_picker_pair(ns, "accent", "Accent"),
-            color_picker_pair(ns, "link",   "Link")
+            color_picker_pair(ns, "link", "Link")
           ),
           # Font + Save row
           layout_columns(
@@ -332,8 +340,7 @@ mod_slides_modal_ui <- function(ns, documents, models, current_model, figure_cou
             textInput(ns("custom_theme_name"), "Theme name", placeholder = "My theme..."),
             div(
               style = "padding-top: 32px;",
-              actionButton(ns("save_custom_theme"), "Save",
-                           class = "btn-primary btn-sm w-100", icon = icon_save())
+              actionButton(ns("save_custom_theme"), "Save", class = "btn-primary btn-sm w-100", icon = icon_save())
             )
           )
         )
@@ -428,10 +435,15 @@ mod_slides_heal_modal_ui <- function(ns, errors = NULL, is_success = FALSE) {
 #' @param validation_errors Character vector of validation errors (or NULL)
 #' @param heal_attempts Number of healing attempts so far
 #' @param is_fallback TRUE if showing fallback template
-mod_slides_results_ui <- function(ns, preview_url = NULL, error = NULL,
-                                   qmd_content = NULL, validation_errors = NULL,
-                                   heal_attempts = 0, is_fallback = FALSE) {
-
+mod_slides_results_ui <- function(
+  ns,
+  preview_url = NULL,
+  error = NULL,
+  qmd_content = NULL,
+  validation_errors = NULL,
+  heal_attempts = 0,
+  is_fallback = FALSE
+) {
   # Raw output collapsible (used in multiple content branches)
   raw_output_toggle <- if (!is.null(qmd_content)) {
     tags$details(
@@ -474,7 +486,8 @@ mod_slides_results_ui <- function(ns, preview_url = NULL, error = NULL,
       div(
         class = "alert alert-danger",
         icon_warning(class = "me-2"),
-        strong("Generation failed: "), error
+        strong("Generation failed: "),
+        error
       ),
       raw_output_toggle
     )
@@ -553,7 +566,8 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       custom <- list_custom_themes()
       df <- build_theme_choices_df(custom)
       updateSelectizeInput(
-        session, "theme",
+        session,
+        "theme",
         choices = df,
         selected = selected %||% isolate(input$theme) %||% "default",
         server = TRUE
@@ -580,70 +594,85 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
     }
 
     # Handle select all checkbox
-    observeEvent(input$select_all_docs, {
-      nb_id <- notebook_id()
-      req(nb_id)
-      docs <- list_documents(con(), nb_id)
+    observeEvent(
+      input$select_all_docs,
+      {
+        nb_id <- notebook_id()
+        req(nb_id)
+        docs <- list_documents(con(), nb_id)
 
-      if (input$select_all_docs) {
-        updateCheckboxGroupInput(session, "selected_docs", selected = docs$id)
-      } else {
-        updateCheckboxGroupInput(session, "selected_docs", selected = character(0))
-      }
-    }, ignoreInit = TRUE)
+        if (input$select_all_docs) {
+          updateCheckboxGroupInput(session, "selected_docs", selected = docs$id)
+        } else {
+          updateCheckboxGroupInput(session, "selected_docs", selected = character(0))
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Open modal when triggered
-    observeEvent(trigger(), {
-      nb_id <- notebook_id()
-      req(nb_id)
+    observeEvent(
+      trigger(),
+      {
+        nb_id <- notebook_id()
+        req(nb_id)
 
-      # Check Quarto installation
-      if (!check_quarto_installed()) {
-        showNotification(
-          "Quarto is not installed. Please install Quarto to use slide generation: https://quarto.org/docs/get-started/",
-          type = "error",
-          duration = 10
+        # Check Quarto installation
+        if (!check_quarto_installed()) {
+          showNotification(
+            "Quarto is not installed. Please install Quarto to use slide generation: https://quarto.org/docs/get-started/",
+            type = "error",
+            duration = 10
+          )
+          return()
+        }
+
+        # Get documents
+        docs <- list_documents(con(), nb_id)
+        if (nrow(docs) == 0) {
+          showNotification("No documents in this notebook", type = "warning")
+          return()
+        }
+
+        # Get models
+        cfg <- config()
+        provider <- provider_from_config(cfg, con())
+        models <- tryCatch(
+          {
+            provider_list_models(provider)
+          },
+          error = function(e) {
+            data.frame(
+              id = "google/gemini-3.1-flash-lite-preview",
+              name = "Gemini 3.1 Flash Lite",
+              stringsAsFactors = FALSE
+            )
+          }
         )
-        return()
-      }
 
-      # Get documents
-      docs <- list_documents(con(), nb_id)
-      if (nrow(docs) == 0) {
-        showNotification("No documents in this notebook", type = "warning")
-        return()
-      }
+        current_model <- resolve_model_for_operation(cfg, "slide_generation")
 
-      # Get models
-      cfg <- config()
-      provider <- provider_from_config(cfg, con())
-      models <- tryCatch({
-        provider_list_models(provider)
-      }, error = function(e) {
-        data.frame(id = "google/gemini-3.1-flash-lite-preview", name = "Gemini 3.1 Flash Lite", stringsAsFactors = FALSE)
-      })
+        # Reset state
+        generation_state$qmd_content <- NULL
+        generation_state$qmd_path <- NULL
+        generation_state$html_path <- NULL
+        generation_state$error <- NULL
+        generation_state$heal_attempts <- 0
+        generation_state$validation_errors <- NULL
+        generation_state$is_fallback <- FALSE
+        generation_state$last_chunks <- NULL
+        generation_state$figures <- NULL
 
-      current_model <- resolve_model_for_operation(cfg, "slide_generation")
+        # Count available (non-excluded) figures for the toggle badge
+        all_figures <- db_get_slide_figures(con(), nb_id)
+        figure_count <- nrow(all_figures)
 
-      # Reset state
-      generation_state$qmd_content <- NULL
-      generation_state$qmd_path <- NULL
-      generation_state$html_path <- NULL
-      generation_state$error <- NULL
-      generation_state$heal_attempts <- 0
-      generation_state$validation_errors <- NULL
-      generation_state$is_fallback <- FALSE
-      generation_state$last_chunks <- NULL
-      generation_state$figures <- NULL
-
-      # Count available (non-excluded) figures for the toggle badge
-      all_figures <- db_get_slide_figures(con(), nb_id)
-      figure_count <- nrow(all_figures)
-
-      showModal(mod_slides_modal_ui(ns, docs, models, current_model, figure_count = figure_count))
-      # Populate theme dropdown with swatch choices after modal is shown
-      refresh_theme_dropdown(selected = "default")
-    }, ignoreInit = TRUE)
+        showModal(mod_slides_modal_ui(ns, docs, models, current_model, figure_count = figure_count))
+        # Populate theme dropdown with swatch choices after modal is shown
+        refresh_theme_dropdown(selected = "default")
+      },
+      ignoreInit = TRUE
+    )
 
     # Handle upload of a custom theme .scss file
     observeEvent(input$theme_file, {
@@ -696,56 +725,65 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
     })
 
     # Theme pre-fill: when theme dropdown changes, populate all picker fields
-    observeEvent(input$theme, {
-      sel <- input$theme
-      req(sel)
+    observeEvent(
+      input$theme,
+      {
+        sel <- input$theme
+        req(sel)
 
-      if (sel %in% names(BUILTIN_THEME_SWATCHES)) {
-        sw  <- BUILTIN_THEME_SWATCHES[[sel]]
-        bg  <- sw$bg
-        fg  <- sw$fg
-        acc <- sw$accent
-        lnk <- sw$accent  # fallback: link = accent for built-ins
-        fnt <- "Source Sans Pro"
-      } else if (nzchar(sel)) {
-        path <- file.path("data/themes", sel)
-        if (file.exists(path)) {
-          scss_text <- paste(readLines(path, warn = FALSE), collapse = "\n")
-          full <- parse_scss_colors_full(scss_text)
-          bg  <- full$bg
-          fg  <- full$fg
-          acc <- full$accent
-          lnk <- full$link
-          fnt <- full$font
+        if (sel %in% names(BUILTIN_THEME_SWATCHES)) {
+          sw <- BUILTIN_THEME_SWATCHES[[sel]]
+          bg <- sw$bg
+          fg <- sw$fg
+          acc <- sw$accent
+          lnk <- sw$accent # fallback: link = accent for built-ins
+          fnt <- "Source Sans Pro"
+        } else if (nzchar(sel)) {
+          path <- file.path("data/themes", sel)
+          if (file.exists(path)) {
+            scss_text <- paste(readLines(path, warn = FALSE), collapse = "\n")
+            full <- parse_scss_colors_full(scss_text)
+            bg <- full$bg
+            fg <- full$fg
+            acc <- full$accent
+            lnk <- full$link
+            fnt <- full$font
+          } else {
+            return()
+          }
         } else {
           return()
         }
-      } else {
-        return()
-      }
 
-      updateTextInput(session, "bg_hex",     value = bg)
-      updateTextInput(session, "text_hex",   value = fg)
-      updateTextInput(session, "accent_hex", value = acc)
-      updateTextInput(session, "link_hex",   value = lnk)
-      updateSelectInput(session, "font",     selected = fnt)
+        updateTextInput(session, "bg_hex", value = bg)
+        updateTextInput(session, "text_hex", value = fg)
+        updateTextInput(session, "accent_hex", value = acc)
+        updateTextInput(session, "link_hex", value = lnk)
+        updateSelectInput(session, "font", selected = fnt)
 
-      # Update native color swatches via JS (Shiny doesn't bind raw <input type="color">)
-      session$sendCustomMessage("update_color_swatch", list(
-        ids    = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
-        values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
-      ))
-    }, ignoreInit = TRUE)
+        # Update native color swatches via JS (Shiny doesn't bind raw <input type="color">)
+        session$sendCustomMessage(
+          "update_color_swatch",
+          list(
+            ids = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
+            values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
+          )
+        )
+      },
+      ignoreInit = TRUE
+    )
 
     # Swatch dot live update: rebuild dropdown choices with overridden colors for current theme
     observe({
-      bg_val  <- input$bg_hex
-      fg_val  <- input$text_hex
+      bg_val <- input$bg_hex
+      fg_val <- input$text_hex
       acc_val <- input$accent_hex
       req(bg_val, fg_val, acc_val)
 
       is_hex <- function(v) grepl("^#[0-9A-Fa-f]{6}$", v)
-      if (!all(sapply(c(bg_val, fg_val, acc_val), is_hex))) return()
+      if (!all(sapply(c(bg_val, fg_val, acc_val), is_hex))) {
+        return()
+      }
 
       sel <- isolate(input$theme)
       req(sel)
@@ -754,8 +792,8 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       df <- build_theme_choices_df(custom)
       row_idx <- which(df$value == sel)
       if (length(row_idx) == 1) {
-        df$bg[row_idx]     <- toupper(bg_val)
-        df$fg[row_idx]     <- toupper(fg_val)
+        df$bg[row_idx] <- toupper(bg_val)
+        df$fg[row_idx] <- toupper(fg_val)
         df$accent[row_idx] <- toupper(acc_val)
       }
       updateSelectizeInput(session, "theme", choices = df, selected = sel, server = TRUE)
@@ -771,12 +809,12 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       }
 
       path <- generate_custom_scss(
-        name         = name,
-        bg_color     = input$bg_hex,
-        text_color   = input$text_hex,
+        name = name,
+        bg_color = input$bg_hex,
+        text_color = input$text_hex,
         accent_color = input$accent_hex,
-        link_color   = input$link_hex,
-        font_name    = input$font
+        link_color = input$link_hex,
+        font_name = input$font
       )
 
       if (!is.null(path)) {
@@ -813,8 +851,10 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       last_ai_description(trimws(description))
 
       # Spinner on
-      session$sendCustomMessage("set_button_loading",
-        list(id = ns("ai_generate_btn"), loading = TRUE, text = "Generating..."))
+      session$sendCustomMessage(
+        "set_button_loading",
+        list(id = ns("ai_generate_btn"), loading = TRUE, text = "Generating...")
+      )
 
       # Attempt generation with 1 retry on JSON failure
       last_api_error <- NULL
@@ -829,20 +869,26 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
 
         # Log cost regardless of parse success
         if (!is.null(result$usage)) {
-          cost <- estimate_cost(model,
-                                prompt_tokens = result$usage$prompt_tokens,
-                                completion_tokens = result$usage$completion_tokens)
-          log_cost(con(),
-                   operation = "theme_generation",
-                   model = model,
-                   prompt_tokens = result$usage$prompt_tokens,
-                   completion_tokens = result$usage$completion_tokens,
-                   estimated_cost = cost,
-                   session_id = session$token)
+          cost <- estimate_cost(
+            model,
+            prompt_tokens = result$usage$prompt_tokens,
+            completion_tokens = result$usage$completion_tokens
+          )
+          log_cost(
+            con(),
+            operation = "theme_generation",
+            model = model,
+            prompt_tokens = result$usage$prompt_tokens,
+            completion_tokens = result$usage$completion_tokens,
+            estimated_cost = cost,
+            session_id = session$token
+          )
         }
 
         if (is.null(result$content)) {
-          if (attempt_num < 2) return(attempt_generate(desc, 2))
+          if (attempt_num < 2) {
+            return(attempt_generate(desc, 2))
+          }
           err_msg <- if (!is.null(last_api_error)) {
             paste0("Theme generation failed: ", last_api_error)
           } else {
@@ -853,7 +899,9 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
 
         json <- extract_theme_json(result$content)
         if (is.null(json)) {
-          if (attempt_num < 2) return(attempt_generate(desc, 2))
+          if (attempt_num < 2) {
+            return(attempt_generate(desc, 2))
+          }
           return(list(theme = NULL, error = "Couldn't parse theme from AI response. Try a more specific description."))
         }
 
@@ -863,8 +911,10 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       gen_result <- attempt_generate(description)
 
       # Spinner off
-      session$sendCustomMessage("set_button_loading",
-        list(id = ns("ai_generate_btn"), loading = FALSE, label = "Generate theme"))
+      session$sendCustomMessage(
+        "set_button_loading",
+        list(id = ns("ai_generate_btn"), loading = FALSE, label = "Generate theme")
+      )
 
       if (!is.null(gen_result$error)) {
         showNotification(gen_result$error, type = "error")
@@ -877,9 +927,13 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       bad_colors <- validate_theme_colors(theme)
       if (length(bad_colors) > 0) {
         showNotification(
-          paste0("Theme has invalid colors (", paste(bad_colors, collapse = ", "),
-                 "). Try a more specific description."),
-          type = "error")
+          paste0(
+            "Theme has invalid colors (",
+            paste(bad_colors, collapse = ", "),
+            "). Try a more specific description."
+          ),
+          type = "error"
+        )
         return()
       }
 
@@ -890,32 +944,35 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       }
 
       # Populate color pickers and font selector
-      bg  <- theme$backgroundColor
-      fg  <- theme$mainColor
+      bg <- theme$backgroundColor
+      fg <- theme$mainColor
       acc <- theme$accentColor
       lnk <- theme$linkColor
       fnt <- font_result$font
 
-      updateTextInput(session, "bg_hex",     value = bg)
-      updateTextInput(session, "text_hex",   value = fg)
+      updateTextInput(session, "bg_hex", value = bg)
+      updateTextInput(session, "text_hex", value = fg)
       updateTextInput(session, "accent_hex", value = acc)
-      updateTextInput(session, "link_hex",   value = lnk)
-      updateSelectInput(session, "font",     selected = fnt)
+      updateTextInput(session, "link_hex", value = lnk)
+      updateSelectInput(session, "font", selected = fnt)
 
-      session$sendCustomMessage("update_color_swatch", list(
-        ids    = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
-        values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
-      ))
+      session$sendCustomMessage(
+        "update_color_swatch",
+        list(
+          ids = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
+          values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
+        )
+      )
 
       # Auto-save as custom theme so it's immediately usable for slide generation
       ai_theme_name <- paste0("AI-", format(Sys.time(), "%H%M%S"))
       path <- generate_custom_scss(
-        name         = ai_theme_name,
-        bg_color     = bg,
-        text_color   = fg,
+        name = ai_theme_name,
+        bg_color = bg,
+        text_color = fg,
         accent_color = acc,
-        link_color   = lnk,
-        font_name    = fnt
+        link_color = lnk,
+        font_name = fnt
       )
       if (!is.null(path)) {
         refresh_theme_dropdown(selected = basename(path))
@@ -931,26 +988,35 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
 
     # Regenerate button — only visible after AI generation
     output$regenerate_btn_area <- renderUI({
-      if (!ai_generated()) return(NULL)
+      if (!ai_generated()) {
+        return(NULL)
+      }
       div(
         class = "mt-1",
-        actionButton(ns("regenerate_theme"), "Regenerate",
-                     class = "btn btn-outline-secondary btn-sm",
-                     icon = icon_rotate())
+        actionButton(
+          ns("regenerate_theme"),
+          "Regenerate",
+          class = "btn btn-outline-secondary btn-sm",
+          icon = icon_rotate()
+        )
       )
     })
 
     # Regenerate observer — re-runs AI generation with last description
     observeEvent(input$regenerate_theme, {
       description <- last_ai_description()
-      if (is.null(description) || !nzchar(description)) return()
+      if (is.null(description) || !nzchar(description)) {
+        return()
+      }
 
       cfg <- config()
       api_key <- get_setting(cfg, "openrouter", "api_key")
       model <- get_setting(cfg, "defaults", "chat_model") %||% "google/gemini-3.1-flash-lite-preview"
 
-      session$sendCustomMessage("set_button_loading",
-        list(id = ns("regenerate_theme"), loading = TRUE, text = "Regenerating..."))
+      session$sendCustomMessage(
+        "set_button_loading",
+        list(id = ns("regenerate_theme"), loading = TRUE, text = "Regenerating...")
+      )
 
       last_api_error <- NULL
       attempt_generate <- function(desc, attempt_num = 1) {
@@ -962,19 +1028,25 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
           }
         )
         if (!is.null(result$usage)) {
-          cost <- estimate_cost(model,
-                                prompt_tokens = result$usage$prompt_tokens,
-                                completion_tokens = result$usage$completion_tokens)
-          log_cost(con(),
-                   operation = "theme_generation",
-                   model = model,
-                   prompt_tokens = result$usage$prompt_tokens,
-                   completion_tokens = result$usage$completion_tokens,
-                   estimated_cost = cost,
-                   session_id = session$token)
+          cost <- estimate_cost(
+            model,
+            prompt_tokens = result$usage$prompt_tokens,
+            completion_tokens = result$usage$completion_tokens
+          )
+          log_cost(
+            con(),
+            operation = "theme_generation",
+            model = model,
+            prompt_tokens = result$usage$prompt_tokens,
+            completion_tokens = result$usage$completion_tokens,
+            estimated_cost = cost,
+            session_id = session$token
+          )
         }
         if (is.null(result$content)) {
-          if (attempt_num < 2) return(attempt_generate(desc, 2))
+          if (attempt_num < 2) {
+            return(attempt_generate(desc, 2))
+          }
           err_msg <- if (!is.null(last_api_error)) {
             paste0("Theme generation failed: ", last_api_error)
           } else {
@@ -984,7 +1056,9 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
         }
         json <- extract_theme_json(result$content)
         if (is.null(json)) {
-          if (attempt_num < 2) return(attempt_generate(desc, 2))
+          if (attempt_num < 2) {
+            return(attempt_generate(desc, 2))
+          }
           return(list(theme = NULL, error = "Couldn't parse theme from AI response. Try a more specific description."))
         }
         list(theme = json, usage = result$usage, error = NULL)
@@ -992,8 +1066,10 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
 
       gen_result <- attempt_generate(description)
 
-      session$sendCustomMessage("set_button_loading",
-        list(id = ns("regenerate_theme"), loading = FALSE, label = "Regenerate"))
+      session$sendCustomMessage(
+        "set_button_loading",
+        list(id = ns("regenerate_theme"), loading = FALSE, label = "Regenerate")
+      )
 
       if (!is.null(gen_result$error)) {
         showNotification(gen_result$error, type = "error")
@@ -1004,9 +1080,13 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       bad_colors <- validate_theme_colors(theme)
       if (length(bad_colors) > 0) {
         showNotification(
-          paste0("Theme has invalid colors (", paste(bad_colors, collapse = ", "),
-                 "). Try a more specific description."),
-          type = "error")
+          paste0(
+            "Theme has invalid colors (",
+            paste(bad_colors, collapse = ", "),
+            "). Try a more specific description."
+          ),
+          type = "error"
+        )
         return()
       }
 
@@ -1015,32 +1095,35 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
         showNotification(font_result$warning, type = "warning")
       }
 
-      bg  <- theme$backgroundColor
-      fg  <- theme$mainColor
+      bg <- theme$backgroundColor
+      fg <- theme$mainColor
       acc <- theme$accentColor
       lnk <- theme$linkColor
       fnt <- font_result$font
 
-      updateTextInput(session, "bg_hex",     value = bg)
-      updateTextInput(session, "text_hex",   value = fg)
+      updateTextInput(session, "bg_hex", value = bg)
+      updateTextInput(session, "text_hex", value = fg)
       updateTextInput(session, "accent_hex", value = acc)
-      updateTextInput(session, "link_hex",   value = lnk)
-      updateSelectInput(session, "font",     selected = fnt)
+      updateTextInput(session, "link_hex", value = lnk)
+      updateSelectInput(session, "font", selected = fnt)
 
-      session$sendCustomMessage("update_color_swatch", list(
-        ids    = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
-        values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
-      ))
+      session$sendCustomMessage(
+        "update_color_swatch",
+        list(
+          ids = list(ns("bg_swatch"), ns("text_swatch"), ns("accent_swatch"), ns("link_swatch")),
+          values = list(tolower(bg), tolower(fg), tolower(acc), tolower(lnk))
+        )
+      )
 
       # Auto-save regenerated theme so it's immediately usable for slide generation
       ai_theme_name <- paste0("AI-", format(Sys.time(), "%H%M%S"))
       path <- generate_custom_scss(
-        name         = ai_theme_name,
-        bg_color     = bg,
-        text_color   = fg,
+        name = ai_theme_name,
+        bg_color = bg,
+        text_color = fg,
         accent_color = acc,
-        link_color   = lnk,
-        font_name    = fnt
+        link_color = lnk,
+        font_name = fnt
       )
       if (!is.null(path)) {
         refresh_theme_dropdown(selected = basename(path))
@@ -1068,13 +1151,13 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       # No special handling needed — the existing custom_scss logic covers it.
       selected_theme <- input$theme
       if (!is.null(selected_theme) && selected_theme %in% names(BUILTIN_THEME_SWATCHES)) {
-        theme_val      <- selected_theme
+        theme_val <- selected_theme
         custom_scss_val <- NULL
       } else if (!is.null(selected_theme) && nzchar(selected_theme)) {
-        theme_val      <- "default"
+        theme_val <- "default"
         custom_scss_val <- file.path("data/themes", selected_theme)
       } else {
-        theme_val      <- "default"
+        theme_val <- "default"
         custom_scss_val <- NULL
       }
 
@@ -1095,15 +1178,20 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
 
       # Get chunks for selected documents
       showNotification("Preparing content...", id = "slides_progress", duration = NULL, type = "message")
-      chunks <- tryCatch({
-        get_chunks_for_documents(con(), doc_ids)
-      }, error = function(e) {
-        removeNotification("slides_progress")
-        generation_state$error <- paste("Failed to load documents:", e$message)
-        show_results(error = generation_state$error)
-        return(NULL)
-      })
-      if (is.null(chunks)) return()
+      chunks <- tryCatch(
+        {
+          get_chunks_for_documents(con(), doc_ids)
+        },
+        error = function(e) {
+          removeNotification("slides_progress")
+          generation_state$error <- paste("Failed to load documents:", e$message)
+          show_results(error = generation_state$error)
+          return(NULL)
+        }
+      )
+      if (is.null(chunks)) {
+        return()
+      }
 
       if (nrow(chunks) == 0) {
         removeNotification("slides_progress")
@@ -1143,7 +1231,9 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       # Generate slides
       showNotification(
         paste0("Generating slides with ", input$model, "..."),
-        id = "slides_progress", duration = NULL, type = "message"
+        id = "slides_progress",
+        duration = NULL,
+        type = "message"
       )
       provider <- provider_from_config(cfg, con())
 
@@ -1198,73 +1288,188 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
     })
 
     # Handle opening healing modal
-    observeEvent(input$open_heal, {
-      # Determine current errors
-      errors <- generation_state$validation_errors %||% character(0)
-      if (length(errors) == 0 && !is.null(generation_state$error)) {
-        errors <- generation_state$error
-      }
+    observeEvent(
+      input$open_heal,
+      {
+        # Determine current errors
+        errors <- generation_state$validation_errors %||% character(0)
+        if (length(errors) == 0 && !is.null(generation_state$error)) {
+          errors <- generation_state$error
+        }
 
-      # Determine if generation was successful
-      is_success <- is.null(generation_state$error) && length(generation_state$validation_errors %||% character(0)) == 0
+        # Determine if generation was successful
+        is_success <- is.null(generation_state$error) &&
+          length(generation_state$validation_errors %||% character(0)) == 0
 
-      # Store chips for click handlers
-      current_chips(get_healing_chips(errors, is_success))
+        # Store chips for click handlers
+        current_chips(get_healing_chips(errors, is_success))
 
-      showModal(mod_slides_heal_modal_ui(ns, errors, is_success))
-    }, ignoreInit = TRUE)
+        showModal(mod_slides_heal_modal_ui(ns, errors, is_success))
+      },
+      ignoreInit = TRUE
+    )
 
     # LIFE-01: Pre-allocated chip handlers — registered once at module init.
     # current_chips() reactiveVal gates which indices are active.
     lapply(seq_len(10), function(i) {
-      observeEvent(input[[paste0("chip_", i)]], {
-        chips <- current_chips()
-        if (i <= length(chips)) {
-          updateTextAreaInput(session, "heal_instructions", value = chips[i])
-        }
-      }, ignoreInit = TRUE)
+      observeEvent(
+        input[[paste0("chip_", i)]],
+        {
+          chips <- current_chips()
+          if (i <= length(chips)) {
+            updateTextAreaInput(session, "heal_instructions", value = chips[i])
+          }
+        },
+        ignoreInit = TRUE
+      )
     })
 
     # Handle healing execution
-    observeEvent(input$do_heal, {
-      generation_state$heal_attempts <- generation_state$heal_attempts + 1
-      attempt <- generation_state$heal_attempts
+    observeEvent(
+      input$do_heal,
+      {
+        generation_state$heal_attempts <- generation_state$heal_attempts + 1
+        attempt <- generation_state$heal_attempts
 
-      cfg <- config()
-      provider <- provider_from_config(cfg, con())
+        cfg <- config()
+        provider <- provider_from_config(cfg, con())
 
-      # Check if we've exceeded the retry limit
-      if (attempt > 2) {
-        # FALLBACK PATH
-        chunks <- generation_state$last_chunks
-        if (is.null(chunks) || nrow(chunks) == 0) {
-          show_results(error = "Cannot generate fallback: no source content available")
+        # Check if we've exceeded the retry limit
+        if (attempt > 2) {
+          # FALLBACK PATH
+          chunks <- generation_state$last_chunks
+          if (is.null(chunks) || nrow(chunks) == 0) {
+            show_results(error = "Cannot generate fallback: no source content available")
+            return()
+          }
+
+          nb_id <- notebook_id()
+          nb <- get_notebook(con(), nb_id)
+          notebook_name <- nb$name %||% "Presentation"
+
+          # Generate fallback template
+          fallback_qmd <- build_fallback_qmd(chunks, notebook_name)
+          generation_state$qmd_content <- fallback_qmd
+          generation_state$is_fallback <- TRUE
+          generation_state$error <- NULL
+          generation_state$validation_errors <- NULL
+
+          # Save to temp file
+          qmd_path <- file.path(tempdir(), paste0(gsub("[^a-zA-Z0-9]", "-", notebook_name), "-fallback-slides.qmd"))
+          writeLines(fallback_qmd, qmd_path)
+          generation_state$qmd_path <- qmd_path
+
+          # Render fallback (no figures — fallback is text-only)
+          showNotification("Generating fallback template...", id = "slides_progress", duration = NULL, type = "message")
+          html_result <- render_qmd_to_html(qmd_path)
+          removeNotification("slides_progress")
+
+          if (!is.null(html_result$error)) {
+            generation_state$error <- paste("Fallback render failed:", html_result$error)
+            show_results(error = generation_state$error)
+            return()
+          }
+
+          generation_state$html_path <- html_result$path
+          preview_name <- basename(html_result$path)
+          tryCatch(removeResourcePath("slides_preview"), error = function(e) NULL)
+          addResourcePath("slides_preview", dirname(html_result$path))
+          preview_url <- paste0("slides_preview/", preview_name)
+
+          show_results(preview_url = preview_url)
           return()
         }
 
-        nb_id <- notebook_id()
-        nb <- get_notebook(con(), nb_id)
-        notebook_name <- nb$name %||% "Presentation"
+        # HEALING PATH (attempt <= 2)
+        # Show loading results modal
+        show_results()
 
-        # Generate fallback template
-        fallback_qmd <- build_fallback_qmd(chunks, notebook_name)
-        generation_state$qmd_content <- fallback_qmd
-        generation_state$is_fallback <- TRUE
-        generation_state$error <- NULL
+        previous_qmd <- generation_state$qmd_content
+        errors <- generation_state$validation_errors %||% character(0)
+        if (length(errors) == 0 && !is.null(generation_state$error)) {
+          errors <- generation_state$error
+        }
+        instructions <- input$heal_instructions %||% ""
+
+        model <- generation_state$last_options$model %||%
+          resolve_model_for_operation(cfg, "slide_healing")
+
+        showNotification(
+          sprintf("Healing slides (attempt %d of 2)...", attempt),
+          id = "slides_progress",
+          duration = NULL,
+          type = "message"
+        )
+
+        heal_result <- heal_slides(
+          provider = provider,
+          model = model,
+          previous_qmd = previous_qmd,
+          errors = errors,
+          instructions = instructions,
+          con = con(),
+          session_id = session$token
+        )
+
+        if (!is.null(heal_result$error)) {
+          removeNotification("slides_progress")
+          generation_state$error <- heal_result$error
+          show_results(error = heal_result$error)
+          return()
+        }
+
+        # Validate healed output
+        validation <- validate_qmd_yaml(heal_result$qmd)
+        generation_state$qmd_content <- heal_result$qmd
+        generation_state$qmd_path <- heal_result$qmd_path
+
+        if (!validation$valid) {
+          removeNotification("slides_progress")
+          generation_state$validation_errors <- validation$errors
+          generation_state$error <- paste("Validation failed:", paste(validation$errors, collapse = "; "))
+          show_results(error = generation_state$error)
+          return()
+        }
+
+        # Validation passed - rebuild with clean frontmatter, then render
         generation_state$validation_errors <- NULL
+        generation_state$error <- NULL
 
-        # Save to temp file
-        qmd_path <- file.path(tempdir(), paste0(gsub("[^a-zA-Z0-9]", "-", notebook_name), "-fallback-slides.qmd"))
-        writeLines(fallback_qmd, qmd_path)
-        generation_state$qmd_path <- qmd_path
+        # Strip whatever YAML the LLM produced and rebuild with known-good frontmatter
+        stripped <- strip_llm_yaml(heal_result$qmd)
+        title <- stripped$title %||% generation_state$title %||% "Presentation"
+        theme <- generation_state$last_options$theme %||% "default"
+        custom_scss <- generation_state$last_options$custom_scss
+        # Re-copy .scss to tempdir and resolve to absolute path for Quarto
+        if (!is.null(custom_scss)) {
+          scss_dest <- file.path(tempdir(), basename(custom_scss))
+          file.copy(custom_scss, scss_dest, overwrite = TRUE)
+          custom_scss <- normalizePath(scss_dest, winslash = "/", mustWork = FALSE)
+        }
+        frontmatter <- build_qmd_frontmatter(title, theme, custom_scss)
+        qmd_content <- paste0(frontmatter, "\n", stripped$content)
+        generation_state$qmd_content <- qmd_content
 
-        # Render fallback (no figures — fallback is text-only)
-        showNotification("Generating fallback template...", id = "slides_progress", duration = NULL, type = "message")
-        html_result <- render_qmd_to_html(qmd_path)
+        # Re-save with clean frontmatter
+        writeLines(qmd_content, heal_result$qmd_path)
+
+        # Post-process figures in healed QMD: fix .png, inject layouts, inline base64
+        figs <- generation_state$figures
+        if (!is.null(figs) && nrow(figs) > 0) {
+          healed_text <- paste(readLines(heal_result$qmd_path), collapse = "\n")
+          healed_text <- normalize_figure_refs(healed_text, figs$id)
+          healed_text <- post_process_figure_layouts(healed_text, figs)
+          healed_text <- inline_figure_data_uris(healed_text, figs)
+          writeLines(healed_text, heal_result$qmd_path)
+          generation_state$qmd_content <- healed_text
+        }
+
+        showNotification("Rendering healed preview...", id = "slides_progress", duration = NULL, type = "message")
+        html_result <- render_qmd_to_html(heal_result$qmd_path)
         removeNotification("slides_progress")
 
         if (!is.null(html_result$error)) {
-          generation_state$error <- paste("Fallback render failed:", html_result$error)
+          generation_state$error <- paste("Render failed:", html_result$error)
           show_results(error = generation_state$error)
           return()
         }
@@ -1276,109 +1481,9 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
         preview_url <- paste0("slides_preview/", preview_name)
 
         show_results(preview_url = preview_url)
-        return()
-      }
-
-      # HEALING PATH (attempt <= 2)
-      # Show loading results modal
-      show_results()
-
-      previous_qmd <- generation_state$qmd_content
-      errors <- generation_state$validation_errors %||% character(0)
-      if (length(errors) == 0 && !is.null(generation_state$error)) {
-        errors <- generation_state$error
-      }
-      instructions <- input$heal_instructions %||% ""
-
-      model <- generation_state$last_options$model %||%
-        resolve_model_for_operation(cfg, "slide_healing")
-
-      showNotification(
-        sprintf("Healing slides (attempt %d of 2)...", attempt),
-        id = "slides_progress", duration = NULL, type = "message"
-      )
-
-      heal_result <- heal_slides(
-        provider = provider,
-        model = model,
-        previous_qmd = previous_qmd,
-        errors = errors,
-        instructions = instructions,
-        con = con(),
-        session_id = session$token
-      )
-
-      if (!is.null(heal_result$error)) {
-        removeNotification("slides_progress")
-        generation_state$error <- heal_result$error
-        show_results(error = heal_result$error)
-        return()
-      }
-
-      # Validate healed output
-      validation <- validate_qmd_yaml(heal_result$qmd)
-      generation_state$qmd_content <- heal_result$qmd
-      generation_state$qmd_path <- heal_result$qmd_path
-
-      if (!validation$valid) {
-        removeNotification("slides_progress")
-        generation_state$validation_errors <- validation$errors
-        generation_state$error <- paste("Validation failed:", paste(validation$errors, collapse = "; "))
-        show_results(error = generation_state$error)
-        return()
-      }
-
-      # Validation passed - rebuild with clean frontmatter, then render
-      generation_state$validation_errors <- NULL
-      generation_state$error <- NULL
-
-      # Strip whatever YAML the LLM produced and rebuild with known-good frontmatter
-      stripped <- strip_llm_yaml(heal_result$qmd)
-      title <- stripped$title %||% generation_state$title %||% "Presentation"
-      theme <- generation_state$last_options$theme %||% "default"
-      custom_scss <- generation_state$last_options$custom_scss
-      # Re-copy .scss to tempdir and resolve to absolute path for Quarto
-      if (!is.null(custom_scss)) {
-        scss_dest <- file.path(tempdir(), basename(custom_scss))
-        file.copy(custom_scss, scss_dest, overwrite = TRUE)
-        custom_scss <- normalizePath(scss_dest, winslash = "/", mustWork = FALSE)
-      }
-      frontmatter <- build_qmd_frontmatter(title, theme, custom_scss)
-      qmd_content <- paste0(frontmatter, "\n", stripped$content)
-      generation_state$qmd_content <- qmd_content
-
-      # Re-save with clean frontmatter
-      writeLines(qmd_content, heal_result$qmd_path)
-
-      # Post-process figures in healed QMD: fix .png, inject layouts, inline base64
-      figs <- generation_state$figures
-      if (!is.null(figs) && nrow(figs) > 0) {
-        healed_text <- paste(readLines(heal_result$qmd_path), collapse = "\n")
-        healed_text <- normalize_figure_refs(healed_text, figs$id)
-        healed_text <- post_process_figure_layouts(healed_text, figs)
-        healed_text <- inline_figure_data_uris(healed_text, figs)
-        writeLines(healed_text, heal_result$qmd_path)
-        generation_state$qmd_content <- healed_text
-      }
-
-      showNotification("Rendering healed preview...", id = "slides_progress", duration = NULL, type = "message")
-      html_result <- render_qmd_to_html(heal_result$qmd_path)
-      removeNotification("slides_progress")
-
-      if (!is.null(html_result$error)) {
-        generation_state$error <- paste("Render failed:", html_result$error)
-        show_results(error = generation_state$error)
-        return()
-      }
-
-      generation_state$html_path <- html_result$path
-      preview_name <- basename(html_result$path)
-      tryCatch(removeResourcePath("slides_preview"), error = function(e) NULL)
-      addResourcePath("slides_preview", dirname(html_result$path))
-      preview_url <- paste0("slides_preview/", preview_name)
-
-      show_results(preview_url = preview_url)
-    }, ignoreInit = TRUE)
+      },
+      ignoreInit = TRUE
+    )
 
     # Handle regeneration - reopens full config modal
     observeEvent(input$regenerate, {
@@ -1394,14 +1499,21 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
       cfg <- config()
       provider <- provider_from_config(cfg, con())
 
-      models <- tryCatch({
-        provider_list_models(provider)
-      }, error = function(e) {
-        data.frame(id = "google/gemini-3.1-flash-lite-preview", name = "Gemini 3.1 Flash Lite", stringsAsFactors = FALSE)
-      })
+      models <- tryCatch(
+        {
+          provider_list_models(provider)
+        },
+        error = function(e) {
+          data.frame(
+            id = "google/gemini-3.1-flash-lite-preview",
+            name = "Gemini 3.1 Flash Lite",
+            stringsAsFactors = FALSE
+          )
+        }
+      )
 
       current_model <- generation_state$last_options$model %||%
-                       resolve_model_for_operation(cfg, "slide_generation")
+        resolve_model_for_operation(cfg, "slide_generation")
 
       # Re-count figures for the toggle badge
       all_figures <- db_get_slide_figures(con(), nb_id)
@@ -1485,9 +1597,12 @@ mod_slides_server <- function(id, con, notebook_id, config, trigger) {
           if (!is.null(pdf_result$error)) {
             showNotification(
               tagList(
-                "PDF export failed: ", pdf_result$error,
+                "PDF export failed: ",
+                pdf_result$error,
                 tags$br(),
-                "Tip: Run ", tags$code("quarto install tinytex"), " in your terminal to enable PDF export."
+                "Tip: Run ",
+                tags$code("quarto install tinytex"),
+                " in your terminal to enable PDF export."
               ),
               type = "error",
               duration = 10

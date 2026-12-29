@@ -30,26 +30,101 @@ DEFAULT_PRICING <- list(prompt = 1.00, completion = 3.00)
 #' Centralized here so the cost tracker UI does not duplicate stale switch blocks.
 COST_OPERATION_META <- list(
   "chat" = list(label = "Chat", slot = "quality", icon_fun = "icon_comments", accent_class = "text-info"),
-  "embedding" = list(label = "Embeddings", slot = "embedding", icon_fun = "icon_brain", accent_class = "text-secondary"),
+  "embedding" = list(
+    label = "Embeddings",
+    slot = "embedding",
+    icon_fun = "icon_brain",
+    accent_class = "text-secondary"
+  ),
   "query_build" = list(label = "Query Builder", slot = "fast", icon_fun = "icon_wand", accent_class = "text-warning"),
-  "slide_generation" = list(label = "Slide Generation", slot = "quality", icon_fun = "icon_file_powerpoint", accent_class = "text-danger"),
-  "slide_healing" = list(label = "Slide Healing", slot = "quality", icon_fun = "icon_wrench", accent_class = "text-warning"),
-  "conclusion_synthesis" = list(label = "Conclusion Synthesis", slot = "quality", icon_fun = "icon_microscope", accent_class = "text-primary"),
+  "slide_generation" = list(
+    label = "Slide Generation",
+    slot = "quality",
+    icon_fun = "icon_file_powerpoint",
+    accent_class = "text-danger"
+  ),
+  "slide_healing" = list(
+    label = "Slide Healing",
+    slot = "quality",
+    icon_fun = "icon_wrench",
+    accent_class = "text-warning"
+  ),
+  "conclusion_synthesis" = list(
+    label = "Conclusion Synthesis",
+    slot = "quality",
+    icon_fun = "icon_microscope",
+    accent_class = "text-primary"
+  ),
   "overview" = list(label = "Overview", slot = "quality", icon_fun = "icon_layer_group", accent_class = "text-primary"),
-  "overview_summary" = list(label = "Overview Summary", slot = "quality", icon_fun = "icon_clipboard", accent_class = "text-info"),
-  "overview_keypoints" = list(label = "Overview Key Points", slot = "quality", icon_fun = "icon_key_points", accent_class = "text-success"),
-  "research_questions" = list(label = "Research Questions", slot = "quality", icon_fun = "icon_lightbulb", accent_class = "text-warning"),
-  "lit_review_table" = list(label = "Literature Review Table", slot = "quality", icon_fun = "icon_table", accent_class = "text-success"),
-  "methodology_extractor" = list(label = "Methodology Extractor", slot = "quality", icon_fun = "icon_flask", accent_class = "text-danger"),
+  "overview_summary" = list(
+    label = "Overview Summary",
+    slot = "quality",
+    icon_fun = "icon_clipboard",
+    accent_class = "text-info"
+  ),
+  "overview_keypoints" = list(
+    label = "Overview Key Points",
+    slot = "quality",
+    icon_fun = "icon_key_points",
+    accent_class = "text-success"
+  ),
+  "research_questions" = list(
+    label = "Research Questions",
+    slot = "quality",
+    icon_fun = "icon_lightbulb",
+    accent_class = "text-warning"
+  ),
+  "lit_review_table" = list(
+    label = "Literature Review Table",
+    slot = "quality",
+    icon_fun = "icon_table",
+    accent_class = "text-success"
+  ),
+  "methodology_extractor" = list(
+    label = "Methodology Extractor",
+    slot = "quality",
+    icon_fun = "icon_flask",
+    accent_class = "text-danger"
+  ),
   "gap_analysis" = list(label = "Gap Analysis", slot = "quality", icon_fun = "icon_search", accent_class = "text-info"),
-  "figure_description" = list(label = "Figure Description", slot = "quality", icon_fun = "icon_image", accent_class = "text-success"),
-  "refiner_eval" = list(label = "Research Refiner", slot = "quality", icon_fun = "icon_funnel", accent_class = "text-warning"),
-  "content_download" = list(label = "OA PDF Download", slot = NA, icon_fun = "icon_file_pdf", accent_class = "text-danger"),
+  "figure_description" = list(
+    label = "Figure Description",
+    slot = "quality",
+    icon_fun = "icon_image",
+    accent_class = "text-success"
+  ),
+  "refiner_eval" = list(
+    label = "Research Refiner",
+    slot = "quality",
+    icon_fun = "icon_funnel",
+    accent_class = "text-warning"
+  ),
+  "content_download" = list(
+    label = "OA PDF Download",
+    slot = NA,
+    icon_fun = "icon_file_pdf",
+    accent_class = "text-danger"
+  ),
   "openalex_search" = list(label = "OA Search", slot = NA, icon_fun = "icon_search", accent_class = "text-success"),
   "openalex_fetch" = list(label = "OA Fetch", slot = NA, icon_fun = "icon_download", accent_class = "text-success"),
-  "openalex_topics" = list(label = "OA Topics", slot = "fast", icon_fun = "icon_layer_group", accent_class = "text-success"),
-  "query_reformulation" = list(label = "Query Reformulation", slot = "fast", icon_fun = "icon_wand", accent_class = "text-info"),
-  "theme_generation" = list(label = "Theme Generation", slot = "quality", icon_fun = "icon_wand", accent_class = "text-info"),
+  "openalex_topics" = list(
+    label = "OA Topics",
+    slot = "fast",
+    icon_fun = "icon_layer_group",
+    accent_class = "text-success"
+  ),
+  "query_reformulation" = list(
+    label = "Query Reformulation",
+    slot = "fast",
+    icon_fun = "icon_wand",
+    accent_class = "text-info"
+  ),
+  "theme_generation" = list(
+    label = "Theme Generation",
+    slot = "quality",
+    icon_fun = "icon_wand",
+    accent_class = "text-info"
+  ),
   "rerank" = list(label = "Rerank", slot = "rerank", icon_fun = "icon_sort", accent_class = "text-purple")
 )
 
@@ -75,7 +150,7 @@ update_model_pricing <- function(models_df) {
     return(invisible(NULL))
   }
 
-  for (i in 1:nrow(models_df)) {
+  for (i in seq_len(nrow(models_df))) {
     row <- models_df[i, ]
     pricing_env$MODEL_PRICING[[row$id]] <- list(
       prompt = row$prompt_price,
@@ -191,9 +266,17 @@ format_cost_model_name <- function(model) {
 #' @param session_id Shiny session ID for grouping costs
 #' @param duration_ms Request duration in milliseconds (NULL if not captured)
 #' @return Cost log record ID
-log_cost <- function(con, operation, model, prompt_tokens, completion_tokens = 0,
-                     total_tokens = NULL, estimated_cost, session_id,
-                     duration_ms = NULL) {
+log_cost <- function(
+  con,
+  operation,
+  model,
+  prompt_tokens,
+  completion_tokens = 0,
+  total_tokens = NULL,
+  estimated_cost,
+  session_id,
+  duration_ms = NULL
+) {
   id <- UUIDgenerate()
 
   # Calculate total_tokens if not provided
@@ -202,37 +285,61 @@ log_cost <- function(con, operation, model, prompt_tokens, completion_tokens = 0
   }
 
   # Check if duration_ms column exists (migration 012 may not have run yet)
-  has_duration <- tryCatch({
-    cols <- DBI::dbListFields(con, "cost_log")
-    "duration_ms" %in% cols
-  }, error = function(e) FALSE)
+  has_duration <- tryCatch(
+    {
+      cols <- DBI::dbListFields(con, "cost_log")
+      "duration_ms" %in% cols
+    },
+    error = function(e) FALSE
+  )
 
-  result <- tryCatch({
-    if (has_duration && !is.null(duration_ms)) {
-      dbExecute(con, "
+  result <- tryCatch(
+    {
+      if (has_duration && !is.null(duration_ms)) {
+        dbExecute(
+          con,
+          "
         INSERT INTO cost_log (id, session_id, operation, model, prompt_tokens, completion_tokens, total_tokens, estimated_cost, duration_ms)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ", list(
-        id, session_id, operation, model,
-        as.integer(prompt_tokens), as.integer(completion_tokens),
-        as.integer(total_tokens), as.numeric(estimated_cost),
-        as.integer(duration_ms)
-      ))
-    } else {
-      dbExecute(con, "
+      ",
+          list(
+            id,
+            session_id,
+            operation,
+            model,
+            as.integer(prompt_tokens),
+            as.integer(completion_tokens),
+            as.integer(total_tokens),
+            as.numeric(estimated_cost),
+            as.integer(duration_ms)
+          )
+        )
+      } else {
+        dbExecute(
+          con,
+          "
         INSERT INTO cost_log (id, session_id, operation, model, prompt_tokens, completion_tokens, total_tokens, estimated_cost)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ", list(
-        id, session_id, operation, model,
-        as.integer(prompt_tokens), as.integer(completion_tokens),
-        as.integer(total_tokens), as.numeric(estimated_cost)
-      ))
+      ",
+          list(
+            id,
+            session_id,
+            operation,
+            model,
+            as.integer(prompt_tokens),
+            as.integer(completion_tokens),
+            as.integer(total_tokens),
+            as.numeric(estimated_cost)
+          )
+        )
+      }
+      id
+    },
+    error = function(e) {
+      warning("Failed to log cost: ", e$message, call. = FALSE)
+      NULL
     }
-    id
-  }, error = function(e) {
-    warning("Failed to log cost: ", e$message, call. = FALSE)
-    NULL
-  })
+  )
 
   result
 }
@@ -243,7 +350,9 @@ log_cost <- function(con, operation, model, prompt_tokens, completion_tokens = 0
 #' @param session_id Shiny session ID
 #' @return Data frame of cost records with total_cost attribute
 get_session_costs <- function(con, session_id) {
-  costs <- dbGetQuery(con, "
+  costs <- dbGetQuery(
+    con,
+    "
     SELECT
       operation,
       model,
@@ -255,7 +364,9 @@ get_session_costs <- function(con, session_id) {
     FROM cost_log
     WHERE session_id = ?
     ORDER BY created_at DESC
-  ", list(session_id))
+  ",
+    list(session_id)
+  )
 
   # Calculate total cost
   total <- if (nrow(costs) > 0) sum(costs$estimated_cost) else 0
@@ -274,7 +385,9 @@ get_session_costs <- function(con, session_id) {
 get_cost_history <- function(con, days = 30) {
   cutoff_date <- Sys.Date() - days
 
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT
       DATE(created_at) as date,
       SUM(estimated_cost) as total_cost,
@@ -284,7 +397,9 @@ get_cost_history <- function(con, days = 30) {
     WHERE DATE(created_at) >= ?
     GROUP BY DATE(created_at)
     ORDER BY date DESC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 }
 
 #' Get cost history grouped for interactive chart segments
@@ -295,7 +410,9 @@ get_cost_history <- function(con, days = 30) {
 get_cost_history_segments <- function(con, days = 30) {
   cutoff_date <- Sys.Date() - days
 
-  segments <- dbGetQuery(con, "
+  segments <- dbGetQuery(
+    con,
+    "
     SELECT
       DATE(created_at) as date,
       operation,
@@ -309,7 +426,9 @@ get_cost_history_segments <- function(con, days = 30) {
     WHERE DATE(created_at) >= ?
     GROUP BY DATE(created_at), operation, model
     ORDER BY date ASC, total_cost DESC, operation ASC, model ASC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 
   if (nrow(segments) == 0) {
     segments$operation_label <- character(0)
@@ -331,7 +450,9 @@ get_cost_history_segments <- function(con, days = 30) {
 #' @return Data frame with columns: operation, total_cost, request_count, avg_cost_per_request
 get_cost_by_operation <- function(con, days = 30) {
   cutoff_date <- Sys.Date() - days
-  rows <- dbGetQuery(con, "
+  rows <- dbGetQuery(
+    con,
+    "
     SELECT
       operation,
       model,
@@ -342,7 +463,9 @@ get_cost_by_operation <- function(con, days = 30) {
     WHERE DATE(created_at) >= ?
     GROUP BY operation, model
     ORDER BY operation ASC, total_cost DESC, model ASC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 
   if (nrow(rows) == 0) {
     return(data.frame(
@@ -400,15 +523,20 @@ get_latency_by_model <- function(con, days = 7) {
   has_col <- tryCatch("duration_ms" %in% DBI::dbListFields(con, "cost_log"), error = function(e) FALSE)
   if (!has_col) {
     return(data.frame(
-      model = character(), avg_latency_ms = numeric(),
-      p50_latency_ms = numeric(), p95_latency_ms = numeric(),
-      call_count = integer(), stringsAsFactors = FALSE
+      model = character(),
+      avg_latency_ms = numeric(),
+      p50_latency_ms = numeric(),
+      p95_latency_ms = numeric(),
+      call_count = integer(),
+      stringsAsFactors = FALSE
     ))
   }
 
   cutoff_date <- Sys.Date() - days
 
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT
       model,
       CAST(AVG(duration_ms) AS INTEGER) as avg_latency_ms,
@@ -420,7 +548,9 @@ get_latency_by_model <- function(con, days = 7) {
       AND DATE(created_at) >= ?
     GROUP BY model
     ORDER BY avg_latency_ms DESC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 }
 
 #' Get average latency per operation type
@@ -432,15 +562,20 @@ get_latency_by_operation <- function(con, days = 7) {
   has_col <- tryCatch("duration_ms" %in% DBI::dbListFields(con, "cost_log"), error = function(e) FALSE)
   if (!has_col) {
     return(data.frame(
-      operation = character(), avg_latency_ms = numeric(),
-      p50_latency_ms = numeric(), p95_latency_ms = numeric(),
-      call_count = integer(), stringsAsFactors = FALSE
+      operation = character(),
+      avg_latency_ms = numeric(),
+      p50_latency_ms = numeric(),
+      p95_latency_ms = numeric(),
+      call_count = integer(),
+      stringsAsFactors = FALSE
     ))
   }
 
   cutoff_date <- Sys.Date() - days
 
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT
       operation,
       CAST(AVG(duration_ms) AS INTEGER) as avg_latency_ms,
@@ -452,7 +587,9 @@ get_latency_by_operation <- function(con, days = 7) {
       AND DATE(created_at) >= ?
     GROUP BY operation
     ORDER BY avg_latency_ms DESC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 }
 
 #' Get daily latency trend
@@ -464,14 +601,18 @@ get_latency_trend <- function(con, days = 30) {
   has_col <- tryCatch("duration_ms" %in% DBI::dbListFields(con, "cost_log"), error = function(e) FALSE)
   if (!has_col) {
     return(data.frame(
-      date = as.Date(character()), avg_latency_ms = numeric(),
-      call_count = integer(), stringsAsFactors = FALSE
+      date = as.Date(character()),
+      avg_latency_ms = numeric(),
+      call_count = integer(),
+      stringsAsFactors = FALSE
     ))
   }
 
   cutoff_date <- Sys.Date() - days
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT
       DATE(created_at) as date,
       CAST(AVG(duration_ms) AS INTEGER) as avg_latency_ms,
@@ -481,7 +622,9 @@ get_latency_trend <- function(con, days = 30) {
       AND DATE(created_at) >= ?
     GROUP BY DATE(created_at)
     ORDER BY date ASC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 
   if (nrow(result) > 0) {
     result$date <- as.Date(result$date)
@@ -497,18 +640,24 @@ get_latency_trend <- function(con, days = 30) {
 #' @return Named list with avg_latency_ms, total_calls, or NULL if no data
 get_latency_summary <- function(con, days = 7) {
   has_col <- tryCatch("duration_ms" %in% DBI::dbListFields(con, "cost_log"), error = function(e) FALSE)
-  if (!has_col) return(NULL)
+  if (!has_col) {
+    return(NULL)
+  }
 
   cutoff_date <- Sys.Date() - days
 
-  row <- dbGetQuery(con, "
+  row <- dbGetQuery(
+    con,
+    "
     SELECT
       CAST(AVG(duration_ms) AS INTEGER) as avg_latency_ms,
       COUNT(*) as total_calls
     FROM cost_log
     WHERE duration_ms IS NOT NULL
       AND DATE(created_at) >= ?
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 
   if (nrow(row) == 0 || is.na(row$avg_latency_ms[1]) || row$total_calls[1] == 0) {
     return(NULL)
@@ -526,29 +675,41 @@ get_latency_summary <- function(con, days = 7) {
 get_oa_daily_usage <- function(con) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "oa_usage_log"), error = function(e) FALSE)
   if (!has_table) {
-    return(list(total_credits_used = 0, remaining = NA_real_,
-                daily_limit = NA_real_, request_count = 0L,
-                last_updated = NA))
+    return(list(
+      total_credits_used = 0,
+      remaining = NA_real_,
+      daily_limit = NA_real_,
+      request_count = 0L,
+      last_updated = NA
+    ))
   }
 
   today <- as.character(as.Date(as.POSIXct(Sys.time(), tz = "UTC")))
 
-  row <- dbGetQuery(con, "
+  row <- dbGetQuery(
+    con,
+    "
     SELECT
       COALESCE(SUM(credits_used), 0) as total_credits_used,
       COUNT(*) as request_count
     FROM oa_usage_log
     WHERE DATE(created_at) = ?
-  ", list(today))
+  ",
+    list(today)
+  )
 
   # Get the latest remaining/limit from most recent row today
-  latest <- dbGetQuery(con, "
+  latest <- dbGetQuery(
+    con,
+    "
     SELECT remaining, daily_limit, created_at
     FROM oa_usage_log
     WHERE DATE(created_at) = ?
     ORDER BY created_at DESC
     LIMIT 1
-  ", list(today))
+  ",
+    list(today)
+  )
 
   list(
     total_credits_used = row$total_credits_used,
@@ -568,14 +729,18 @@ get_oa_usage_history <- function(con, days = 30) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "oa_usage_log"), error = function(e) FALSE)
   if (!has_table) {
     return(data.frame(
-      date = as.Date(character()), total_credits_used = numeric(),
-      request_count = integer(), stringsAsFactors = FALSE
+      date = as.Date(character()),
+      total_credits_used = numeric(),
+      request_count = integer(),
+      stringsAsFactors = FALSE
     ))
   }
 
   cutoff_date <- Sys.Date() - days
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT
       DATE(created_at) as date,
       COALESCE(SUM(credits_used), 0) as total_credits_used,
@@ -584,7 +749,9 @@ get_oa_usage_history <- function(con, days = 30) {
     WHERE DATE(created_at) >= ?
     GROUP BY DATE(created_at)
     ORDER BY date ASC
-  ", list(as.character(cutoff_date)))
+  ",
+    list(as.character(cutoff_date))
+  )
 
   if (nrow(result) > 0) {
     result$date <- as.Date(result$date)
@@ -599,7 +766,9 @@ get_oa_usage_history <- function(con, days = 30) {
 #' @param daily_limit Daily credit limit (numeric or NA)
 #' @return Integer percentage (0-100) or NA if data unavailable
 oa_budget_percentage <- function(remaining, daily_limit) {
-  if (is.na(remaining) || is.na(daily_limit) || daily_limit <= 0) return(NA_integer_)
+  if (is.na(remaining) || is.na(daily_limit) || daily_limit <= 0) {
+    return(NA_integer_)
+  }
   as.integer(floor((1 - remaining / daily_limit) * 100))
 }
 
@@ -608,10 +777,16 @@ oa_budget_percentage <- function(remaining, daily_limit) {
 #' @param pct Budget percentage (integer or NA)
 #' @return Character: "success", "warning", "danger", or NULL for NA
 oa_budget_color <- function(pct) {
-  if (is.na(pct)) return(NULL)
-  if (pct < 60) "success"
-  else if (pct < 85) "warning"
-  else "danger"
+  if (is.na(pct)) {
+    return(NULL)
+  }
+  if (pct < 60) {
+    "success"
+  } else if (pct < 85) {
+    "warning"
+  } else {
+    "danger"
+  }
 }
 
 #' Check if the 90% OA usage toast should fire
@@ -622,12 +797,16 @@ oa_budget_color <- function(pct) {
 #' @param pct Current budget percentage
 #' @return logical
 oa_toast_should_fire <- function(con, pct) {
-  if (is.na(pct) || pct < 90) return(FALSE)
+  if (is.na(pct) || pct < 90) {
+    return(FALSE)
+  }
 
   today <- as.character(as.Date(as.POSIXct(Sys.time(), tz = "UTC")))
   last_fired <- tryCatch(get_db_setting(con, "oa_toast_last_fired_date"), error = function(e) NULL)
 
-  if (!is.null(last_fired) && last_fired == today) return(FALSE)
+  if (!is.null(last_fired) && last_fired == today) {
+    return(FALSE)
+  }
 
   TRUE
 }

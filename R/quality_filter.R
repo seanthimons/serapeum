@@ -24,7 +24,9 @@ QUALITY_DATA_SOURCES <- list(
 #' normalize_name("J. Adv. Res.")
 #' # "j adv res"
 normalize_name <- function(name) {
- if (is.null(name) || is.na(name)) return("")
+  if (is.null(name) || is.na(name)) {
+    return("")
+  }
 
   name |>
     tolower() |>
@@ -37,113 +39,122 @@ normalize_name <- function(name) {
 #'
 #' @return Data frame with 'name' column, or NULL on error
 fetch_predatory_publishers <- function() {
-  tryCatch({
-    resp <- request(QUALITY_DATA_SOURCES$predatory_publishers) |>
-      req_timeout(60) |>
-      req_perform()
+  tryCatch(
+    {
+      resp <- request(QUALITY_DATA_SOURCES$predatory_publishers) |>
+        req_timeout(60) |>
+        req_perform()
 
-    # Parse CSV - has numbered list, second column is publisher name
-    content <- resp_body_string(resp)
-    df <- read.csv(text = content, header = FALSE, stringsAsFactors = FALSE)
+      # Parse CSV - has numbered list, second column is publisher name
+      content <- resp_body_string(resp)
+      df <- read.csv(text = content, header = FALSE, stringsAsFactors = FALSE)
 
-    # Column 2 contains the publisher names
-    if (ncol(df) >= 2) {
-      publishers <- data.frame(
-        name = trimws(df[[2]]),
-        stringsAsFactors = FALSE
-      )
-      # Remove empty rows and header-like rows
-      publishers <- publishers[publishers$name != "" & !grepl("^[0-9]+$", publishers$name), , drop = FALSE]
-      publishers
-    } else {
+      # Column 2 contains the publisher names
+      if (ncol(df) >= 2) {
+        publishers <- data.frame(
+          name = trimws(df[[2]]),
+          stringsAsFactors = FALSE
+        )
+        # Remove empty rows and header-like rows
+        publishers <- publishers[publishers$name != "" & !grepl("^[0-9]+$", publishers$name), , drop = FALSE]
+        publishers
+      } else {
+        NULL
+      }
+    },
+    error = function(e) {
+      message("Failed to fetch predatory publishers: ", e$message)
       NULL
     }
-  }, error = function(e) {
-    message("Failed to fetch predatory publishers: ", e$message)
-    NULL
-  })
+  )
 }
 
 #' Fetch predatory journals list from Google Sheets
 #'
 #' @return Data frame with 'name' and 'is_hijacked' columns, or NULL on error
 fetch_predatory_journals <- function() {
-  tryCatch({
-    resp <- request(QUALITY_DATA_SOURCES$predatory_journals) |>
-      req_timeout(60) |>
-      req_perform()
+  tryCatch(
+    {
+      resp <- request(QUALITY_DATA_SOURCES$predatory_journals) |>
+        req_timeout(60) |>
+        req_perform()
 
-    # Parse CSV - has numbered list, second column is journal name
-    content <- resp_body_string(resp)
-    df <- read.csv(text = content, header = FALSE, stringsAsFactors = FALSE)
+      # Parse CSV - has numbered list, second column is journal name
+      content <- resp_body_string(resp)
+      df <- read.csv(text = content, header = FALSE, stringsAsFactors = FALSE)
 
-    # Column 2 contains the journal names
-    if (ncol(df) >= 2) {
-      journals <- data.frame(
-        name = trimws(df[[2]]),
-        stringsAsFactors = FALSE
-      )
-      # Remove empty rows
-      journals <- journals[journals$name != "", , drop = FALSE]
+      # Column 2 contains the journal names
+      if (ncol(df) >= 2) {
+        journals <- data.frame(
+          name = trimws(df[[2]]),
+          stringsAsFactors = FALSE
+        )
+        # Remove empty rows
+        journals <- journals[journals$name != "", , drop = FALSE]
 
-      # Detect hijacked journals (marked with "hijacker of" in the name)
-      journals$is_hijacked <- grepl("hijacker of", journals$name, ignore.case = TRUE)
+        # Detect hijacked journals (marked with "hijacker of" in the name)
+        journals$is_hijacked <- grepl("hijacker of", journals$name, ignore.case = TRUE)
 
-      journals
-    } else {
+        journals
+      } else {
+        NULL
+      }
+    },
+    error = function(e) {
+      message("Failed to fetch predatory journals: ", e$message)
       NULL
     }
-  }, error = function(e) {
-    message("Failed to fetch predatory journals: ", e$message)
-    NULL
-  })
+  )
 }
 
 #' Fetch retraction watch data from GitLab
 #'
 #' @return Data frame with doi, title, retraction_date, reason columns, or NULL on error
 fetch_retraction_watch <- function() {
-  tryCatch({
-    resp <- request(QUALITY_DATA_SOURCES$retraction_watch) |>
-      req_timeout(120) |>  # Larger file, longer timeout
-      req_perform()
+  tryCatch(
+    {
+      resp <- request(QUALITY_DATA_SOURCES$retraction_watch) |>
+        req_timeout(120) |> # Larger file, longer timeout
+        req_perform()
 
-    content <- resp_body_string(resp)
+      content <- resp_body_string(resp)
 
-    # Parse CSV - Retraction Watch format has many columns
-    # Key columns: OriginalPaperDOI, Title, RetractionDate, Reason
-    df <- read.csv(text = content, header = TRUE, stringsAsFactors = FALSE, quote = "\"")
+      # Parse CSV - Retraction Watch format has many columns
+      # Key columns: OriginalPaperDOI, Title, RetractionDate, Reason
+      df <- read.csv(text = content, header = TRUE, stringsAsFactors = FALSE, quote = "\"")
 
-    # Map to our schema - column names may vary, try common patterns
-    doi_col <- intersect(names(df), c("OriginalPaperDOI", "DOI", "doi", "original_paper_doi"))[1]
-    title_col <- intersect(names(df), c("Title", "title", "OriginalPaperTitle", "original_paper_title"))[1]
-    date_col <- intersect(names(df), c("RetractionDate", "retraction_date", "Retraction Date"))[1]
-    reason_col <- intersect(names(df), c("Reason", "reason", "RetractionReasons", "retraction_reasons"))[1]
+      # Map to our schema - column names may vary, try common patterns
+      doi_col <- intersect(names(df), c("OriginalPaperDOI", "DOI", "doi", "original_paper_doi"))[1]
+      title_col <- intersect(names(df), c("Title", "title", "OriginalPaperTitle", "original_paper_title"))[1]
+      date_col <- intersect(names(df), c("RetractionDate", "retraction_date", "Retraction Date"))[1]
+      reason_col <- intersect(names(df), c("Reason", "reason", "RetractionReasons", "retraction_reasons"))[1]
 
-    if (is.na(doi_col)) {
-      message("Could not find DOI column in Retraction Watch data")
-      return(NULL)
+      if (is.na(doi_col)) {
+        message("Could not find DOI column in Retraction Watch data")
+        return(NULL)
+      }
+
+      papers <- data.frame(
+        doi = df[[doi_col]],
+        title = if (!is.na(title_col)) df[[title_col]] else NA_character_,
+        retraction_date = if (!is.na(date_col)) df[[date_col]] else NA_character_,
+        reason = if (!is.na(reason_col)) df[[reason_col]] else NA_character_,
+        stringsAsFactors = FALSE
+      )
+
+      # Remove rows without DOI
+      papers <- papers[!is.na(papers$doi) & papers$doi != "", ]
+
+      # Normalize DOIs (lowercase, trim)
+      papers$doi <- tolower(trimws(papers$doi))
+
+      papers
+    },
+    error = function(e) {
+      message("Failed to fetch Retraction Watch data: ", e$message)
+      NULL
     }
-
-    papers <- data.frame(
-      doi = df[[doi_col]],
-      title = if (!is.na(title_col)) df[[title_col]] else NA_character_,
-      retraction_date = if (!is.na(date_col)) df[[date_col]] else NA_character_,
-      reason = if (!is.na(reason_col)) df[[reason_col]] else NA_character_,
-      stringsAsFactors = FALSE
-    )
-
-    # Remove rows without DOI
-    papers <- papers[!is.na(papers$doi) & papers$doi != "", ]
-
-    # Normalize DOIs (lowercase, trim)
-    papers$doi <- tolower(trimws(papers$doi))
-
-    papers
-  }, error = function(e) {
-    message("Failed to fetch Retraction Watch data: ", e$message)
-    NULL
-  })
+  )
 }
 
 #' Refresh all quality filter caches
@@ -163,69 +174,90 @@ refresh_quality_cache <- function(con, progress_callback = NULL) {
 
   # 1. Predatory Publishers
   message("[quality_refresh] Step 1/3: Fetching predatory publishers...")
-  if (!is.null(progress_callback)) progress_callback("Fetching predatory publishers...", 1, 3)
+  if (!is.null(progress_callback)) {
+    progress_callback("Fetching predatory publishers...", 1, 3)
+  }
 
-  publishers_result <- tryCatch({
-    publishers <- fetch_predatory_publishers()
-    if (!is.null(publishers)) {
-      message("[quality_refresh] Fetched ", nrow(publishers), " publishers, caching...")
-      count <- cache_predatory_publishers(con, publishers, normalize_name)
-      message("[quality_refresh] Publishers cached successfully: ", count)
-      list(success = TRUE, count = count, error = NULL)
-    } else {
-      message("[quality_refresh] Publishers fetch returned NULL")
-      list(success = FALSE, count = 0, error = "Empty response from Google Sheets")
+  publishers_result <- tryCatch(
+    {
+      publishers <- fetch_predatory_publishers()
+      if (!is.null(publishers)) {
+        message("[quality_refresh] Fetched ", nrow(publishers), " publishers, caching...")
+        count <- cache_predatory_publishers(con, publishers, normalize_name)
+        message("[quality_refresh] Publishers cached successfully: ", count)
+        list(success = TRUE, count = count, error = NULL)
+      } else {
+        message("[quality_refresh] Publishers fetch returned NULL")
+        list(success = FALSE, count = 0, error = "Empty response from Google Sheets")
+      }
+    },
+    error = function(e) {
+      message("[quality_refresh] Publishers error: ", e$message)
+      list(success = FALSE, count = 0, error = e$message)
     }
-  }, error = function(e) {
-    message("[quality_refresh] Publishers error: ", e$message)
-    list(success = FALSE, count = 0, error = e$message)
-  })
+  )
   results$predatory_publishers <- publishers_result
-  if (!publishers_result$success) results$success <- FALSE
+  if (!publishers_result$success) {
+    results$success <- FALSE
+  }
 
   # 2. Predatory Journals
   message("[quality_refresh] Step 2/3: Fetching predatory journals...")
-  if (!is.null(progress_callback)) progress_callback("Fetching predatory journals...", 2, 3)
+  if (!is.null(progress_callback)) {
+    progress_callback("Fetching predatory journals...", 2, 3)
+  }
 
-  journals_result <- tryCatch({
-    journals <- fetch_predatory_journals()
-    if (!is.null(journals)) {
-      message("[quality_refresh] Fetched ", nrow(journals), " journals, caching...")
-      count <- cache_predatory_journals(con, journals, normalize_name)
-      message("[quality_refresh] Journals cached successfully: ", count)
-      list(success = TRUE, count = count, error = NULL)
-    } else {
-      message("[quality_refresh] Journals fetch returned NULL")
-      list(success = FALSE, count = 0, error = "Empty response from Google Sheets")
+  journals_result <- tryCatch(
+    {
+      journals <- fetch_predatory_journals()
+      if (!is.null(journals)) {
+        message("[quality_refresh] Fetched ", nrow(journals), " journals, caching...")
+        count <- cache_predatory_journals(con, journals, normalize_name)
+        message("[quality_refresh] Journals cached successfully: ", count)
+        list(success = TRUE, count = count, error = NULL)
+      } else {
+        message("[quality_refresh] Journals fetch returned NULL")
+        list(success = FALSE, count = 0, error = "Empty response from Google Sheets")
+      }
+    },
+    error = function(e) {
+      message("[quality_refresh] Journals error: ", e$message)
+      list(success = FALSE, count = 0, error = e$message)
     }
-  }, error = function(e) {
-    message("[quality_refresh] Journals error: ", e$message)
-    list(success = FALSE, count = 0, error = e$message)
-  })
+  )
   results$predatory_journals <- journals_result
-  if (!journals_result$success) results$success <- FALSE
+  if (!journals_result$success) {
+    results$success <- FALSE
+  }
 
   # 3. Retraction Watch
   message("[quality_refresh] Step 3/3: Fetching retraction data...")
-  if (!is.null(progress_callback)) progress_callback("Fetching retraction data...", 3, 3)
+  if (!is.null(progress_callback)) {
+    progress_callback("Fetching retraction data...", 3, 3)
+  }
 
-  retraction_result <- tryCatch({
-    papers <- fetch_retraction_watch()
-    if (!is.null(papers)) {
-      message("[quality_refresh] Fetched ", nrow(papers), " retractions, caching...")
-      count <- cache_retracted_papers(con, papers)
-      message("[quality_refresh] Retractions cached successfully: ", count)
-      list(success = TRUE, count = count, error = NULL)
-    } else {
-      message("[quality_refresh] Retractions fetch returned NULL")
-      list(success = FALSE, count = 0, error = "Empty response from GitLab")
+  retraction_result <- tryCatch(
+    {
+      papers <- fetch_retraction_watch()
+      if (!is.null(papers)) {
+        message("[quality_refresh] Fetched ", nrow(papers), " retractions, caching...")
+        count <- cache_retracted_papers(con, papers)
+        message("[quality_refresh] Retractions cached successfully: ", count)
+        list(success = TRUE, count = count, error = NULL)
+      } else {
+        message("[quality_refresh] Retractions fetch returned NULL")
+        list(success = FALSE, count = 0, error = "Empty response from GitLab")
+      }
+    },
+    error = function(e) {
+      message("[quality_refresh] Retractions error: ", e$message)
+      list(success = FALSE, count = 0, error = e$message)
     }
-  }, error = function(e) {
-    message("[quality_refresh] Retractions error: ", e$message)
-    list(success = FALSE, count = 0, error = e$message)
-  })
+  )
   results$retraction_watch <- retraction_result
-  if (!retraction_result$success) results$success <- FALSE
+  if (!retraction_result$success) {
+    results$success <- FALSE
+  }
 
   message("[quality_refresh] Complete. Success: ", results$success)
 
@@ -239,14 +271,17 @@ refresh_quality_cache <- function(con, progress_callback = NULL) {
 #' @param predatory_journals Character vector of normalized predatory journal names
 #' @param predatory_publishers Character vector of normalized predatory publisher names
 #' @return List with is_retracted, is_predatory_journal, is_predatory_publisher, flags (character vector)
-check_paper_quality <- function(paper, retracted_dois = character(),
-                                 predatory_journals = character(),
-                                 predatory_publishers = character()) {
+check_paper_quality <- function(
+  paper,
+  retracted_dois = character(),
+  predatory_journals = character(),
+  predatory_publishers = character()
+) {
   result <- list(
     is_retracted = FALSE,
     is_predatory_journal = FALSE,
     is_predatory_publisher = FALSE,
-    predatory_match = NULL,  # Which name matched
+    predatory_match = NULL, # Which name matched
     flags = character()
   )
 
@@ -339,7 +374,9 @@ check_quality_cache_status <- function(con, max_age_days = 7) {
       is_stale = is_stale
     )
 
-    if (last_updated < oldest_update) oldest_update <- last_updated
+    if (last_updated < oldest_update) {
+      oldest_update <- last_updated
+    }
     if (is_stale) any_stale <- TRUE
   }
 
@@ -377,7 +414,9 @@ format_cache_status <- function(status) {
 #' @return Invisible list of seeded table names and row counts
 seed_quality_data <- function(con) {
   support_dir <- "data/support"
-  if (!dir.exists(support_dir)) return(invisible(list()))
+  if (!dir.exists(support_dir)) {
+    return(invisible(list()))
+  }
 
   seeded <- list()
 
@@ -393,28 +432,35 @@ seed_quality_data <- function(con) {
     table_name <- seed_map[[rds_file]]
     rds_path <- file.path(support_dir, rds_file)
 
-    if (!file.exists(rds_path)) next
+    if (!file.exists(rds_path)) {
+      next
+    }
 
     # Only seed if table is empty
     count <- tryCatch(
       dbGetQuery(con, paste0("SELECT COUNT(*) AS n FROM ", table_name))$n,
       error = function(e) 0
     )
-    if (count > 0) next
+    if (count > 0) {
+      next
+    }
 
-    tryCatch({
-      df <- readRDS(rds_path)
-      dbWriteTable(con, table_name, df, append = TRUE)
+    tryCatch(
+      {
+        df <- readRDS(rds_path)
+        dbWriteTable(con, table_name, df, append = TRUE)
 
-      # Update cache metadata so UI shows correct status
-      meta_source <- if (table_name == "topics") "openalex_topics" else table_name
-      update_quality_cache_meta(con, meta_source, nrow(df))
+        # Update cache metadata so UI shows correct status
+        meta_source <- if (table_name == "topics") "openalex_topics" else table_name
+        update_quality_cache_meta(con, meta_source, nrow(df))
 
-      seeded[[table_name]] <- nrow(df)
-      message("[seed] Loaded ", nrow(df), " rows into ", table_name, " from bundled RDS")
-    }, error = function(e) {
-      message("[seed] Failed to seed ", table_name, ": ", e$message)
-    })
+        seeded[[table_name]] <- nrow(df)
+        message("[seed] Loaded ", nrow(df), " rows into ", table_name, " from bundled RDS")
+      },
+      error = function(e) {
+        message("[seed] Failed to seed ", table_name, ": ", e$message)
+      }
+    )
   }
 
   invisible(seeded)

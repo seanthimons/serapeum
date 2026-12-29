@@ -18,11 +18,11 @@ hex_to_rgb <- function(hex) {
 # Catppuccin Mocha (dark theme)
 MOCHA <- list(
   # Backgrounds
-  base     = "#1e1e2e",
-  mantle   = "#181825",
-  crust    = "#11111b",
+  base = "#1e1e2e",
+  mantle = "#181825",
+  crust = "#11111b",
   # Text
-  text     = "#cdd6f4",
+  text = "#cdd6f4",
   subtext1 = "#bac2de",
   subtext0 = "#a6adc8",
   # Surfaces
@@ -36,23 +36,23 @@ MOCHA <- list(
   # Accents
   lavender = "#b4befe",
   sapphire = "#74c7ec",
-  sky      = "#89dceb",
+  sky = "#89dceb",
   # Semantic
-  blue     = "#89b4fa",
-  green    = "#a6e3a1",
-  yellow   = "#f9e2af",
-  red      = "#f38ba8",
-  peach    = "#fab387"
+  blue = "#89b4fa",
+  green = "#a6e3a1",
+  yellow = "#f9e2af",
+  red = "#f38ba8",
+  peach = "#fab387"
 )
 
 # Catppuccin Latte (light theme)
 LATTE <- list(
   # Backgrounds
-  base     = "#eff1f5",
-  mantle   = "#e6e9ef",
-  crust    = "#dce0e8",
+  base = "#eff1f5",
+  mantle = "#e6e9ef",
+  crust = "#dce0e8",
   # Text
-  text     = "#4c4f69",
+  text = "#4c4f69",
   subtext1 = "#5c5f77",
   subtext0 = "#6c6f85",
   # Surfaces
@@ -66,13 +66,13 @@ LATTE <- list(
   # Accents
   lavender = "#7287fd",
   sapphire = "#209fb5",
-  sky      = "#04a5e5",
+  sky = "#04a5e5",
   # Semantic
-  blue     = "#1e66f5",
-  green    = "#40a02b",
-  yellow   = "#df8e1d",
-  red      = "#d20f39",
-  peach    = "#fe640b"
+  blue = "#1e66f5",
+  green = "#40a02b",
+  yellow = "#df8e1d",
+  red = "#d20f39",
+  peach = "#fe640b"
 )
 
 # =============================================================================
@@ -669,81 +669,144 @@ icon_flask <- function(...) shiny::icon("flask", ...)
 # Generate all dark mode CSS overrides as a single string
 # Injected via bslib::bs_add_rules() for centralized dark mode (DARK-05)
 catppuccin_dark_css <- function() {
-  paste0('
+  paste0(
+    '
 /* Catppuccin Mocha Dark Mode Overrides (Phase 30) */
 [data-bs-theme="dark"] {
   /* Body colors */
-  --bs-body-bg: ', MOCHA$base, ';
-  --bs-body-color: ', MOCHA$text, ';
+  --bs-body-bg: ',
+    MOCHA$base,
+    ';
+  --bs-body-color: ',
+    MOCHA$text,
+    ';
 
   /* Secondary/tertiary backgrounds */
-  --bs-secondary-bg: ', MOCHA$surface0, ';
-  --bs-tertiary-bg: ', MOCHA$surface1, ';
+  --bs-secondary-bg: ',
+    MOCHA$surface0,
+    ';
+  --bs-tertiary-bg: ',
+    MOCHA$surface1,
+    ';
 
   /* Primary */
-  --bs-primary: ', MOCHA$lavender, ';
-  --bs-primary-rgb: ', hex_to_rgb(MOCHA$lavender), ';
+  --bs-primary: ',
+    MOCHA$lavender,
+    ';
+  --bs-primary-rgb: ',
+    hex_to_rgb(MOCHA$lavender),
+    ';
 
   /* Links */
-  --bs-link-color: ', MOCHA$sapphire, ';
-  --bs-link-color-rgb: ', hex_to_rgb(MOCHA$sapphire), ';
-  --bs-link-hover-color: ', MOCHA$sky, ';
-  --bs-link-hover-color-rgb: ', hex_to_rgb(MOCHA$sky), ';
+  --bs-link-color: ',
+    MOCHA$sapphire,
+    ';
+  --bs-link-color-rgb: ',
+    hex_to_rgb(MOCHA$sapphire),
+    ';
+  --bs-link-hover-color: ',
+    MOCHA$sky,
+    ';
+  --bs-link-hover-color-rgb: ',
+    hex_to_rgb(MOCHA$sky),
+    ';
 
   /* Semantic colors */
-  --bs-success: ', MOCHA$green, ';
-  --bs-success-rgb: ', hex_to_rgb(MOCHA$green), ';
-  --bs-danger: ', MOCHA$red, ';
-  --bs-danger-rgb: ', hex_to_rgb(MOCHA$red), ';
-  --bs-warning: ', MOCHA$yellow, ';
-  --bs-warning-rgb: ', hex_to_rgb(MOCHA$yellow), ';
-  --bs-info: ', MOCHA$sapphire, ';
-  --bs-info-rgb: ', hex_to_rgb(MOCHA$sapphire), ';
+  --bs-success: ',
+    MOCHA$green,
+    ';
+  --bs-success-rgb: ',
+    hex_to_rgb(MOCHA$green),
+    ';
+  --bs-danger: ',
+    MOCHA$red,
+    ';
+  --bs-danger-rgb: ',
+    hex_to_rgb(MOCHA$red),
+    ';
+  --bs-warning: ',
+    MOCHA$yellow,
+    ';
+  --bs-warning-rgb: ',
+    hex_to_rgb(MOCHA$yellow),
+    ';
+  --bs-info: ',
+    MOCHA$sapphire,
+    ';
+  --bs-info-rgb: ',
+    hex_to_rgb(MOCHA$sapphire),
+    ';
 
   /* Borders */
-  --bs-border-color: ', MOCHA$surface2, ';
+  --bs-border-color: ',
+    MOCHA$surface2,
+    ';
 
   /* Cards */
-  --bs-card-bg: ', MOCHA$surface0, ';
-  --bs-card-border-color: ', MOCHA$surface1, ';
+  --bs-card-bg: ',
+    MOCHA$surface0,
+    ';
+  --bs-card-border-color: ',
+    MOCHA$surface1,
+    ';
 }
 
 /* Dark mode input fields */
 [data-bs-theme="dark"] .form-control,
 [data-bs-theme="dark"] .form-select {
-  background-color: ', MOCHA$surface1, ';
-  border-color: ', MOCHA$surface2, ';
-  color: ', MOCHA$text, ';
+  background-color: ',
+    MOCHA$surface1,
+    ';
+  border-color: ',
+    MOCHA$surface2,
+    ';
+  color: ',
+    MOCHA$text,
+    ';
 }
 
 /* Dark mode chat-markdown tables */
 [data-bs-theme="dark"] .chat-markdown th {
-  background: ', MOCHA$surface0, ';
+  background: ',
+    MOCHA$surface0,
+    ';
 }
 
 [data-bs-theme="dark"] .chat-markdown th,
 [data-bs-theme="dark"] .chat-markdown td {
-  border-color: ', MOCHA$surface2, ';
+  border-color: ',
+    MOCHA$surface2,
+    ';
 }
 
 /* Dark mode chat-markdown code blocks */
 [data-bs-theme="dark"] .chat-markdown pre {
-  background: ', MOCHA$surface0, ';
+  background: ',
+    MOCHA$surface0,
+    ';
 }
 
 /* Dark mode lit-review tables */
 [data-bs-theme="dark"] .lit-review-scroll {
-  border-color: ', MOCHA$surface2, ';
+  border-color: ',
+    MOCHA$surface2,
+    ';
 }
 
 [data-bs-theme="dark"] .lit-review-scroll th:first-child,
 [data-bs-theme="dark"] .lit-review-scroll td:first-child {
-  background-color: ', MOCHA$surface0, ';
-  border-right-color: ', MOCHA$overlay0, ';
+  background-color: ',
+    MOCHA$surface0,
+    ';
+  border-right-color: ',
+    MOCHA$overlay0,
+    ';
 }
 
 [data-bs-theme="dark"] .lit-review-scroll th:first-child {
-  background-color: ', MOCHA$surface1, ';
+  background-color: ',
+    MOCHA$surface1,
+    ';
 }
 
 /* Safety net: catch any remaining bg-light/text-dark in dark mode (Phase 31) */
@@ -778,7 +841,9 @@ catppuccin_dark_css <- function() {
 [data-bs-theme="dark"] .bg-danger,
 [data-bs-theme="dark"] .bg-warning,
 [data-bs-theme="dark"] .bg-info {
-  color: ', MOCHA$crust, ' !important;
+  color: ',
+    MOCHA$crust,
+    ' !important;
 }
 
 /* Target value_box specifically for bslib-specific selectors */
@@ -792,69 +857,112 @@ catppuccin_dark_css <- function() {
 [data-bs-theme="dark"] .value-box.bg-danger .value-box-value,
 [data-bs-theme="dark"] .value-box.bg-info .value-box-title,
 [data-bs-theme="dark"] .value-box.bg-info .value-box-value {
-  color: ', MOCHA$crust, ' !important;
+  color: ',
+    MOCHA$crust,
+    ' !important;
 }
 
 /* Phase 31-03: Progress/notification base class styling (UAT test 9) */
 /* Existing rules only style typed notifications (message/warning/error). */
 /* Add base .shiny-notification and .shiny-progress-notification for visibility. */
 [data-bs-theme="dark"] .shiny-notification {
-  background-color: ', MOCHA$surface0, ' !important;
-  color: ', MOCHA$text, ' !important;
-  border-color: ', MOCHA$surface1, ' !important;
+  background-color: ',
+    MOCHA$surface0,
+    ' !important;
+  color: ',
+    MOCHA$text,
+    ' !important;
+  border-color: ',
+    MOCHA$surface1,
+    ' !important;
 }
 
 /* Typed notification overrides — chained class for higher specificity than base */
 [data-bs-theme="dark"] .shiny-notification.shiny-notification-message {
-  background-color: ', MOCHA$green, ' !important;
-  color: ', MOCHA$base, ' !important;
+  background-color: ',
+    MOCHA$green,
+    ' !important;
+  color: ',
+    MOCHA$base,
+    ' !important;
 }
 
 [data-bs-theme="dark"] .shiny-notification.shiny-notification-warning {
-  background-color: ', MOCHA$yellow, ' !important;
-  color: ', MOCHA$base, ' !important;
+  background-color: ',
+    MOCHA$yellow,
+    ' !important;
+  color: ',
+    MOCHA$base,
+    ' !important;
 }
 
 [data-bs-theme="dark"] .shiny-notification.shiny-notification-error {
-  background-color: ', MOCHA$red, ' !important;
-  color: ', MOCHA$base, ' !important;
+  background-color: ',
+    MOCHA$red,
+    ' !important;
+  color: ',
+    MOCHA$base,
+    ' !important;
 }
 
 [data-bs-theme="dark"] .shiny-progress-notification .progress {
-  background-color: ', MOCHA$surface1, ';
+  background-color: ',
+    MOCHA$surface1,
+    ';
 }
 
 [data-bs-theme="dark"] .shiny-progress-notification .progress-bar {
-  background-color: ', MOCHA$lavender, ';
+  background-color: ',
+    MOCHA$lavender,
+    ';
 }
 
 [data-bs-theme="dark"] .shiny-progress-notification .progress-text {
-  color: ', MOCHA$text, ';
+  color: ',
+    MOCHA$text,
+    ';
 }
 
 /* V12: Modal dark mode — synthesis progress and welcome wizard */
 [data-bs-theme="dark"] .modal-content {
-  background-color: ', MOCHA$base, ' !important;
-  color: ', MOCHA$text, ' !important;
-  border-color: ', MOCHA$surface1, ' !important;
+  background-color: ',
+    MOCHA$base,
+    ' !important;
+  color: ',
+    MOCHA$text,
+    ' !important;
+  border-color: ',
+    MOCHA$surface1,
+    ' !important;
 }
 
 [data-bs-theme="dark"] .modal-header {
-  border-bottom-color: ', MOCHA$surface1, ' !important;
+  border-bottom-color: ',
+    MOCHA$surface1,
+    ' !important;
 }
 
 /* V12: Prompt editor details/summary dark mode */
 [data-bs-theme="dark"] details.mb-2 > .border {
-  border-color: ', MOCHA$surface1, ' !important;
-  background-color: ', MOCHA$surface0, ';
+  border-color: ',
+    MOCHA$surface1,
+    ' !important;
+  background-color: ',
+    MOCHA$surface0,
+    ';
 }
 
 /* V12: Version badge dark mode — use subtle surface color */
 [data-bs-theme="dark"] .badge.bg-secondary {
-  background-color: ', MOCHA$surface1, ' !important;
-  color: ', MOCHA$subtext1, ' !important;
+  background-color: ',
+    MOCHA$surface1,
+    ' !important;
+  color: ',
+    MOCHA$subtext1,
+    ' !important;
 }
-')
+'
+  )
 }
 
 # =============================================================================
@@ -874,9 +982,9 @@ catppuccin_dark_css <- function() {
 #' @return Invisibly returns the path to the generated file
 #' @export
 generate_swatch_html <- function(output_path = "www/swatch.html") {
-
   # Build comprehensive CSS with embedded Catppuccin colors
-  swatch_css <- paste0('
+  swatch_css <- paste0(
+    '
     /* Reset and base styles */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
@@ -887,40 +995,100 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
 
     /* Latte (light) theme */
     .theme-latte {
-      background: ', LATTE$base, ';
-      color: ', LATTE$text, ';
-      --primary: ', LATTE$lavender, ';
-      --danger: ', LATTE$red, ';
-      --success: ', LATTE$green, ';
-      --warning: ', LATTE$yellow, ';
-      --info: ', LATTE$sapphire, ';
-      --secondary: ', LATTE$surface1, ';
-      --surface0: ', LATTE$surface0, ';
-      --surface1: ', LATTE$surface1, ';
-      --surface2: ', LATTE$surface2, ';
-      --text: ', LATTE$text, ';
-      --subtext0: ', LATTE$subtext0, ';
-      --peach: ', LATTE$peach, ';
-      --border: ', LATTE$surface2, ';
+      background: ',
+    LATTE$base,
+    ';
+      color: ',
+    LATTE$text,
+    ';
+      --primary: ',
+    LATTE$lavender,
+    ';
+      --danger: ',
+    LATTE$red,
+    ';
+      --success: ',
+    LATTE$green,
+    ';
+      --warning: ',
+    LATTE$yellow,
+    ';
+      --info: ',
+    LATTE$sapphire,
+    ';
+      --secondary: ',
+    LATTE$surface1,
+    ';
+      --surface0: ',
+    LATTE$surface0,
+    ';
+      --surface1: ',
+    LATTE$surface1,
+    ';
+      --surface2: ',
+    LATTE$surface2,
+    ';
+      --text: ',
+    LATTE$text,
+    ';
+      --subtext0: ',
+    LATTE$subtext0,
+    ';
+      --peach: ',
+    LATTE$peach,
+    ';
+      --border: ',
+    LATTE$surface2,
+    ';
     }
 
     /* Mocha (dark) theme */
     .theme-mocha {
-      background: ', MOCHA$base, ';
-      color: ', MOCHA$text, ';
-      --primary: ', MOCHA$lavender, ';
-      --danger: ', MOCHA$red, ';
-      --success: ', MOCHA$green, ';
-      --warning: ', MOCHA$yellow, ';
-      --info: ', MOCHA$sapphire, ';
-      --secondary: ', MOCHA$surface1, ';
-      --surface0: ', MOCHA$surface0, ';
-      --surface1: ', MOCHA$surface1, ';
-      --surface2: ', MOCHA$surface2, ';
-      --text: ', MOCHA$text, ';
-      --subtext0: ', MOCHA$subtext0, ';
-      --peach: ', MOCHA$peach, ';
-      --border: ', MOCHA$surface2, ';
+      background: ',
+    MOCHA$base,
+    ';
+      color: ',
+    MOCHA$text,
+    ';
+      --primary: ',
+    MOCHA$lavender,
+    ';
+      --danger: ',
+    MOCHA$red,
+    ';
+      --success: ',
+    MOCHA$green,
+    ';
+      --warning: ',
+    MOCHA$yellow,
+    ';
+      --info: ',
+    MOCHA$sapphire,
+    ';
+      --secondary: ',
+    MOCHA$surface1,
+    ';
+      --surface0: ',
+    MOCHA$surface0,
+    ';
+      --surface1: ',
+    MOCHA$surface1,
+    ';
+      --surface2: ',
+    MOCHA$surface2,
+    ';
+      --text: ',
+    MOCHA$text,
+    ';
+      --subtext0: ',
+    MOCHA$subtext0,
+    ';
+      --peach: ',
+    MOCHA$peach,
+    ';
+      --border: ',
+    MOCHA$surface2,
+    ';
     }
 
     /* Typography */
@@ -1092,7 +1260,8 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
     .icon-item { text-align: center; padding: 1rem; }
     .icon-item i { font-size: 2rem; margin-bottom: 0.5rem; color: var(--primary); }
     .icon-label { font-size: 0.875rem; color: var(--subtext0); font-family: monospace; }
-  ')
+  '
+  )
 
   # Create HTML structure using htmltools
   swatch_ui <- htmltools::tags$html(
@@ -1115,7 +1284,8 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           class = "theme-column theme-latte",
           htmltools::tags$h1("Catppuccin Latte (Light)"),
           htmltools::tags$p(
-            "Generated: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
+            "Generated: ",
+            format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
             htmltools::tags$br(),
             "Phase 45 Design System Foundation"
           ),
@@ -1141,12 +1311,21 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           htmltools::tags$div(
             class = "section",
             htmltools::tags$h2("2. Semantic Color Mapping"),
-            htmltools::tags$p(htmltools::tags$strong("PRIMARY (lavender)"), " — Main actions: Search, Save, Add to Notebook"),
+            htmltools::tags$p(
+              htmltools::tags$strong("PRIMARY (lavender)"),
+              " — Main actions: Search, Save, Add to Notebook"
+            ),
             htmltools::tags$p(htmltools::tags$strong("DANGER (red)"), " — Destructive: Delete, Remove, Clear"),
-            htmltools::tags$p(htmltools::tags$strong("SUCCESS (green)"), " — Confirmations: Paper Added, Export Complete"),
+            htmltools::tags$p(
+              htmltools::tags$strong("SUCCESS (green)"),
+              " — Confirmations: Paper Added, Export Complete"
+            ),
             htmltools::tags$p(htmltools::tags$strong("WARNING (yellow)"), " — Cautions: API Key Missing, Rate Limit"),
             htmltools::tags$p(htmltools::tags$strong("INFO (sapphire)"), " — Informational: Tooltips, Help Text"),
-            htmltools::tags$p(htmltools::tags$strong("SECONDARY (surface0/surface1)"), " — Less Important: Cancel, Close")
+            htmltools::tags$p(
+              htmltools::tags$strong("SECONDARY (surface0/surface1)"),
+              " — Less Important: Cancel, Close"
+            )
           ),
 
           # 3. Buttons
@@ -1235,11 +1414,31 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           htmltools::tags$div(
             class = "section",
             htmltools::tags$h2("7. Alerts"),
-            htmltools::tags$div(class = "alert alert-primary", htmltools::tags$strong("Primary alert:"), " Informational message"),
-            htmltools::tags$div(class = "alert alert-danger", htmltools::tags$strong("Danger alert:"), " Something went wrong"),
-            htmltools::tags$div(class = "alert alert-success", htmltools::tags$strong("Success alert:"), " Operation completed"),
-            htmltools::tags$div(class = "alert alert-warning", htmltools::tags$strong("Warning alert:"), " Please check this"),
-            htmltools::tags$div(class = "alert alert-info", htmltools::tags$strong("Info alert:"), " Helpful information")
+            htmltools::tags$div(
+              class = "alert alert-primary",
+              htmltools::tags$strong("Primary alert:"),
+              " Informational message"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-danger",
+              htmltools::tags$strong("Danger alert:"),
+              " Something went wrong"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-success",
+              htmltools::tags$strong("Success alert:"),
+              " Operation completed"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-warning",
+              htmltools::tags$strong("Warning alert:"),
+              " Please check this"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-info",
+              htmltools::tags$strong("Info alert:"),
+              " Helpful information"
+            )
           ),
 
           # 8. Form Inputs
@@ -1247,7 +1446,11 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
             class = "section",
             htmltools::tags$h2("8. Form Inputs"),
             htmltools::tags$input(class = "form-control", type = "text", placeholder = "Default state"),
-            htmltools::tags$input(class = "form-control", type = "text", placeholder = "Focus state (click to see focus ring)"),
+            htmltools::tags$input(
+              class = "form-control",
+              type = "text",
+              placeholder = "Focus state (click to see focus ring)"
+            ),
             htmltools::tags$input(class = "form-control", type = "text", placeholder = "Disabled state", disabled = NA)
           ),
 
@@ -1269,26 +1472,106 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
             htmltools::tags$h2("10. Icon Wrappers"),
             htmltools::tags$div(
               class = "icon-grid",
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-floppy-disk"), htmltools::tags$div(class = "icon-label", "icon_save")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-trash"), htmltools::tags$div(class = "icon-label", "icon_delete")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-magnifying-glass"), htmltools::tags$div(class = "icon-label", "icon_search")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-plus"), htmltools::tags$div(class = "icon-label", "icon_add")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-download"), htmltools::tags$div(class = "icon-label", "icon_download")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-upload"), htmltools::tags$div(class = "icon-label", "icon_upload")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-gear"), htmltools::tags$div(class = "icon-label", "icon_settings")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-circle-info"), htmltools::tags$div(class = "icon-label", "icon_info")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-triangle-exclamation"), htmltools::tags$div(class = "icon-label", "icon_warning")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-xmark"), htmltools::tags$div(class = "icon-label", "icon_close")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-pen-to-square"), htmltools::tags$div(class = "icon-label", "icon_edit")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-arrows-rotate"), htmltools::tags$div(class = "icon-label", "icon_refresh")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-file-export"), htmltools::tags$div(class = "icon-label", "icon_export")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-copy"), htmltools::tags$div(class = "icon-label", "icon_copy")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-expand"), htmltools::tags$div(class = "icon-label", "icon_expand")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-compress"), htmltools::tags$div(class = "icon-label", "icon_collapse")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-filter"), htmltools::tags$div(class = "icon-label", "icon_filter")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-sort"), htmltools::tags$div(class = "icon-label", "icon_sort")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-book"), htmltools::tags$div(class = "icon-label", "icon_book")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-file-lines"), htmltools::tags$div(class = "icon-label", "icon_paper"))
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-floppy-disk"),
+                htmltools::tags$div(class = "icon-label", "icon_save")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-trash"),
+                htmltools::tags$div(class = "icon-label", "icon_delete")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-magnifying-glass"),
+                htmltools::tags$div(class = "icon-label", "icon_search")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-plus"),
+                htmltools::tags$div(class = "icon-label", "icon_add")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-download"),
+                htmltools::tags$div(class = "icon-label", "icon_download")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-upload"),
+                htmltools::tags$div(class = "icon-label", "icon_upload")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-gear"),
+                htmltools::tags$div(class = "icon-label", "icon_settings")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-circle-info"),
+                htmltools::tags$div(class = "icon-label", "icon_info")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-triangle-exclamation"),
+                htmltools::tags$div(class = "icon-label", "icon_warning")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-xmark"),
+                htmltools::tags$div(class = "icon-label", "icon_close")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-pen-to-square"),
+                htmltools::tags$div(class = "icon-label", "icon_edit")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-arrows-rotate"),
+                htmltools::tags$div(class = "icon-label", "icon_refresh")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-file-export"),
+                htmltools::tags$div(class = "icon-label", "icon_export")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-copy"),
+                htmltools::tags$div(class = "icon-label", "icon_copy")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-expand"),
+                htmltools::tags$div(class = "icon-label", "icon_expand")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-compress"),
+                htmltools::tags$div(class = "icon-label", "icon_collapse")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-filter"),
+                htmltools::tags$div(class = "icon-label", "icon_filter")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-sort"),
+                htmltools::tags$div(class = "icon-label", "icon_sort")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-book"),
+                htmltools::tags$div(class = "icon-label", "icon_book")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-file-lines"),
+                htmltools::tags$div(class = "icon-label", "icon_paper")
+              )
             )
           )
         ),
@@ -1298,7 +1581,8 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           class = "theme-column theme-mocha",
           htmltools::tags$h1("Catppuccin Mocha (Dark)"),
           htmltools::tags$p(
-            "Generated: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
+            "Generated: ",
+            format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
             htmltools::tags$br(),
             "Phase 45 Design System Foundation"
           ),
@@ -1324,12 +1608,21 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           htmltools::tags$div(
             class = "section",
             htmltools::tags$h2("2. Semantic Color Mapping"),
-            htmltools::tags$p(htmltools::tags$strong("PRIMARY (lavender)"), " — Main actions: Search, Save, Add to Notebook"),
+            htmltools::tags$p(
+              htmltools::tags$strong("PRIMARY (lavender)"),
+              " — Main actions: Search, Save, Add to Notebook"
+            ),
             htmltools::tags$p(htmltools::tags$strong("DANGER (red)"), " — Destructive: Delete, Remove, Clear"),
-            htmltools::tags$p(htmltools::tags$strong("SUCCESS (green)"), " — Confirmations: Paper Added, Export Complete"),
+            htmltools::tags$p(
+              htmltools::tags$strong("SUCCESS (green)"),
+              " — Confirmations: Paper Added, Export Complete"
+            ),
             htmltools::tags$p(htmltools::tags$strong("WARNING (yellow)"), " — Cautions: API Key Missing, Rate Limit"),
             htmltools::tags$p(htmltools::tags$strong("INFO (sapphire)"), " — Informational: Tooltips, Help Text"),
-            htmltools::tags$p(htmltools::tags$strong("SECONDARY (surface0/surface1)"), " — Less Important: Cancel, Close")
+            htmltools::tags$p(
+              htmltools::tags$strong("SECONDARY (surface0/surface1)"),
+              " — Less Important: Cancel, Close"
+            )
           ),
 
           # 3. Buttons
@@ -1418,11 +1711,31 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
           htmltools::tags$div(
             class = "section",
             htmltools::tags$h2("7. Alerts"),
-            htmltools::tags$div(class = "alert alert-primary", htmltools::tags$strong("Primary alert:"), " Informational message"),
-            htmltools::tags$div(class = "alert alert-danger", htmltools::tags$strong("Danger alert:"), " Something went wrong"),
-            htmltools::tags$div(class = "alert alert-success", htmltools::tags$strong("Success alert:"), " Operation completed"),
-            htmltools::tags$div(class = "alert alert-warning", htmltools::tags$strong("Warning alert:"), " Please check this"),
-            htmltools::tags$div(class = "alert alert-info", htmltools::tags$strong("Info alert:"), " Helpful information")
+            htmltools::tags$div(
+              class = "alert alert-primary",
+              htmltools::tags$strong("Primary alert:"),
+              " Informational message"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-danger",
+              htmltools::tags$strong("Danger alert:"),
+              " Something went wrong"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-success",
+              htmltools::tags$strong("Success alert:"),
+              " Operation completed"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-warning",
+              htmltools::tags$strong("Warning alert:"),
+              " Please check this"
+            ),
+            htmltools::tags$div(
+              class = "alert alert-info",
+              htmltools::tags$strong("Info alert:"),
+              " Helpful information"
+            )
           ),
 
           # 8. Form Inputs
@@ -1430,7 +1743,11 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
             class = "section",
             htmltools::tags$h2("8. Form Inputs"),
             htmltools::tags$input(class = "form-control", type = "text", placeholder = "Default state"),
-            htmltools::tags$input(class = "form-control", type = "text", placeholder = "Focus state (click to see focus ring)"),
+            htmltools::tags$input(
+              class = "form-control",
+              type = "text",
+              placeholder = "Focus state (click to see focus ring)"
+            ),
             htmltools::tags$input(class = "form-control", type = "text", placeholder = "Disabled state", disabled = NA)
           ),
 
@@ -1452,26 +1769,106 @@ generate_swatch_html <- function(output_path = "www/swatch.html") {
             htmltools::tags$h2("10. Icon Wrappers"),
             htmltools::tags$div(
               class = "icon-grid",
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-floppy-disk"), htmltools::tags$div(class = "icon-label", "icon_save")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-trash"), htmltools::tags$div(class = "icon-label", "icon_delete")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-magnifying-glass"), htmltools::tags$div(class = "icon-label", "icon_search")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-plus"), htmltools::tags$div(class = "icon-label", "icon_add")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-download"), htmltools::tags$div(class = "icon-label", "icon_download")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-upload"), htmltools::tags$div(class = "icon-label", "icon_upload")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-gear"), htmltools::tags$div(class = "icon-label", "icon_settings")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-circle-info"), htmltools::tags$div(class = "icon-label", "icon_info")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-triangle-exclamation"), htmltools::tags$div(class = "icon-label", "icon_warning")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-xmark"), htmltools::tags$div(class = "icon-label", "icon_close")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-pen-to-square"), htmltools::tags$div(class = "icon-label", "icon_edit")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-arrows-rotate"), htmltools::tags$div(class = "icon-label", "icon_refresh")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-file-export"), htmltools::tags$div(class = "icon-label", "icon_export")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-copy"), htmltools::tags$div(class = "icon-label", "icon_copy")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-expand"), htmltools::tags$div(class = "icon-label", "icon_expand")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-compress"), htmltools::tags$div(class = "icon-label", "icon_collapse")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-filter"), htmltools::tags$div(class = "icon-label", "icon_filter")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-sort"), htmltools::tags$div(class = "icon-label", "icon_sort")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-book"), htmltools::tags$div(class = "icon-label", "icon_book")),
-              htmltools::tags$div(class = "icon-item", htmltools::tags$i(class = "fa-solid fa-file-lines"), htmltools::tags$div(class = "icon-label", "icon_paper"))
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-floppy-disk"),
+                htmltools::tags$div(class = "icon-label", "icon_save")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-trash"),
+                htmltools::tags$div(class = "icon-label", "icon_delete")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-magnifying-glass"),
+                htmltools::tags$div(class = "icon-label", "icon_search")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-plus"),
+                htmltools::tags$div(class = "icon-label", "icon_add")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-download"),
+                htmltools::tags$div(class = "icon-label", "icon_download")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-upload"),
+                htmltools::tags$div(class = "icon-label", "icon_upload")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-gear"),
+                htmltools::tags$div(class = "icon-label", "icon_settings")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-circle-info"),
+                htmltools::tags$div(class = "icon-label", "icon_info")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-triangle-exclamation"),
+                htmltools::tags$div(class = "icon-label", "icon_warning")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-xmark"),
+                htmltools::tags$div(class = "icon-label", "icon_close")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-pen-to-square"),
+                htmltools::tags$div(class = "icon-label", "icon_edit")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-arrows-rotate"),
+                htmltools::tags$div(class = "icon-label", "icon_refresh")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-file-export"),
+                htmltools::tags$div(class = "icon-label", "icon_export")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-copy"),
+                htmltools::tags$div(class = "icon-label", "icon_copy")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-expand"),
+                htmltools::tags$div(class = "icon-label", "icon_expand")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-compress"),
+                htmltools::tags$div(class = "icon-label", "icon_collapse")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-filter"),
+                htmltools::tags$div(class = "icon-label", "icon_filter")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-sort"),
+                htmltools::tags$div(class = "icon-label", "icon_sort")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-book"),
+                htmltools::tags$div(class = "icon-label", "icon_book")
+              ),
+              htmltools::tags$div(
+                class = "icon-item",
+                htmltools::tags$i(class = "fa-solid fa-file-lines"),
+                htmltools::tags$div(class = "icon-label", "icon_paper")
+              )
             )
           )
         )

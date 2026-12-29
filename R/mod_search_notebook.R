@@ -4,8 +4,18 @@ OPENALEX_WORK_TYPES <- list(
   # Primary research (lavender/blue family)
   list(slug = "article", label = "Article", category = "primary", class = "bg-primary"),
   list(slug = "book", label = "Book", category = "primary", class = "bg-primary"),
-  list(slug = "book-chapter", label = "Book Chapter", category = "primary", class = "bg-primary-subtle text-primary-emphasis"),
-  list(slug = "dissertation", label = "Dissertation", category = "primary", class = "bg-info-subtle text-info-emphasis"),
+  list(
+    slug = "book-chapter",
+    label = "Book Chapter",
+    category = "primary",
+    class = "bg-primary-subtle text-primary-emphasis"
+  ),
+  list(
+    slug = "dissertation",
+    label = "Dissertation",
+    category = "primary",
+    class = "bg-info-subtle text-info-emphasis"
+  ),
 
   # Reviews/editorials (sapphire/info family)
   list(slug = "review", label = "Review", category = "review", class = "bg-info"),
@@ -23,7 +33,12 @@ OPENALEX_WORK_TYPES <- list(
   list(slug = "erratum", label = "Erratum", category = "other", class = "bg-body-tertiary text-body"),
   list(slug = "paratext", label = "Paratext", category = "other", class = "bg-body-tertiary text-body"),
   list(slug = "grant", label = "Grant", category = "other", class = "bg-body-tertiary text-body"),
-  list(slug = "supplementary-materials", label = "Supplementary Materials", category = "other", class = "bg-body-tertiary text-body")
+  list(
+    slug = "supplementary-materials",
+    label = "Supplementary Materials",
+    category = "other",
+    class = "bg-body-tertiary text-body"
+  )
 )
 
 #' Default ON types (common scholarly outputs)
@@ -48,7 +63,9 @@ get_type_badge <- function(work_type) {
 #' @param url URL to validate
 #' @return TRUE if URL is safe, FALSE otherwise
 is_safe_url <- function(url) {
-  if (is.na(url) || is.null(url) || nchar(url) == 0) return(FALSE)
+  if (is.na(url) || is.null(url) || nchar(url) == 0) {
+    return(FALSE)
+  }
   grepl("^https?://", url, ignore.case = TRUE)
 }
 
@@ -57,8 +74,12 @@ is_safe_url <- function(url) {
 #' @param total Total matching results from API
 #' @return Character string like "25 of 100 results" or ""
 format_result_count <- function(fetched, total) {
-  if (is.null(total) || total == 0) return("")
-  if (fetched >= total) return(paste(total, "results"))
+  if (is.null(total) || total == 0) {
+    return("")
+  }
+  if (fetched >= total) {
+    return(paste(total, "results"))
+  }
   paste(fetched, "of", total, "results")
 }
 
@@ -66,23 +87,29 @@ format_result_count <- function(fetched, total) {
 #' @param n Number to format
 #' @return Character string like "1.6M" or "234K"
 format_large_number <- function(n) {
-  if (is.null(n) || is.na(n) || n <= 0) return("0")
-  if (n >= 1e6) return(paste0(round(n / 1e6, 1), "M"))
-  if (n >= 1e3) return(paste0(round(n / 1e3, 1), "K"))
+  if (is.null(n) || is.na(n) || n <= 0) {
+    return("0")
+  }
+  if (n >= 1e6) {
+    return(paste0(round(n / 1e6, 1), "M"))
+  }
+  if (n >= 1e3) {
+    return(paste0(round(n / 1e3, 1), "K"))
+  }
   as.character(n)
 }
 
 #' Search Notebook Module UI
 #' @param id Module ID
 mod_search_notebook_ui <- function(id) {
-
   ns <- NS(id)
 
   tagList(
     # Phase 38: Select-all checkbox tri-state JS handler
     tags$script(src = "js/select-all.js"),
     # JavaScript: show spinner on send button while chat is processing
-    tags$script(HTML(sprintf("
+    tags$script(HTML(sprintf(
+      "
       $(document).on('click', '#%s', function() {
         var btn = $(this);
         btn.data('original-html', btn.html());
@@ -98,9 +125,12 @@ mod_search_notebook_ui <- function(id) {
           btn.prop('disabled', false);
         });
       }
-    ", ns("send")))),
+    ",
+      ns("send")
+    ))),
 
-    div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+    div(
+      class = "text-muted mb-3 d-flex align-items-center gap-2",
       icon_circle_info(class = "text-primary"),
       "Search OpenAlex for academic papers, filter results, and import papers for analysis."
     ),
@@ -114,28 +144,37 @@ mod_search_notebook_ui <- function(id) {
           div(
             style = "display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;",
             bslib::tooltip(
-              actionButton(ns("open_bulk_import"), "Import",
-                           class = "btn-sm btn-outline-primary",
-                           style = "white-space: nowrap;",
-                           icon = icon_file_import()),
+              actionButton(
+                ns("open_bulk_import"),
+                "Import",
+                class = "btn-sm btn-outline-primary",
+                style = "white-space: nowrap;",
+                icon = icon_file_import()
+              ),
               "Add papers by pasting DOIs or uploading a BibTeX file",
               placement = "bottom",
               options = list(delay = list(show = 300, hide = 100))
             ),
             bslib::tooltip(
-              actionButton(ns("edit_search"), "Edit Search",
-                           class = "btn-sm btn-outline-secondary",
-                           style = "white-space: nowrap;",
-                           icon = icon_edit()),
+              actionButton(
+                ns("edit_search"),
+                "Edit Search",
+                class = "btn-sm btn-outline-secondary",
+                style = "white-space: nowrap;",
+                icon = icon_edit()
+              ),
               "Change your search query, filters, or discovery method",
               placement = "bottom",
               options = list(delay = list(show = 300, hide = 100))
             ),
             bslib::tooltip(
-              actionButton(ns("seed_citation_network"), "Cit Network",
-                           class = "btn-sm btn-outline-primary",
-                           style = "white-space: nowrap;",
-                           icon = icon_share_nodes()),
+              actionButton(
+                ns("seed_citation_network"),
+                "Cit Network",
+                class = "btn-sm btn-outline-primary",
+                style = "white-space: nowrap;",
+                icon = icon_share_nodes()
+              ),
               "Build a citation network from a seed paper in your results",
               placement = "bottom",
               options = list(delay = list(show = 300, hide = 100))
@@ -147,11 +186,17 @@ mod_search_notebook_ui <- function(id) {
                 tags$button(
                   class = "btn btn-outline-primary dropdown-toggle w-100",
                   `data-bs-toggle` = "dropdown",
-                  icon_download(), " Export"
+                  icon_download(),
+                  " Export"
                 ),
                 tags$ul(
                   class = "dropdown-menu",
-                  tags$li(downloadLink(ns("download_bibtex"), class = "dropdown-item", icon_file_code(), " BibTeX (.bib)")),
+                  tags$li(downloadLink(
+                    ns("download_bibtex"),
+                    class = "dropdown-item",
+                    icon_file_code(),
+                    " BibTeX (.bib)"
+                  )),
                   tags$li(downloadLink(ns("download_csv"), class = "dropdown-item", icon_file_csv(), " CSV (.csv)"))
                 )
               ),
@@ -160,19 +205,25 @@ mod_search_notebook_ui <- function(id) {
               options = list(delay = list(show = 300, hide = 100), container = "body")
             ),
             bslib::tooltip(
-              actionButton(ns("refresh_search"), "Refresh",
-                           class = "btn-sm btn-outline-secondary",
-                           style = "white-space: nowrap;",
-                           icon = icon_rotate()),
+              actionButton(
+                ns("refresh_search"),
+                "Refresh",
+                class = "btn-sm btn-outline-secondary",
+                style = "white-space: nowrap;",
+                icon = icon_rotate()
+              ),
               "Re-run your current search to check for new results",
               placement = "bottom",
               options = list(delay = list(show = 300, hide = 100))
             ),
             bslib::tooltip(
-              actionButton(ns("load_more"), "Load More",
-                           class = "btn-sm btn-outline-primary",
-                           style = "white-space: nowrap;",
-                           icon = icon_angles_down()),
+              actionButton(
+                ns("load_more"),
+                "Load More",
+                class = "btn-sm btn-outline-primary",
+                style = "white-space: nowrap;",
+                icon = icon_angles_down()
+              ),
               "Fetch the next batch of results from OpenAlex",
               placement = "bottom",
               options = list(delay = list(show = 300, hide = 100))
@@ -360,7 +411,12 @@ mod_search_notebook_ui <- function(id) {
             tags$ul(
               class = "dropdown-menu dropdown-menu-end",
               tags$li(downloadLink(ns("download_chat_md"), class = "dropdown-item", icon_paper(), " Markdown (.md)")),
-              tags$li(downloadLink(ns("download_chat_html"), class = "dropdown-item", icon_file_code(), " HTML (.html)"))
+              tags$li(downloadLink(
+                ns("download_chat_html"),
+                class = "dropdown-item",
+                icon_file_code(),
+                " HTML (.html)"
+              ))
             )
           ),
           tags$button(
@@ -399,9 +455,7 @@ mod_search_notebook_ui <- function(id) {
             class = "d-flex gap-2",
             div(
               class = "flex-grow-1",
-              textInput(ns("user_input"), NULL,
-                        placeholder = "Ask about these papers...",
-                        width = "100%")
+              textInput(ns("user_input"), NULL, placeholder = "Ask about these papers...", width = "100%")
             ),
             uiOutput(ns("send_btn_ui"))
           )
@@ -409,7 +463,8 @@ mod_search_notebook_ui <- function(id) {
       )
     ),
     # Phase 22: JS handler for async re-index progress bar updates
-    tags$script(HTML("
+    tags$script(HTML(
+      "
       Shiny.addCustomMessageHandler('updateSearchReindexProgress', function(data) {
         var bar = document.getElementById(data.bar_id);
         var msg = document.getElementById(data.msg_id);
@@ -419,7 +474,8 @@ mod_search_notebook_ui <- function(id) {
         }
         if (msg) msg.textContent = data.message;
       });
-    ")),
+    "
+    )),
 
     # Phase 35: Bulk DOI import module UI (modals + history)
     mod_bulk_import_ui(ns("bulk_import"), show_history = TRUE)
@@ -452,8 +508,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         title = tagList(icon_spinner(class = "fa-spin"), paste(" Generating:", label)),
         div(
           class = "text-center py-3",
-          div(class = "spinner-border text-primary mb-3", role = "status",
-              style = "width: 3rem; height: 3rem;"),
+          div(class = "spinner-border text-primary mb-3", role = "status", style = "width: 3rem; height: 3rem;"),
           div(id = ns("synthesis_status"), class = "text-muted", "Preparing context...")
         ),
         footer = NULL,
@@ -463,10 +518,13 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     }
 
     update_synthesis_status <- function(message) {
-      session$sendCustomMessage("updateSynthesisStatus", list(
-        msg_id = ns("synthesis_status"),
-        message = message
-      ))
+      session$sendCustomMessage(
+        "updateSynthesisStatus",
+        list(
+          msg_id = ns("synthesis_status"),
+          message = message
+        )
+      )
     }
 
     seed_request <- reactiveVal(NULL)
@@ -479,10 +537,10 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Phase 51: Pagination state for cursor-based pagination
     pagination_state <- reactiveValues(
-      cursor = NULL,          # NULL = page 1, string = continuation token
-      has_more = FALSE,       # TRUE if next_cursor was non-NULL in last response
-      total_fetched = 0L,     # Total papers in notebook (from DB count)
-      api_total = 0L          # Total matching papers from OpenAlex meta.count
+      cursor = NULL, # NULL = page 1, string = continuation token
+      has_more = FALSE, # TRUE if next_cursor was non-NULL in last response
+      total_fetched = 0L, # Total papers in notebook (from DB count)
+      api_total = 0L # Total matching papers from OpenAlex meta.count
     )
 
     # Phase 55: Type filter chip toggle states
@@ -506,8 +564,15 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Phase 35: Bulk DOI import module
     # db_path can be a reactive or a plain value — wrap in reactive for the module
     db_path_r <- if (is.function(db_path)) db_path else reactive(db_path)
-    bulk_import_api <- mod_bulk_import_server("bulk_import", con, notebook_id, config,
-                                              paper_refresh, db_path_r, show_history = TRUE)
+    bulk_import_api <- mod_bulk_import_server(
+      "bulk_import",
+      con,
+      notebook_id,
+      config,
+      paper_refresh,
+      db_path_r,
+      show_history = TRUE
+    )
 
     # Phase 35: Open bulk import modal
     observeEvent(input$open_bulk_import, {
@@ -521,190 +586,248 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Phase 22: Async re-index task (mirai worker)
     # Data (documents/abstracts) is pre-fetched in main process to avoid cross-process DuckDB locks
-    reindex_task <- ExtendedTask$new(function(notebook_id, documents, abstracts, provider, embed_model, interrupt_flag, progress_file, app_dir, db_path, task_id, async_context) {
-      mirai::mirai({
-        source(file.path(app_dir, "R", "async_observability.R"))
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(
-          documents = nrow(documents),
-          abstracts = nrow(abstracts)
-        ))
+    reindex_task <- ExtendedTask$new(function(
+      notebook_id,
+      documents,
+      abstracts,
+      provider,
+      embed_model,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      db_path,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          source(file.path(app_dir, "R", "async_observability.R"))
+          async_task_set_context(async_context)
+          async_task_worker_started(
+            task_id,
+            metadata = list(
+              documents = nrow(documents),
+              abstracts = nrow(abstracts)
+            )
+          )
 
-        tryCatch({
-          source(file.path(app_dir, "R", "interrupt.R"))
-          source(file.path(app_dir, "R", "config.R"))
-          source(file.path(app_dir, "R", "api_openalex.R"))
-          source(file.path(app_dir, "R", "api_openrouter.R"))
-          source(file.path(app_dir, "R", "api_provider.R"))
-          source(file.path(app_dir, "R", "_ragnar.R"))
+          tryCatch(
+            {
+              source(file.path(app_dir, "R", "interrupt.R"))
+              source(file.path(app_dir, "R", "config.R"))
+              source(file.path(app_dir, "R", "api_openalex.R"))
+              source(file.path(app_dir, "R", "api_openrouter.R"))
+              source(file.path(app_dir, "R", "api_provider.R"))
+              source(file.path(app_dir, "R", "_ragnar.R"))
 
-          result <- rebuild_notebook_store(
-            notebook_id = notebook_id,
-            provider = provider,
-            embed_model = embed_model,
-            documents = documents,
-            abstracts = abstracts,
-            interrupt_flag = interrupt_flag,
-            progress_file = progress_file,
-            db_path = db_path,
-            progress_callback = NULL
+              result <- rebuild_notebook_store(
+                notebook_id = notebook_id,
+                provider = provider,
+                embed_model = embed_model,
+                documents = documents,
+                abstracts = abstracts,
+                interrupt_flag = interrupt_flag,
+                progress_file = progress_file,
+                db_path = db_path,
+                progress_callback = NULL
+              )
+              async_task_completed(
+                task_id,
+                async_task_status_from_result(result),
+                metadata = list(count = result$count, success = result$success)
+              )
+              result
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
+          )
+        },
+        notebook_id = notebook_id,
+        documents = documents,
+        abstracts = abstracts,
+        provider = provider,
+        embed_model = embed_model,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        db_path = db_path,
+        task_id = task_id,
+        async_context = async_context
+      )
+    })
+
+    # Phase 38: ExtendedTask for batch abstract import (50+ papers)
+    batch_import_task <- ExtendedTask$new(function(
+      abstract_ids,
+      target_notebook_id,
+      db_path,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      download_pdfs = FALSE,
+      openalex_api_key = NULL,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          setwd(app_dir)
+          source("R/async_observability.R")
+          async_task_set_context(async_context)
+          async_task_worker_started(
+            task_id,
+            metadata = list(
+              total_requested = length(abstract_ids),
+              download_pdfs = download_pdfs
+            )
+          )
+
+          result <- tryCatch(
+            {
+              source("R/db_migrations.R")
+              source("R/db.R")
+              source("R/interrupt.R")
+              source("R/config.R") # For DEFAULT_CONFIG (used by import_single_paper)
+              source("R/bulk_import.R") # For write_import_progress / read_import_progress
+              source("R/_ragnar.R") # For chunk_with_ragnar()
+              source("R/pdf.R") # For download_pdf_from_url(), process_pdf(), sanitize_filename()
+              source("R/api_openalex.R") # For log_oa_usage() (content API cost tracking)
+              source("R/import_paper.R") # For import_single_paper()
+
+              # Open own DB connection (mirai workers can't share)
+              con <- get_connection(db_path)
+              on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+              # Check which abstracts are already in the target notebook (duplicates)
+              existing_docs <- DBI::dbGetQuery(
+                con,
+                sprintf(
+                  "SELECT abstract_id FROM documents WHERE notebook_id = '%s' AND abstract_id IS NOT NULL",
+                  target_notebook_id
+                )
+              )
+              existing_abstract_ids <- existing_docs$abstract_id
+
+              to_import <- setdiff(abstract_ids, existing_abstract_ids)
+              duplicates <- intersect(abstract_ids, existing_abstract_ids)
+
+              imported <- 0L
+              pdf_imported <- 0L
+              abstract_imported <- 0L
+              failed <- 0L
+              failed_details <- list()
+              total <- length(to_import)
+
+              for (i in seq_along(to_import)) {
+                # Check for interrupt
+                if (check_interrupt(interrupt_flag)) {
+                  break
+                }
+
+                aid <- to_import[i]
+
+                tryCatch(
+                  {
+                    abs <- DBI::dbGetQuery(con, sprintf("SELECT * FROM abstracts WHERE id = '%s'", aid))
+                    if (nrow(abs) == 0) {
+                      failed <- failed + 1L
+                      failed_details[[length(failed_details) + 1]] <- list(id = aid, reason = "Abstract not found")
+                      next
+                    }
+                    abs <- abs[1, ]
+
+                    has_pdf <- download_pdfs && is_safe_url(abs$pdf_url)
+                    pct_msg <- if (has_pdf) {
+                      sprintf("Downloading PDF %d of %d...", i, total)
+                    } else {
+                      sprintf("Importing abstract %d of %d...", i, total)
+                    }
+                    write_import_progress(progress_file, i, total, imported, failed, pct_msg)
+
+                    result <- import_single_paper(
+                      con,
+                      target_notebook_id,
+                      abs,
+                      download_pdfs = download_pdfs,
+                      openalex_api_key = openalex_api_key,
+                      chunk_size = 2500,
+                      chunk_overlap = 0.1
+                    )
+
+                    if (isTRUE(result$success)) {
+                      imported <- imported + 1L
+                      if (identical(result$method, "pdf")) {
+                        pdf_imported <- pdf_imported + 1L
+                      } else {
+                        abstract_imported <- abstract_imported + 1L
+                      }
+                    } else {
+                      failed <- failed + 1L
+                      failed_details[[length(failed_details) + 1]] <- list(
+                        id = aid,
+                        reason = if (!is.null(result$reason)) result$reason else "Unknown"
+                      )
+                    }
+                  },
+                  error = function(e) {
+                    failed <<- failed + 1L
+                    failed_details[[length(failed_details) + 1]] <<- list(id = aid, reason = conditionMessage(e))
+                  }
+                )
+
+                # Rate-limit PDF downloads
+                if (download_pdfs && i < total) {
+                  Sys.sleep(0.5)
+                }
+
+                # Write progress
+                pct_msg <- sprintf("Imported %d of %d papers...", i, total)
+                write_import_progress(progress_file, i, total, imported, failed, pct_msg)
+              }
+
+              cancelled <- check_interrupt(interrupt_flag)
+
+              list(
+                imported = imported,
+                pdf_imported = pdf_imported,
+                abstract_imported = abstract_imported,
+                failed = failed,
+                duplicates = length(duplicates),
+                duplicate_ids = duplicates,
+                failed_details = failed_details,
+                cancelled = cancelled,
+                total_requested = length(abstract_ids)
+              )
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
           )
           async_task_completed(
             task_id,
             async_task_status_from_result(result),
-            metadata = list(count = result$count, success = result$success)
+            metadata = list(
+              imported = result$imported,
+              failed = result$failed,
+              duplicates = result$duplicates
+            )
           )
           result
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-      }, notebook_id = notebook_id, documents = documents, abstracts = abstracts,
-         provider = provider, embed_model = embed_model, interrupt_flag = interrupt_flag,
-         progress_file = progress_file, app_dir = app_dir, db_path = db_path,
-         task_id = task_id, async_context = async_context)
-    })
-
-    # Phase 38: ExtendedTask for batch abstract import (50+ papers)
-    batch_import_task <- ExtendedTask$new(function(abstract_ids, target_notebook_id,
-                                                    db_path, interrupt_flag, progress_file,
-                                                    app_dir, download_pdfs = FALSE,
-                                                    openalex_api_key = NULL,
-                                                    task_id, async_context) {
-      mirai::mirai({
-        setwd(app_dir)
-        source("R/async_observability.R")
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(
-          total_requested = length(abstract_ids),
-          download_pdfs = download_pdfs
-        ))
-
-        result <- tryCatch({
-          source("R/db_migrations.R")
-          source("R/db.R")
-          source("R/interrupt.R")
-          source("R/config.R")       # For DEFAULT_CONFIG (used by import_single_paper)
-          source("R/bulk_import.R")  # For write_import_progress / read_import_progress
-          source("R/_ragnar.R")      # For chunk_with_ragnar()
-          source("R/pdf.R")          # For download_pdf_from_url(), process_pdf(), sanitize_filename()
-          source("R/api_openalex.R") # For log_oa_usage() (content API cost tracking)
-          source("R/import_paper.R") # For import_single_paper()
-
-        # Open own DB connection (mirai workers can't share)
-        con <- get_connection(db_path)
-        on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
-        # Check which abstracts are already in the target notebook (duplicates)
-        existing_docs <- DBI::dbGetQuery(con, sprintf(
-          "SELECT abstract_id FROM documents WHERE notebook_id = '%s' AND abstract_id IS NOT NULL",
-          target_notebook_id
-        ))
-        existing_abstract_ids <- existing_docs$abstract_id
-
-        to_import <- setdiff(abstract_ids, existing_abstract_ids)
-        duplicates <- intersect(abstract_ids, existing_abstract_ids)
-
-        imported <- 0L
-        pdf_imported <- 0L
-        abstract_imported <- 0L
-        failed <- 0L
-        failed_details <- list()
-        total <- length(to_import)
-
-        for (i in seq_along(to_import)) {
-          # Check for interrupt
-          if (check_interrupt(interrupt_flag)) {
-            break
-          }
-
-          aid <- to_import[i]
-
-          tryCatch({
-            abs <- DBI::dbGetQuery(con, sprintf("SELECT * FROM abstracts WHERE id = '%s'", aid))
-            if (nrow(abs) == 0) {
-              failed <- failed + 1L
-              failed_details[[length(failed_details) + 1]] <- list(id = aid, reason = "Abstract not found")
-              next
-            }
-            abs <- abs[1, ]
-
-            has_pdf <- download_pdfs && is_safe_url(abs$pdf_url)
-            pct_msg <- if (has_pdf) {
-              sprintf("Downloading PDF %d of %d...", i, total)
-            } else {
-              sprintf("Importing abstract %d of %d...", i, total)
-            }
-            write_import_progress(progress_file, i, total, imported, failed, pct_msg)
-
-            result <- import_single_paper(
-              con, target_notebook_id, abs,
-              download_pdfs = download_pdfs,
-              openalex_api_key = openalex_api_key,
-              chunk_size = 2500, chunk_overlap = 0.1
-            )
-
-            if (isTRUE(result$success)) {
-              imported <- imported + 1L
-              if (identical(result$method, "pdf")) {
-                pdf_imported <- pdf_imported + 1L
-              } else {
-                abstract_imported <- abstract_imported + 1L
-              }
-            } else {
-              failed <- failed + 1L
-              failed_details[[length(failed_details) + 1]] <- list(
-                id = aid, reason = if (!is.null(result$reason)) result$reason else "Unknown"
-              )
-            }
-          }, error = function(e) {
-            failed <<- failed + 1L
-            failed_details[[length(failed_details) + 1]] <<- list(id = aid, reason = conditionMessage(e))
-          })
-
-          # Rate-limit PDF downloads
-          if (download_pdfs && i < total) {
-            Sys.sleep(0.5)
-          }
-
-          # Write progress
-          pct_msg <- sprintf("Imported %d of %d papers...", i, total)
-          write_import_progress(progress_file, i, total, imported, failed, pct_msg)
-        }
-
-        cancelled <- check_interrupt(interrupt_flag)
-
-          list(
-            imported = imported,
-            pdf_imported = pdf_imported,
-            abstract_imported = abstract_imported,
-            failed = failed,
-            duplicates = length(duplicates),
-            duplicate_ids = duplicates,
-            failed_details = failed_details,
-            cancelled = cancelled,
-            total_requested = length(abstract_ids)
-          )
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-        async_task_completed(
-          task_id,
-          async_task_status_from_result(result),
-          metadata = list(
-            imported = result$imported,
-            failed = result$failed,
-            duplicates = result$duplicates
-          )
-        )
-        result
-      }, abstract_ids = abstract_ids, target_notebook_id = target_notebook_id,
-         db_path = db_path, interrupt_flag = interrupt_flag,
-         progress_file = progress_file, app_dir = app_dir,
-         download_pdfs = download_pdfs,
-         openalex_api_key = openalex_api_key,
-         task_id = task_id, async_context = async_context)
+        },
+        abstract_ids = abstract_ids,
+        target_notebook_id = target_notebook_id,
+        db_path = db_path,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        download_pdfs = download_pdfs,
+        openalex_api_key = openalex_api_key,
+        task_id = task_id,
+        async_context = async_context
+      )
     })
 
     # Phase 22: Check for per-notebook store migration on notebook open
@@ -719,12 +842,19 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       store_path <- get_notebook_ragnar_path(nb_id)
 
       # Check if notebook has embedded content but no per-notebook store
-      has_content <- tryCatch({
-        abstracts <- DBI::dbGetQuery(con(), "
+      has_content <- tryCatch(
+        {
+          abstracts <- DBI::dbGetQuery(
+            con(),
+            "
           SELECT COUNT(*) as cnt FROM abstracts WHERE notebook_id = ?
-        ", list(nb_id))
-        abstracts$cnt[1] > 0
-      }, error = function(e) FALSE)
+        ",
+            list(nb_id)
+          )
+          abstracts$cnt[1] > 0
+        },
+        error = function(e) FALSE
+      )
 
       if (has_content && !file.exists(store_path)) {
         # Has abstracts but no per-notebook store — needs migration
@@ -732,7 +862,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         store_healthy(FALSE)
         showModal(modalDialog(
           title = "Search Index Setup Required",
-          tags$p("This notebook has papers but no search index. Chat and synthesis will be unavailable until you build it."),
+          tags$p(
+            "This notebook has papers but no search index. Chat and synthesis will be unavailable until you build it."
+          ),
           tags$p(class = "text-muted small", paste(abstracts$cnt[1], "paper(s) to index.")),
           footer = tagList(
             actionButton(ns("reindex_search_nb"), "Build Search Index", class = "btn-primary"),
@@ -814,11 +946,17 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         title = "Re-indexing Search Notebook",
         div(
           div(id = ns("reindex_message"), "Initializing..."),
-          div(class = "progress mt-2",
-            div(class = "progress-bar progress-bar-striped progress-bar-animated",
-                id = ns("reindex_bar"), role = "progressbar",
-                style = "width: 0%", `aria-valuenow` = "0",
-                `aria-valuemin` = "0", `aria-valuemax` = "100")
+          div(
+            class = "progress mt-2",
+            div(
+              class = "progress-bar progress-bar-striped progress-bar-animated",
+              id = ns("reindex_bar"),
+              role = "progressbar",
+              style = "width: 0%",
+              `aria-valuenow` = "0",
+              `aria-valuemin` = "0",
+              `aria-valuemax` = "100"
+            )
           )
         ),
         footer = actionButton(ns("cancel_reindex"), "Stop", class = "btn-warning"),
@@ -829,17 +967,32 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       poller <- observe({
         invalidateLater(1000)
         prog <- read_reindex_progress(current_progress_file())
-        session$sendCustomMessage("updateSearchReindexProgress", list(
-          bar_id = ns("reindex_bar"),
-          msg_id = ns("reindex_message"),
-          pct = prog$pct,
-          message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateSearchReindexProgress",
+          list(
+            bar_id = ns("reindex_bar"),
+            msg_id = ns("reindex_message"),
+            pct = prog$pct,
+            message = prog$message
+          )
+        )
       })
       reindex_poller(poller)
 
       # Launch async task
-      reindex_task$invoke(nb_id, documents, abstracts, provider, embed_model, flag_file, progress_file, getwd(), db_path_r(), task_id, async_context)
+      reindex_task$invoke(
+        nb_id,
+        documents,
+        abstracts,
+        provider,
+        embed_model,
+        flag_file,
+        progress_file,
+        getwd(),
+        db_path_r(),
+        task_id,
+        async_context
+      )
     })
 
     # Phase 22: Rebuild handler (corruption recovery — same async pattern)
@@ -888,10 +1041,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         title = "Rebuilding Search Index",
         div(
           div(id = ns("reindex_message"), "Initializing rebuild..."),
-          div(class = "progress mt-2",
-            div(class = "progress-bar progress-bar-striped progress-bar-animated",
-                id = ns("reindex_bar"), role = "progressbar",
-                style = "width: 0%")
+          div(
+            class = "progress mt-2",
+            div(
+              class = "progress-bar progress-bar-striped progress-bar-animated",
+              id = ns("reindex_bar"),
+              role = "progressbar",
+              style = "width: 0%"
+            )
           )
         ),
         footer = actionButton(ns("cancel_reindex"), "Stop", class = "btn-warning"),
@@ -901,27 +1058,48 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       poller <- observe({
         invalidateLater(1000)
         prog <- read_reindex_progress(current_progress_file())
-        session$sendCustomMessage("updateSearchReindexProgress", list(
-          bar_id = ns("reindex_bar"), msg_id = ns("reindex_message"),
-          pct = prog$pct, message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateSearchReindexProgress",
+          list(
+            bar_id = ns("reindex_bar"),
+            msg_id = ns("reindex_message"),
+            pct = prog$pct,
+            message = prog$message
+          )
+        )
       })
       reindex_poller(poller)
 
-      reindex_task$invoke(nb_id, documents, abstracts, provider, embed_model, flag_file, progress_file, getwd(), db_path_r(), task_id, async_context)
+      reindex_task$invoke(
+        nb_id,
+        documents,
+        abstracts,
+        provider,
+        embed_model,
+        flag_file,
+        progress_file,
+        getwd(),
+        db_path_r(),
+        task_id,
+        async_context
+      )
     })
 
     # Phase 22: Cancel re-index handler
     observeEvent(input$cancel_reindex, {
       flag <- current_interrupt_flag()
-      if (!is.null(flag)) signal_interrupt(flag)
+      if (!is.null(flag)) {
+        signal_interrupt(flag)
+      }
       task_id <- current_reindex_task_id()
       if (!is.null(task_id)) {
         async_task_progress(task_id, "cancel_requested", "Cancel requested")
       }
 
       poller <- reindex_poller()
-      if (!is.null(poller)) poller$destroy()
+      if (!is.null(poller)) {
+        poller$destroy()
+      }
       reindex_poller(NULL)
 
       showModal(modalDialog(
@@ -938,7 +1116,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
       isolate({
         poller <- reindex_poller()
-        if (!is.null(poller)) poller$destroy()
+        if (!is.null(poller)) {
+          poller$destroy()
+        }
         reindex_poller(NULL)
 
         clear_interrupt_flag(current_interrupt_flag())
@@ -958,10 +1138,17 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         } else if (isTRUE(result$success)) {
           rag_ready(TRUE)
           store_healthy(TRUE)
-          tryCatch({
-            abstract_ids <- DBI::dbGetQuery(con(), "SELECT id FROM abstracts WHERE notebook_id = ?", list(notebook_id()))$id
-            mark_as_ragnar_indexed(con(), abstract_ids, source_type = "abstract")
-          }, error = function(e) message("[ragnar] Sentinel update failed: ", e$message))
+          tryCatch(
+            {
+              abstract_ids <- DBI::dbGetQuery(
+                con(),
+                "SELECT id FROM abstracts WHERE notebook_id = ?",
+                list(notebook_id())
+              )$id
+              mark_as_ragnar_indexed(con(), abstract_ids, source_type = "abstract")
+            },
+            error = function(e) message("[ragnar] Sentinel update failed: ", e$message)
+          )
           paper_refresh(paper_refresh() + 1)
           showNotification(paste("Re-indexed", result$count, "items successfully."), type = "message", duration = 5)
         } else {
@@ -991,7 +1178,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       if (isTRUE(rag_available())) {
         popover(
           trigger = actionButton(
-            ns("btn_overview"), "Overview",
+            ns("btn_overview"),
+            "Overview",
             class = "btn-sm btn-outline-primary",
             icon = icon_layer_group()
           ),
@@ -999,26 +1187,26 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
           id = ns("overview_popover"),
           placement = "bottom",
           radioButtons(
-            ns("overview_depth"), "Summary Depth",
-            choices = c("Concise (1-2 paragraphs)" = "concise",
-                        "Detailed (3-4 paragraphs)" = "detailed"),
+            ns("overview_depth"),
+            "Summary Depth",
+            choices = c("Concise (1-2 paragraphs)" = "concise", "Detailed (3-4 paragraphs)" = "detailed"),
             selected = "concise"
           ),
           radioButtons(
-            ns("overview_mode"), "Quality Mode",
-            choices = c("Quick (single call)" = "quick",
-                        "Thorough (two calls)" = "thorough"),
+            ns("overview_mode"),
+            "Quality Mode",
+            choices = c("Quick (single call)" = "quick", "Thorough (two calls)" = "thorough"),
             selected = "quick"
           ),
-          actionButton(ns("btn_overview_generate"), "Generate",
-                       class = "btn-primary btn-sm w-100")
+          actionButton(ns("btn_overview_generate"), "Generate", class = "btn-primary btn-sm w-100")
         )
       } else {
         tags$button(
           class = "btn btn-sm btn-outline-primary disabled",
           disabled = "disabled",
           title = "Synthesis unavailable \u2014 re-index this notebook first",
-          icon_layer_group(), " Overview"
+          icon_layer_group(),
+          " Overview"
         )
       }
     })
@@ -1026,15 +1214,19 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Phase 22: Render conclusions button (disabled when rag_available is FALSE)
     output$conclusions_btn_ui <- renderUI({
       if (isTRUE(rag_available())) {
-        actionButton(ns("btn_conclusions"), "Conclusions",
-                     class = "btn-sm btn-outline-primary",
-                     icon = icon_microscope())
+        actionButton(
+          ns("btn_conclusions"),
+          "Conclusions",
+          class = "btn-sm btn-outline-primary",
+          icon = icon_microscope()
+        )
       } else {
         tags$button(
           class = "btn btn-sm btn-outline-primary disabled",
           disabled = "disabled",
           title = "Synthesis unavailable \u2014 re-index this notebook first",
-          icon_microscope(), " Conclusions"
+          icon_microscope(),
+          " Conclusions"
         )
       }
     })
@@ -1042,15 +1234,19 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Phase 27: Render research questions button (disabled when rag_available is FALSE)
     output$research_questions_btn_ui <- renderUI({
       if (isTRUE(rag_available())) {
-        actionButton(ns("btn_research_questions"), "Research Questions",
-                     class = "btn-sm btn-outline-primary",
-                     icon = icon_lightbulb())
+        actionButton(
+          ns("btn_research_questions"),
+          "Research Questions",
+          class = "btn-sm btn-outline-primary",
+          icon = icon_lightbulb()
+        )
       } else {
         tags$button(
           class = "btn btn-sm btn-outline-primary disabled",
           disabled = "disabled",
           title = "Synthesis unavailable \u2014 re-index this notebook first",
-          icon_lightbulb(), " Research Questions"
+          icon_lightbulb(),
+          " Research Questions"
         )
       }
     })
@@ -1059,9 +1255,13 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     remaining_count <- reactive({
       total <- pagination_state$api_total
       fetched <- pagination_state$total_fetched
-      if (is.null(total) || total == 0) return(NULL)
+      if (is.null(total) || total == 0) {
+        return(NULL)
+      }
       remaining <- total - fetched
-      if (remaining <= 0) return(NULL)
+      if (remaining <= 0) {
+        return(NULL)
+      }
       remaining
     })
 
@@ -1070,27 +1270,38 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     keyword_filtered_papers <- keyword_filter_result$filtered_papers
 
     # Delegated click handler for per-abstract keyword toggles (#151)
-    observeEvent(input$abstract_kw_click, {
-      kw <- input$abstract_kw_click$keyword
-      if (is.null(kw) || !nzchar(kw)) return()
+    observeEvent(
+      input$abstract_kw_click,
+      {
+        kw <- input$abstract_kw_click$keyword
+        if (is.null(kw) || !nzchar(kw)) {
+          return()
+        }
 
-      current_state <- keyword_filter_result$get_keyword_state(kw)
-      new_state <- switch(current_state,
-        "neutral" = "include",
-        "include" = "exclude",
-        "exclude" = "neutral",
-        "include"
-      )
-      keyword_filter_result$set_keyword_state(kw, new_state)
-    }, ignoreInit = TRUE)
+        current_state <- keyword_filter_result$get_keyword_state(kw)
+        new_state <- switch(
+          current_state,
+          "neutral" = "include",
+          "include" = "exclude",
+          "exclude" = "neutral",
+          "include"
+        )
+        keyword_filter_result$set_keyword_state(kw, new_state)
+      },
+      ignoreInit = TRUE
+    )
 
     # Phase 55: Type filter - client-side filtering between keyword and journal
     type_filtered_papers <- reactive({
       papers <- keyword_filtered_papers()
       req(nrow(papers) > 0)
       selected_types <- get_selected_work_types()
-      if (is.null(selected_types)) return(papers)  # All types selected, no filter
-      if (!"work_type" %in% names(papers)) return(papers)  # No type data, skip
+      if (is.null(selected_types)) {
+        return(papers)
+      } # All types selected, no filter
+      if (!"work_type" %in% names(papers)) {
+        return(papers)
+      } # No type data, skip
       papers[papers$work_type %in% selected_types, , drop = FALSE]
     })
 
@@ -1101,9 +1312,10 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Helper: Get OA status badge info (Phase 2)
     get_oa_badge <- function(oa_status) {
       if (is.null(oa_status) || is.na(oa_status) || oa_status == "") {
-        return(NULL)  # Don't show badge if unknown
+        return(NULL) # Don't show badge if unknown
       }
-      switch(oa_status,
+      switch(
+        oa_status,
         "diamond" = list(class = "bg-info", icon = "gem", tooltip = "Diamond OA: Free to read & publish"),
         "gold" = list(class = "bg-warning text-body", icon = "unlock", tooltip = "Gold OA: Open access journal"),
         "green" = list(class = "bg-success", icon = "leaf", tooltip = "Green OA: Repository copy"),
@@ -1119,40 +1331,49 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       metrics <- list()
 
       # Cited by (always show)
-      metrics <- c(metrics, list(
-        span(
-          class = "text-muted",
-          style = "cursor: help;",
-          title = "Cited by count",
-          icon_arrow_down(class = "small me-1"),
-          format(cited_by %||% 0, big.mark = ",")
+      metrics <- c(
+        metrics,
+        list(
+          span(
+            class = "text-muted",
+            style = "cursor: help;",
+            title = "Cited by count",
+            icon_arrow_down(class = "small me-1"),
+            format(cited_by %||% 0, big.mark = ",")
+          )
         )
-      ))
+      )
 
       # FWCI (only if available)
       if (!is.null(fwci) && !is.na(fwci)) {
         fwci_class <- if (fwci >= 1.0) "text-success" else "text-muted"
-        metrics <- c(metrics, list(
-          span(
-            class = fwci_class,
-            style = "cursor: help;",
-            title = "Field-weighted citation impact (>1.0 = above average)",
-            icon_scale_balanced(class = "small me-1"),
-            sprintf("%.1f", fwci)
+        metrics <- c(
+          metrics,
+          list(
+            span(
+              class = fwci_class,
+              style = "cursor: help;",
+              title = "Field-weighted citation impact (>1.0 = above average)",
+              icon_scale_balanced(class = "small me-1"),
+              sprintf("%.1f", fwci)
+            )
           )
-        ))
+        )
       }
 
       # Referenced works (always show)
-      metrics <- c(metrics, list(
-        span(
-          class = "text-muted",
-          style = "cursor: help;",
-          title = "References (outgoing citations)",
-          icon_arrow_up(class = "small me-1"),
-          format(refs %||% 0, big.mark = ",")
+      metrics <- c(
+        metrics,
+        list(
+          span(
+            class = "text-muted",
+            style = "cursor: help;",
+            title = "References (outgoing citations)",
+            icon_arrow_up(class = "small me-1"),
+            format(refs %||% 0, big.mark = ",")
+          )
         )
-      ))
+      )
 
       div(
         class = "small d-flex gap-2",
@@ -1188,26 +1409,30 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     })
 
     # Save has_abstract filter when changed
-    observeEvent(input$filter_has_abstract, {
-      nb_id <- notebook_id()
-      req(nb_id)
+    observeEvent(
+      input$filter_has_abstract,
+      {
+        nb_id <- notebook_id()
+        req(nb_id)
 
-      nb <- get_notebook(con(), nb_id)
-      req(nb$type == "search")
+        nb <- get_notebook(con(), nb_id)
+        req(nb$type == "search")
 
-      # Parse existing filters
-      filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
-        tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
-      } else {
-        list()
-      }
+        # Parse existing filters
+        filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
+          tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
+        } else {
+          list()
+        }
 
-      # Update has_abstract filter
-      filters$has_abstract <- input$filter_has_abstract
+        # Update has_abstract filter
+        filters$has_abstract <- input$filter_has_abstract
 
-      # Save back to database
-      update_notebook(con(), nb_id, search_filters = filters)
-    }, ignoreInit = TRUE)
+        # Save back to database
+        update_notebook(con(), nb_id, search_filters = filters)
+      },
+      ignoreInit = TRUE
+    )
 
     # Get papers for this notebook
     papers_data <- reactive({
@@ -1221,7 +1446,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       # Client-side re-sort if user selected different sort (Phase 51)
       # Sort dropdown is display-only, does not affect API cursor
       if (nrow(papers) > 0 && sort_by != "year") {
-        papers <- switch(sort_by,
+        papers <- switch(
+          sort_by,
           cited_by_count = papers[order(papers$cited_by_count, decreasing = TRUE, na.last = TRUE), ],
           fwci = papers[order(papers$fwci, decreasing = TRUE, na.last = TRUE), ],
           referenced_works_count = papers[order(papers$referenced_works_count, decreasing = TRUE, na.last = TRUE), ],
@@ -1250,13 +1476,17 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Phase 55: Initialize type chip states from saved filters or defaults (runs once)
     observe({
-      if (isTRUE(type_states_initialized())) return()
+      if (isTRUE(type_states_initialized())) {
+        return()
+      }
 
       nb_id <- notebook_id()
       req(nb_id)
 
       nb <- tryCatch(get_notebook(con(), nb_id), error = function(e) NULL)
-      if (is.null(nb)) return()
+      if (is.null(nb)) {
+        return()
+      }
 
       filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
         tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
@@ -1295,14 +1525,16 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     })
 
     # Debounced year range reactive
-    year_range_raw <- reactive({ input$year_range })
+    year_range_raw <- reactive({
+      input$year_range
+    })
     year_range <- debounce(year_range_raw, 400)
 
     # Year histogram - HTML div bars for pixel-perfect alignment
     output$year_histogram <- renderUI({
       nb_id <- notebook_id()
       req(nb_id)
-      paper_refresh()  # React to paper changes
+      paper_refresh() # React to paper changes
 
       year_counts <- get_year_distribution(con(), nb_id)
 
@@ -1317,12 +1549,16 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
       # Build flexbox container with bars
       bars <- lapply(seq_len(nrow(year_counts)), function(i) {
-        div(style = paste0(
-          "flex: 1; ",
-          "height: ", year_counts$height_pct[i], "%; ",
-          "background-color: var(--bs-primary); ",
-          "border-radius: 2px 2px 0 0;"
-        ))
+        div(
+          style = paste0(
+            "flex: 1; ",
+            "height: ",
+            year_counts$height_pct[i],
+            "%; ",
+            "background-color: var(--bs-primary); ",
+            "border-radius: 2px 2px 0 0;"
+          )
+        )
       })
 
       div(
@@ -1346,7 +1582,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     output$unknown_year_count <- renderText({
       nb_id <- notebook_id()
       req(nb_id)
-      paper_refresh()  # React to paper changes
+      paper_refresh() # React to paper changes
 
       count <- get_unknown_year_count(con(), nb_id)
       if (count > 0) {
@@ -1363,14 +1599,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       total <- pagination_state$api_total
 
       if (total > 0) {
-        sprintf("%s visible / %s loaded / %s total",
-                format_large_number(visible),
-                format_large_number(loaded),
-                format_large_number(total))
+        sprintf(
+          "%s visible / %s loaded / %s total",
+          format_large_number(visible),
+          format_large_number(loaded),
+          format_large_number(total)
+        )
       } else if (loaded > 0) {
-        sprintf("%s visible / %s loaded",
-                format_large_number(visible),
-                format_large_number(loaded))
+        sprintf("%s visible / %s loaded", format_large_number(visible), format_large_number(loaded))
       } else {
         ""
       }
@@ -1379,7 +1615,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Filtered papers - chain keyword filter -> journal filter -> has_abstract filter -> year filter
     filtered_papers <- reactive({
       papers <- journal_filtered_papers()
-      if (nrow(papers) == 0) return(papers)
+      if (nrow(papers) == 0) {
+        return(papers)
+      }
 
       # Has abstract filter
       if (isTRUE(input$filter_has_abstract)) {
@@ -1416,7 +1654,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         bibtex_content <- generate_bibtex_batch(papers)
         # Write with UTF-8 encoding, add BOM for compatibility
         con_file <- file(file, "wb")
-        writeBin(charToRaw("\xEF\xBB\xBF"), con_file)  # UTF-8 BOM
+        writeBin(charToRaw("\xEF\xBB\xBF"), con_file) # UTF-8 BOM
         writeLines(bibtex_content, con_file, useBytes = TRUE)
         close(con_file)
       }
@@ -1439,7 +1677,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Download handlers for chat export
     output$download_chat_md <- downloadHandler(
-      filename = function() { paste0("chat-", Sys.Date(), ".md") },
+      filename = function() {
+        paste0("chat-", Sys.Date(), ".md")
+      },
       content = function(file) {
         msgs <- messages()
         md_content <- format_chat_as_markdown(msgs)
@@ -1450,12 +1690,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     )
 
     output$download_chat_html <- downloadHandler(
-      filename = function() { paste0("chat-", Sys.Date(), ".html") },
+      filename = function() {
+        paste0("chat-", Sys.Date(), ".html")
+      },
       content = function(file) {
         msgs <- messages()
         html_content <- format_chat_as_html(msgs)
         con_file <- file(file, "wb")
-        writeBin(charToRaw("\xEF\xBB\xBF"), con_file)  # UTF-8 BOM
+        writeBin(charToRaw("\xEF\xBB\xBF"), con_file) # UTF-8 BOM
         writeBin(charToRaw(html_content), con_file)
         close(con_file)
       }
@@ -1463,34 +1705,41 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Set of paper IDs that have been embedded (for per-paper brain icon)
     embedded_paper_ids <- reactive({
-      paper_refresh()  # Dependency to update when papers change
+      paper_refresh() # Dependency to update when papers change
       nb_id <- notebook_id()
       req(nb_id)
 
-      result <- dbGetQuery(con(), "
+      result <- dbGetQuery(
+        con(),
+        "
         SELECT DISTINCT c.source_id
         FROM chunks c
         WHERE c.source_type = 'abstract'
           AND c.embedding IS NOT NULL
           AND c.source_id IN (SELECT id FROM abstracts WHERE notebook_id = ?)
-      ", list(nb_id))
+      ",
+        list(nb_id)
+      )
 
       result$source_id
     })
 
     # Check if papers need embedding (based on filtered view)
     papers_need_embedding <- reactive({
-      papers <- filtered_papers()  # Use filtered set, not all papers
-      if (nrow(papers) == 0) return(0)
+      papers <- filtered_papers() # Use filtered set, not all papers
+      if (nrow(papers) == 0) {
+        return(0)
+      }
 
       # Get IDs of papers with abstracts in the filtered set
       papers_with_abstract <- papers[!is.na(papers$abstract) & nchar(papers$abstract) > 0, ]
-      if (nrow(papers_with_abstract) == 0) return(0)
+      if (nrow(papers_with_abstract) == 0) {
+        return(0)
+      }
 
       embedded <- embedded_paper_ids()
       sum(!papers_with_abstract$id %in% embedded)
     })
-
 
     # Embed button
     output$embed_button <- renderUI({
@@ -1541,22 +1790,32 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Exclusion info
     output$exclusion_info <- renderUI({
-      paper_refresh()  # Dependency to update when papers change
-      nb <- tryCatch({
-        get_notebook(con(), notebook_id())
-      }, error = function(e) NULL)
+      paper_refresh() # Dependency to update when papers change
+      nb <- tryCatch(
+        {
+          get_notebook(con(), notebook_id())
+        },
+        error = function(e) NULL
+      )
 
-      if (is.null(nb)) return(NULL)
+      if (is.null(nb)) {
+        return(NULL)
+      }
 
-      excluded <- tryCatch({
-        if (!is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0) {
-          jsonlite::fromJSON(nb$excluded_paper_ids)
-        } else {
-          character()
-        }
-      }, error = function(e) character())
+      excluded <- tryCatch(
+        {
+          if (!is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0) {
+            jsonlite::fromJSON(nb$excluded_paper_ids)
+          } else {
+            character()
+          }
+        },
+        error = function(e) character()
+      )
 
-      if (length(excluded) == 0) return(NULL)
+      if (length(excluded) == 0) {
+        return(NULL)
+      }
 
       div(
         class = "text-muted small text-center",
@@ -1585,12 +1844,12 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       showNotification("Exclusions cleared", type = "message")
     })
 
-
-
     # Handle individual paper delete (no confirmation needed)
     observe({
       papers <- filtered_papers()
-      if (nrow(papers) == 0) return()
+      if (nrow(papers) == 0) {
+        return()
+      }
 
       lapply(seq_len(nrow(papers)), function(i) {
         paper <- papers[i, ]
@@ -1600,38 +1859,51 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         if (is.null(delete_observers[[paper_id]])) {
           delete_id <- paste0("delete_paper_", paper$id)
 
-          delete_observers[[paper_id]] <- observeEvent(input[[delete_id]], {
-            # Add to exclusion list
-            nb <- get_notebook(con(), notebook_id())
-            existing_excluded <- tryCatch({
-              if (!is.null(nb$excluded_paper_ids) && !is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0) {
-                jsonlite::fromJSON(nb$excluded_paper_ids)
-              } else {
-                character()
-              }
-            }, error = function(e) character())
+          delete_observers[[paper_id]] <- observeEvent(
+            input[[delete_id]],
+            {
+              # Add to exclusion list
+              nb <- get_notebook(con(), notebook_id())
+              existing_excluded <- tryCatch(
+                {
+                  if (
+                    !is.null(nb$excluded_paper_ids) && !is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0
+                  ) {
+                    jsonlite::fromJSON(nb$excluded_paper_ids)
+                  } else {
+                    character()
+                  }
+                },
+                error = function(e) character()
+              )
 
-            new_excluded <- unique(c(existing_excluded, paper$paper_id))
-            update_notebook(con(), notebook_id(), excluded_paper_ids = new_excluded)
+              new_excluded <- unique(c(existing_excluded, paper$paper_id))
+              update_notebook(con(), notebook_id(), excluded_paper_ids = new_excluded)
 
-            # Delete from database
-            delete_abstract(con(), paper$id)
+              # Delete from database
+              delete_abstract(con(), paper$id)
 
-            # Phase 22: Delete chunks from per-notebook ragnar store
-            tryCatch({
-              delete_abstract_chunks_from_ragnar(notebook_id(), paper$id)
-            }, error = function(e) {
-              message("[ragnar] Failed to delete chunks for removed paper: ", e$message)
-            })
+              # Phase 22: Delete chunks from per-notebook ragnar store
+              tryCatch(
+                {
+                  delete_abstract_chunks_from_ragnar(notebook_id(), paper$id)
+                },
+                error = function(e) {
+                  message("[ragnar] Failed to delete chunks for removed paper: ", e$message)
+                }
+              )
 
-            # Trigger refresh
-            paper_refresh(paper_refresh() + 1)
+              # Trigger refresh
+              paper_refresh(paper_refresh() + 1)
 
-            showNotification("Paper removed", type = "message", duration = 2)
+              showNotification("Paper removed", type = "message", duration = 2)
 
-            # Clean up this observer after it fires
-            delete_observers[[paper_id]] <- NULL
-          }, ignoreInit = TRUE, once = TRUE)
+              # Clean up this observer after it fires
+              delete_observers[[paper_id]] <- NULL
+            },
+            ignoreInit = TRUE,
+            once = TRUE
+          )
         }
       })
     })
@@ -1656,11 +1928,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       lapply(seq_len(nrow(papers)), function(i) {
         paper <- papers[i, ]
         is_embedded <- paper$id %in% embedded
-        authors <- tryCatch({
-          jsonlite::fromJSON(paper$authors)
-        }, error = function(e) {
-          character()
-        })
+        authors <- tryCatch(
+          {
+            jsonlite::fromJSON(paper$authors)
+          },
+          error = function(e) {
+            character()
+          }
+        )
 
         author_str <- if (length(authors) == 0) {
           "Unknown authors"
@@ -1712,7 +1987,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
                 checked = if (paper$id %in% selected_papers()) "checked" else NULL,
                 onclick = sprintf(
                   "Shiny.setInputValue('%s', {id: '%s', checked: this.checked, nonce: Math.random()}, {priority: 'event'})",
-                  ns("paper_checkbox_click"), paper$id
+                  ns("paper_checkbox_click"),
+                  paper$id
                 )
               )
             ),
@@ -1787,12 +2063,18 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Observe paper view clicks
     observe({
       papers <- filtered_papers()
-      if (nrow(papers) == 0) return()
+      if (nrow(papers) == 0) {
+        return()
+      }
 
       lapply(papers$id, function(paper_id) {
-        observeEvent(input[[paste0("view_", paper_id)]], {
-          viewed_paper(paper_id)
-        }, ignoreInit = TRUE)
+        observeEvent(
+          input[[paste0("view_", paper_id)]],
+          {
+            viewed_paper(paper_id)
+          },
+          ignoreInit = TRUE
+        )
       })
     })
 
@@ -1813,41 +2095,49 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     })
 
     # Phase 38: Handle select-all checkbox click
-    observeEvent(input$select_all_click, {
-      if (isTRUE(input$select_all_click)) {
-        # Select all: set flag, clear exceptions
-        select_all_state(list(all_selected = TRUE, exceptions = character()))
-      } else {
-        # Deselect all: clear flag, clear exceptions
-        select_all_state(list(all_selected = FALSE, exceptions = character()))
-      }
-    }, ignoreInit = TRUE)
+    observeEvent(
+      input$select_all_click,
+      {
+        if (isTRUE(input$select_all_click)) {
+          # Select all: set flag, clear exceptions
+          select_all_state(list(all_selected = TRUE, exceptions = character()))
+        } else {
+          # Deselect all: clear flag, clear exceptions
+          select_all_state(list(all_selected = FALSE, exceptions = character()))
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Phase 38: Handle individual paper checkbox click
-    observeEvent(input$paper_checkbox_click, {
-      click <- input$paper_checkbox_click
-      req(click$id)
-      state <- select_all_state()
+    observeEvent(
+      input$paper_checkbox_click,
+      {
+        click <- input$paper_checkbox_click
+        req(click$id)
+        state <- select_all_state()
 
-      if (state$all_selected) {
-        # In select-all mode: toggle exception
-        if (isTRUE(click$checked)) {
-          # Re-checking a deselected paper: remove from exceptions
-          state$exceptions <- setdiff(state$exceptions, click$id)
+        if (state$all_selected) {
+          # In select-all mode: toggle exception
+          if (isTRUE(click$checked)) {
+            # Re-checking a deselected paper: remove from exceptions
+            state$exceptions <- setdiff(state$exceptions, click$id)
+          } else {
+            # Unchecking a paper: add to exceptions
+            state$exceptions <- union(state$exceptions, click$id)
+          }
         } else {
-          # Unchecking a paper: add to exceptions
-          state$exceptions <- union(state$exceptions, click$id)
+          # In individual mode: toggle in exceptions set
+          if (isTRUE(click$checked)) {
+            state$exceptions <- union(state$exceptions, click$id)
+          } else {
+            state$exceptions <- setdiff(state$exceptions, click$id)
+          }
         }
-      } else {
-        # In individual mode: toggle in exceptions set
-        if (isTRUE(click$checked)) {
-          state$exceptions <- union(state$exceptions, click$id)
-        } else {
-          state$exceptions <- setdiff(state$exceptions, click$id)
-        }
-      }
-      select_all_state(state)
-    }, ignoreInit = TRUE)
+        select_all_state(state)
+      },
+      ignoreInit = TRUE
+    )
 
     # Phase 38: Update select-all checkbox visual state
     observe({
@@ -1857,39 +2147,66 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       n_total <- length(all_ids)
 
       if (n_total == 0) {
-        session$sendCustomMessage("setCheckboxState", list(
-          id = ns("select_all_cb"), checked = FALSE, indeterminate = FALSE
-        ))
+        session$sendCustomMessage(
+          "setCheckboxState",
+          list(
+            id = ns("select_all_cb"),
+            checked = FALSE,
+            indeterminate = FALSE
+          )
+        )
       } else if (n_selected == n_total) {
-        session$sendCustomMessage("setCheckboxState", list(
-          id = ns("select_all_cb"), checked = TRUE, indeterminate = FALSE
-        ))
+        session$sendCustomMessage(
+          "setCheckboxState",
+          list(
+            id = ns("select_all_cb"),
+            checked = TRUE,
+            indeterminate = FALSE
+          )
+        )
       } else if (n_selected > 0) {
-        session$sendCustomMessage("setCheckboxState", list(
-          id = ns("select_all_cb"), checked = FALSE, indeterminate = TRUE
-        ))
+        session$sendCustomMessage(
+          "setCheckboxState",
+          list(
+            id = ns("select_all_cb"),
+            checked = FALSE,
+            indeterminate = TRUE
+          )
+        )
       } else {
-        session$sendCustomMessage("setCheckboxState", list(
-          id = ns("select_all_cb"), checked = FALSE, indeterminate = FALSE
-        ))
+        session$sendCustomMessage(
+          "setCheckboxState",
+          list(
+            id = ns("select_all_cb"),
+            checked = FALSE,
+            indeterminate = FALSE
+          )
+        )
       }
     })
 
     # Phase 38: Reset select-all when filters change
-    observeEvent(filtered_papers(), {
-      select_all_state(list(all_selected = FALSE, exceptions = character()))
-      session$sendCustomMessage("setCheckboxState", list(
-        id = ns("select_all_cb"), checked = FALSE, indeterminate = FALSE
-      ))
-    }, ignoreInit = TRUE)
+    observeEvent(
+      filtered_papers(),
+      {
+        select_all_state(list(all_selected = FALSE, exceptions = character()))
+        session$sendCustomMessage(
+          "setCheckboxState",
+          list(
+            id = ns("select_all_cb"),
+            checked = FALSE,
+            indeterminate = FALSE
+          )
+        )
+      },
+      ignoreInit = TRUE
+    )
 
     # Phase 38: Dynamic import button with selection count
     output$import_button_ui <- renderUI({
       n <- length(selected_papers())
       label <- if (n > 0) paste0("Import Selected (", n, ")") else "Import Selected"
-      actionButton(ns("import_selected"), label,
-                   class = "btn-primary w-100",
-                   icon = icon_download())
+      actionButton(ns("import_selected"), label, class = "btn-primary w-100", icon = icon_download())
     })
 
     # Abstract detail view
@@ -1918,11 +2235,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       paper <- paper[1, ]
 
       # Parse authors
-      authors <- tryCatch({
-        jsonlite::fromJSON(paper$authors)
-      }, error = function(e) {
-        character()
-      })
+      authors <- tryCatch(
+        {
+          jsonlite::fromJSON(paper$authors)
+        },
+        error = function(e) {
+          character()
+        }
+      )
 
       author_str <- if (length(authors) == 0) {
         "Unknown authors"
@@ -1933,9 +2253,12 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       # Parse keywords — interactive badges with ban/keep toggle
       keywords_ui <- NULL
       if (!is.null(paper$keywords) && !is.na(paper$keywords) && nchar(paper$keywords) > 0) {
-        keywords <- tryCatch({
-          jsonlite::fromJSON(paper$keywords)
-        }, error = function(e) character())
+        keywords <- tryCatch(
+          {
+            jsonlite::fromJSON(paper$keywords)
+          },
+          error = function(e) character()
+        )
 
         if (length(keywords) > 0) {
           keywords_ui <- div(
@@ -1946,19 +2269,22 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
               k_lower <- tolower(k)
               state <- keyword_filter_result$get_keyword_state(k_lower)
 
-              badge_class <- switch(state,
+              badge_class <- switch(
+                state,
                 "include" = "badge bg-success me-1",
                 "exclude" = "badge bg-danger me-1",
                 "badge bg-secondary me-1"
               )
 
-              badge_icon <- switch(state,
+              badge_icon <- switch(
+                state,
                 "include" = icon_add(class = "me-1"),
                 "exclude" = icon_minus(class = "me-1"),
                 NULL
               )
 
-              badge_title <- switch(state,
+              badge_title <- switch(
+                state,
                 "neutral" = paste0("Click to include '", k, "' in filter"),
                 "include" = paste0("Click to exclude '", k, "'"),
                 "exclude" = paste0("Click to clear '", k, "' filter"),
@@ -2023,8 +2349,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
             },
             if (!is.na(paper$venue) && nchar(paper$venue) > 0) {
               span(class = "badge bg-body-tertiary text-body border", paper$venue)
-            }
-            ,
+            },
             if (!is.na(paper$venue) && nchar(paper$venue) > 0) {
               actionLink(
                 ns(paste0("block_journal_", paper$id)),
@@ -2100,7 +2425,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
     # Detail actions (close button and optional "Use as Seed" button)
     output$detail_actions <- renderUI({
-      if (is.null(viewed_paper())) return(NULL)
+      if (is.null(viewed_paper())) {
+        return(NULL)
+      }
 
       # Look up the paper to check for DOI (same pattern as abstract_detail)
       papers <- papers_data()
@@ -2130,43 +2457,56 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     })
 
     # "Use as Seed" button handler
-    observeEvent(input$use_as_seed, {
-      # Get the current viewed paper
-      paper_id <- viewed_paper()
-      if (is.null(paper_id)) return()
+    observeEvent(
+      input$use_as_seed,
+      {
+        # Get the current viewed paper
+        paper_id <- viewed_paper()
+        if (is.null(paper_id)) {
+          return()
+        }
 
-      # Look up the paper to get its DOI
-      papers <- papers_data()
-      paper <- papers[papers$id == paper_id, ]
+        # Look up the paper to get its DOI
+        papers <- papers_data()
+        paper <- papers[papers$id == paper_id, ]
 
-      if (nrow(paper) > 0 && !is.na(paper$doi) && nchar(paper$doi) > 0) {
-        # Set seed_request with DOI and timestamp
-        # Timestamp ensures each click produces a unique value
-        seed_request(list(doi = paper$doi, ts = Sys.time()))
-      }
-    }, ignoreInit = TRUE)
+        if (nrow(paper) > 0 && !is.na(paper$doi) && nchar(paper$doi) > 0) {
+          # Set seed_request with DOI and timestamp
+          # Timestamp ensures each click produces a unique value
+          seed_request(list(doi = paper$doi, ts = Sys.time()))
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Block journal observers
     observe({
       papers <- filtered_papers()
-      if (nrow(papers) == 0) return()
+      if (nrow(papers) == 0) {
+        return()
+      }
       lapply(papers$id, function(paper_id) {
         paper_id_str <- as.character(paper_id)
 
         # Only create observer if one doesn't exist for this paper ID
         if (is.null(block_journal_observers[[paper_id_str]])) {
-          block_journal_observers[[paper_id_str]] <- observeEvent(input[[paste0("block_journal_", paper_id)]], {
-            paper <- papers[papers$id == paper_id, ]
-            if (nrow(paper) > 0 && !is.na(paper$venue) && nchar(paper$venue) > 0) {
-              journal_filter_result$block_journal(paper$venue)
-              showNotification(
-                paste("Blocked:", paper$venue),
-                type = "message", duration = 3
-              )
-            }
-            # Clean up this observer after it fires
-            block_journal_observers[[paper_id_str]] <- NULL
-          }, ignoreInit = TRUE)
+          block_journal_observers[[paper_id_str]] <- observeEvent(
+            input[[paste0("block_journal_", paper_id)]],
+            {
+              paper <- papers[papers$id == paper_id, ]
+              if (nrow(paper) > 0 && !is.na(paper$venue) && nchar(paper$venue) > 0) {
+                journal_filter_result$block_journal(paper$venue)
+                showNotification(
+                  paste("Blocked:", paper$venue),
+                  type = "message",
+                  duration = 3
+                )
+              }
+              # Clean up this observer after it fires
+              block_journal_observers[[paper_id_str]] <- NULL
+            },
+            ignoreInit = TRUE
+          )
         }
       })
     })
@@ -2216,22 +2556,28 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Unblock journal observers
     observe({
       blocked <- tryCatch(list_blocked_journals(con()), error = function(e) data.frame())
-      if (nrow(blocked) == 0) return()
+      if (nrow(blocked) == 0) {
+        return()
+      }
 
       lapply(blocked$id, function(block_id) {
         block_id_str <- as.character(block_id)
 
         # Only create observer if one doesn't exist for this block ID
         if (is.null(unblock_journal_observers[[block_id_str]])) {
-          unblock_journal_observers[[block_id_str]] <- observeEvent(input[[paste0("unblock_", block_id)]], {
-            remove_blocked_journal(con(), block_id)
-            showNotification("Journal unblocked", type = "message", duration = 3)
-            removeModal()
-            # Trigger blocklist refresh in the journal filter module
-            journal_filter_result$block_journal("")  # Empty string signals refresh without adding
-            # Clean up this observer after it fires
-            unblock_journal_observers[[block_id_str]] <- NULL
-          }, ignoreInit = TRUE)
+          unblock_journal_observers[[block_id_str]] <- observeEvent(
+            input[[paste0("unblock_", block_id)]],
+            {
+              remove_blocked_journal(con(), block_id)
+              showNotification("Journal unblocked", type = "message", duration = 3)
+              removeModal()
+              # Trigger blocklist refresh in the journal filter module
+              journal_filter_result$block_journal("") # Empty string signals refresh without adding
+              # Clean up this observer after it fires
+              unblock_journal_observers[[block_id_str]] <- NULL
+            },
+            ignoreInit = TRUE
+          )
         }
       })
     })
@@ -2253,10 +2599,13 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       tags$button(
         id = ns("toggle_chat"),
         class = "btn btn-primary btn-lg rounded-pill shadow position-relative",
-        onclick = sprintf("
+        onclick = sprintf(
+          "
           var offcanvas = new bootstrap.Offcanvas(document.getElementById('%s'));
           offcanvas.toggle();
-        ", ns("chat_offcanvas")),
+        ",
+          ns("chat_offcanvas")
+        ),
         icon_comments(),
         " Chat",
         badge
@@ -2283,34 +2632,35 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         size = "m",
 
         # Search terms
-        textInput(ns("edit_query"), "Search Terms",
-                  value = nb$search_query %||% "",
-                  placeholder = "e.g., deep learning medical imaging"),
+        textInput(
+          ns("edit_query"),
+          "Search Terms",
+          value = nb$search_query %||% "",
+          placeholder = "e.g., deep learning medical imaging"
+        ),
 
         # Search field selector
-        selectInput(ns("edit_search_field"), "Search In",
-                    choices = c(
-                      "All Fields" = "default",
-                      "Title Only" = "title",
-                      "Abstract Only" = "abstract",
-                      "Title & Abstract" = "title_and_abstract"
-                    ),
-                    selected = filters$search_field %||% "default"),
+        selectInput(
+          ns("edit_search_field"),
+          "Search In",
+          choices = c(
+            "All Fields" = "default",
+            "Title Only" = "title",
+            "Abstract Only" = "abstract",
+            "Title & Abstract" = "title_and_abstract"
+          ),
+          selected = filters$search_field %||% "default"
+        ),
 
         # Year range
         layout_columns(
           col_widths = c(6, 6),
-          numericInput(ns("edit_from_year"), "From Year",
-                       value = filters$from_year %||% 2020,
-                       min = 1900, max = 2030),
-          numericInput(ns("edit_to_year"), "To Year",
-                       value = filters$to_year %||% 2025,
-                       min = 1900, max = 2030)
+          numericInput(ns("edit_from_year"), "From Year", value = filters$from_year %||% 2020, min = 1900, max = 2030),
+          numericInput(ns("edit_to_year"), "To Year", value = filters$to_year %||% 2025, min = 1900, max = 2030)
         ),
 
         # Open access filter
-        checkboxInput(ns("edit_is_oa"), "Open Access Only",
-                      value = isTRUE(filters$is_oa)),
+        checkboxInput(ns("edit_is_oa"), "Open Access Only", value = isTRUE(filters$is_oa)),
 
         hr(),
 
@@ -2338,12 +2688,20 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
           class = "mb-3",
           h6(class = "text-muted", icon_shield(), " Quality Filters"),
 
-          checkboxInput(ns("edit_exclude_retracted"), "Exclude retracted papers",
-                        value = if (!is.null(filters$exclude_retracted)) filters$exclude_retracted else TRUE),
+          checkboxInput(
+            ns("edit_exclude_retracted"),
+            "Exclude retracted papers",
+            value = if (!is.null(filters$exclude_retracted)) filters$exclude_retracted else TRUE
+          ),
 
-          numericInput(ns("edit_min_citations"), "Minimum citations (optional)",
-                       value = filters$min_citations,
-                       min = 0, max = 10000, step = 1),
+          numericInput(
+            ns("edit_min_citations"),
+            "Minimum citations (optional)",
+            value = filters$min_citations,
+            min = 0,
+            max = 10000,
+            step = 1
+          ),
 
           # Cache status
           uiOutput(ns("quality_cache_status"))
@@ -2372,7 +2730,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       all_slugs <- sapply(OPENALEX_WORK_TYPES, function(t) t$slug)
       selected <- all_slugs[sapply(all_slugs, function(s) isTRUE(type_states[[s]]))]
       # If all types selected or none selected, return NULL (no filter)
-      if (length(selected) == length(all_slugs) || length(selected) == 0) return(NULL)
+      if (length(selected) == length(all_slugs) || length(selected) == 0) {
+        return(NULL)
+      }
       selected
     })
 
@@ -2410,7 +2770,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Phase 55: Type distribution panel (shows ALL 16 types with pre-filter counts)
     output$type_distribution <- renderUI({
       papers <- papers_data()
-      if (nrow(papers) == 0) return(NULL)
+      if (nrow(papers) == 0) {
+        return(NULL)
+      }
 
       # Count work types (handle missing column gracefully)
       if (!"work_type" %in% names(papers)) {
@@ -2418,10 +2780,16 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
           tags$details(
             open = "open",
             class = "mb-2",
-            tags$summary(class = "text-muted small", style = "cursor: pointer;",
-                         icon_chart_bar(), " Type Distribution (All Loaded Papers)"),
-            div(class = "mt-2 p-2 bg-body-secondary rounded small text-muted",
-                "Type data not available. Re-run search to fetch type information.")
+            tags$summary(
+              class = "text-muted small",
+              style = "cursor: pointer;",
+              icon_chart_bar(),
+              " Type Distribution (All Loaded Papers)"
+            ),
+            div(
+              class = "mt-2 p-2 bg-body-secondary rounded small text-muted",
+              "Type data not available. Re-run search to fetch type information."
+            )
           )
         )
       }
@@ -2441,13 +2809,19 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       counts_list <- counts_list[order(sapply(counts_list, function(x) x$count), decreasing = TRUE)]
 
       max_count <- max(sapply(counts_list, function(x) x$count))
-      if (max_count == 0) return(NULL)
+      if (max_count == 0) {
+        return(NULL)
+      }
 
       tags$details(
         open = "open",
         class = "mb-2",
-        tags$summary(class = "text-muted small", style = "cursor: pointer;",
-                     icon_chart_bar(), " Type Distribution (All Loaded Papers)"),
+        tags$summary(
+          class = "text-muted small",
+          style = "cursor: pointer;",
+          icon_chart_bar(),
+          " Type Distribution (All Loaded Papers)"
+        ),
         div(
           class = "mt-2 p-2 bg-body-secondary rounded",
           lapply(counts_list, function(type_info) {
@@ -2469,8 +2843,11 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
                   style = paste0("width: ", pct, "%; height: 8px;")
                 )
               ),
-              span(class = "text-muted small", style = "width: 40px; text-align: right;",
-                   if (count >= 1000) format_large_number(count) else count)
+              span(
+                class = "text-muted small",
+                style = "width: 40px; text-align: right;",
+                if (count >= 1000) format_large_number(count) else count
+              )
             )
           })
         )
@@ -2517,9 +2894,13 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         # Create chip button with observer
         chip_id <- paste0("type_chip_", i)
 
-        type_chip_observers[[i]] <<- observeEvent(input[[chip_id]], {
-          type_states[[slug]] <- !isTRUE(type_states[[slug]])
-        }, ignoreInit = TRUE)
+        type_chip_observers[[i]] <<- observeEvent(
+          input[[chip_id]],
+          {
+            type_states[[slug]] <- !isTRUE(type_states[[slug]])
+          },
+          ignoreInit = TRUE
+        )
 
         actionLink(
           ns(chip_id),
@@ -2551,11 +2932,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     # Quality cache status
     output$quality_cache_status <- renderUI({
       # Check cache status
-      status <- tryCatch({
-        check_quality_cache_status(con())
-      }, error = function(e) {
-        list(is_empty = TRUE, is_stale = TRUE, last_updated = NULL)
-      })
+      status <- tryCatch(
+        {
+          check_quality_cache_status(con())
+        },
+        error = function(e) {
+          list(is_empty = TRUE, is_stale = TRUE, last_updated = NULL)
+        }
+      )
 
       status_text <- format_cache_status(status)
 
@@ -2564,7 +2948,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         div(
           class = if (status$is_empty || status$is_stale) "text-warning" else "text-muted",
           icon(if (status$is_empty || status$is_stale) "triangle-exclamation" else "circle-check"),
-          " ", status_text
+          " ",
+          status_text
         ),
         actionLink(ns("refresh_quality_cache"), "Refresh quality data", class = "small")
       )
@@ -2574,23 +2959,29 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     observeEvent(input$refresh_quality_cache, {
       showNotification("Refreshing quality data...", type = "message", id = "quality_refresh")
 
-      result <- tryCatch({
-        refresh_quality_cache(con(), progress_callback = function(msg, step, total) {
-          showNotification(msg, type = "message", id = "quality_refresh")
-        })
-      }, error = function(e) {
-        list(success = FALSE, error = e$message)
-      })
+      result <- tryCatch(
+        {
+          refresh_quality_cache(con(), progress_callback = function(msg, step, total) {
+            showNotification(msg, type = "message", id = "quality_refresh")
+          })
+        },
+        error = function(e) {
+          list(success = FALSE, error = e$message)
+        }
+      )
 
       removeNotification("quality_refresh")
 
       if (result$success) {
         showNotification(
-          sprintf("Quality data updated: %d publishers, %d journals, %d retractions",
-                  result$predatory_publishers$count,
-                  result$predatory_journals$count,
-                  result$retraction_watch$count),
-          type = "message", duration = 5
+          sprintf(
+            "Quality data updated: %d publishers, %d journals, %d retractions",
+            result$predatory_publishers$count,
+            result$predatory_journals$count,
+            result$retraction_watch$count
+          ),
+          type = "message",
+          duration = 5
         )
       } else {
         # Show which sources failed with reasons
@@ -2606,7 +2997,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         }
         showNotification(
           paste("Failed to update:", paste(failed_msgs, collapse = "; ")),
-          type = "error", duration = 10
+          type = "error",
+          duration = 10
         )
       }
     })
@@ -2628,7 +3020,8 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       if (paper_count == 0) {
         search_refresh_trigger(search_refresh_trigger() + 1)
       }
-    }) |> bindEvent(notebook_id(), once = TRUE)
+    }) |>
+      bindEvent(notebook_id(), once = TRUE)
 
     # Save edited search
     observeEvent(input$save_search, {
@@ -2643,7 +3036,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
       # Get existing filters to preserve has_abstract setting
       nb <- get_notebook(con(), nb_id)
-      existing_filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
+      existing_filters <- if (
+        !is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0
+      ) {
         tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
       } else {
         list()
@@ -2730,169 +3125,206 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       progress_msg <- if (mode == "refresh") "Searching OpenAlex..." else "Loading more papers..."
 
       # BUG-01 FIX: Wrap entire withProgress in tryCatch, error handler returns early
-      tryCatch({
-        withProgress(message = progress_msg, value = 0, {
+      tryCatch(
+        {
+          withProgress(message = progress_msg, value = 0, {
+            email <- get_setting(cfg, "openalex", "email") %||% ""
+            api_key <- get_setting(cfg, "openalex", "api_key")
 
-          email <- get_setting(cfg, "openalex", "email") %||% ""
-          api_key <- get_setting(cfg, "openalex", "api_key")
-
-          filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
-            tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
-          } else {
-            list()
-          }
-
-          abstracts_count <- get_setting(cfg, "app", "abstracts_per_search") %||% 100
-
-
-          # API call (no internal tryCatch - outer one handles errors)
-          result <- search_papers(
-            nb$search_query,
-            email,
-            api_key,
-            from_year = filters$from_year,
-            to_year = filters$to_year,
-            per_page = abstracts_count,
-            search_field = filters$search_field %||% "default",
-            is_oa = filters$is_oa %||% FALSE,
-            min_citations = filters$min_citations,
-            has_abstract = if (!is.null(filters$has_abstract)) filters$has_abstract else TRUE,
-            exclude_retracted = if (!is.null(filters$exclude_retracted)) filters$exclude_retracted else TRUE,
-            work_types = filters$work_types,
-            cursor = cursor
-          )
-
-
-          # Update pagination state
-          pagination_state$cursor <- result$next_cursor
-          pagination_state$has_more <- !is.null(result$next_cursor)
-          pagination_state$api_total <- result$count
-
-          papers <- result$papers
-
-          if (length(papers) == 0) {
-            msg <- if (mode == "refresh") "No papers found" else "No more papers found"
-            showNotification(msg, type = "warning")
-            return()
-          }
-
-          incProgress(0.4, detail = paste("Found", length(papers), "papers"))
-
-          incProgress(0.6, detail = if (mode == "refresh") "Processing papers..." else "Saving papers...")
-
-
-          # Filter out excluded papers
-          nb <- get_notebook(con(), nb_id)
-          excluded_ids <- tryCatch({
-            if (!is.null(nb$excluded_paper_ids) && !is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0) {
-              jsonlite::fromJSON(nb$excluded_paper_ids)
+            filters <- if (!is.null(nb$search_filters) && !is.na(nb$search_filters) && nchar(nb$search_filters) > 0) {
+              tryCatch(jsonlite::fromJSON(nb$search_filters), error = function(e) list())
             } else {
-              character()
+              list()
             }
-          }, error = function(e) character())
 
-          if (length(excluded_ids) > 0) {
-            original_count <- length(papers)
-            papers <- Filter(function(p) !(p$paper_id %in% excluded_ids), papers)
-            excluded_count <- original_count - length(papers)
-            if (excluded_count > 0) {
-              message("Filtered out ", excluded_count, " previously excluded papers")
-            }
+            abstracts_count <- get_setting(cfg, "app", "abstracts_per_search") %||% 100
+
+            # API call (no internal tryCatch - outer one handles errors)
+            result <- search_papers(
+              nb$search_query,
+              email,
+              api_key,
+              from_year = filters$from_year,
+              to_year = filters$to_year,
+              per_page = abstracts_count,
+              search_field = filters$search_field %||% "default",
+              is_oa = filters$is_oa %||% FALSE,
+              min_citations = filters$min_citations,
+              has_abstract = if (!is.null(filters$has_abstract)) filters$has_abstract else TRUE,
+              exclude_retracted = if (!is.null(filters$exclude_retracted)) filters$exclude_retracted else TRUE,
+              work_types = filters$work_types,
+              cursor = cursor
+            )
+
+            # Update pagination state
+            pagination_state$cursor <- result$next_cursor
+            pagination_state$has_more <- !is.null(result$next_cursor)
+            pagination_state$api_total <- result$count
+
+            papers <- result$papers
+
             if (length(papers) == 0) {
-              showNotification("All papers were previously excluded", type = "warning")
+              msg <- if (mode == "refresh") "No papers found" else "No more papers found"
+              showNotification(msg, type = "warning")
               return()
             }
-          }
 
+            incProgress(0.4, detail = paste("Found", length(papers), "papers"))
 
-          # Save papers — track newly added vs duplicates
-          for (paper in papers) {
-            # Check if already exists
-            existing <- dbGetQuery(con(), "
-              SELECT id FROM abstracts WHERE notebook_id = ? AND paper_id = ?
-            ", list(nb_id, paper$paper_id))
+            incProgress(0.6, detail = if (mode == "refresh") "Processing papers..." else "Saving papers...")
 
-            if (nrow(existing) > 0) next
-
-            abstract_id <- create_abstract(
-              con(), nb_id, paper$paper_id, paper$title,
-              paper$authors, paper$abstract,
-              paper$year, paper$venue, paper$pdf_url,
-              keywords = paper$keywords,
-              work_type = paper$work_type,
-              work_type_crossref = paper$work_type_crossref,
-              oa_status = paper$oa_status,
-              is_oa = paper$is_oa,
-              cited_by_count = paper$cited_by_count,
-              referenced_works_count = paper$referenced_works_count,
-              fwci = paper$fwci,
-              doi = paper$doi
+            # Filter out excluded papers
+            nb <- get_notebook(con(), nb_id)
+            excluded_ids <- tryCatch(
+              {
+                if (
+                  !is.null(nb$excluded_paper_ids) && !is.na(nb$excluded_paper_ids) && nchar(nb$excluded_paper_ids) > 0
+                ) {
+                  jsonlite::fromJSON(nb$excluded_paper_ids)
+                } else {
+                  character()
+                }
+              },
+              error = function(e) character()
             )
 
-            # Create chunk for abstract if available
-            if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
-              create_chunk(con(), abstract_id, "abstract", 0, paper$abstract)
+            if (length(excluded_ids) > 0) {
+              original_count <- length(papers)
+              papers <- Filter(function(p) !(p$paper_id %in% excluded_ids), papers)
+              excluded_count <- original_count - length(papers)
+              if (excluded_count > 0) {
+                message("Filtered out ", excluded_count, " previously excluded papers")
+              }
+              if (length(papers) == 0) {
+                showNotification("All papers were previously excluded", type = "warning")
+                return()
+              }
             }
 
-          }
+            # Save papers — track newly added vs duplicates
+            for (paper in papers) {
+              # Check if already exists
+              existing <- dbGetQuery(
+                con(),
+                "
+              SELECT id FROM abstracts WHERE notebook_id = ? AND paper_id = ?
+            ",
+                list(nb_id, paper$paper_id)
+              )
 
-          # NOTE: Embedding is now deferred - user must click "Embed Papers" button
+              if (nrow(existing) > 0) {
+                next
+              }
 
-          incProgress(1.0, detail = "Done")
-        })
+              abstract_id <- create_abstract(
+                con(),
+                nb_id,
+                paper$paper_id,
+                paper$title,
+                paper$authors,
+                paper$abstract,
+                paper$year,
+                paper$venue,
+                paper$pdf_url,
+                keywords = paper$keywords,
+                work_type = paper$work_type,
+                work_type_crossref = paper$work_type_crossref,
+                oa_status = paper$oa_status,
+                is_oa = paper$is_oa,
+                cited_by_count = paper$cited_by_count,
+                referenced_works_count = paper$referenced_works_count,
+                fwci = paper$fwci,
+                doi = paper$doi
+              )
 
+              # Create chunk for abstract if available
+              if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
+                create_chunk(con(), abstract_id, "abstract", 0, paper$abstract)
+              }
+            }
 
-        # Post-withProgress (only reached on success)
-        paper_refresh(paper_refresh() + 1)
+            # NOTE: Embedding is now deferred - user must click "Embed Papers" button
 
-        total_in_nb <- nrow(list_abstracts(con(), nb_id))
-        pagination_state$total_fetched <- total_in_nb
-        newly_added <- total_in_nb - count_before
+            incProgress(1.0, detail = "Done")
+          })
 
-        # Mode-specific success toast
-        if (mode == "refresh") {
-          if (newly_added == 0L) {
-            showNotification("No new papers found", type = "message")
+          # Post-withProgress (only reached on success)
+          paper_refresh(paper_refresh() + 1)
+
+          total_in_nb <- nrow(list_abstracts(con(), nb_id))
+          pagination_state$total_fetched <- total_in_nb
+          newly_added <- total_in_nb - count_before
+
+          # Mode-specific success toast
+          if (mode == "refresh") {
+            if (newly_added == 0L) {
+              showNotification("No new papers found", type = "message")
+            } else {
+              showNotification(
+                paste0(
+                  "Added ",
+                  newly_added,
+                  " new paper",
+                  if (newly_added != 1L) "s" else "",
+                  " (",
+                  total_in_nb,
+                  " total in notebook)"
+                ),
+                type = "message"
+              )
+            }
           } else {
-            showNotification(
-              paste0("Added ", newly_added, " new paper", if (newly_added != 1L) "s" else "",
-                     " (", total_in_nb, " total in notebook)"),
-              type = "message"
-            )
+            # load_more mode
+            if (newly_added > 0L) {
+              showNotification(
+                paste0(
+                  "Loaded ",
+                  newly_added,
+                  " more paper",
+                  if (newly_added != 1L) "s" else "",
+                  " (",
+                  total_in_nb,
+                  " total)"
+                ),
+                type = "message"
+              )
+            } else {
+              showNotification("No new papers (all duplicates)", type = "message")
+            }
           }
-        } else {
-          # load_more mode
-          if (newly_added > 0L) {
-            showNotification(
-              paste0("Loaded ", newly_added, " more paper", if (newly_added != 1L) "s" else "",
-                     " (", total_in_nb, " total)"),
-              type = "message"
-            )
+        },
+        error = function(e) {
+          # BUG-01 FIX: Show error toast then return() - no downstream toasts
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
           } else {
-            showNotification("No new papers (all duplicates)", type = "message")
+            err <- classify_api_error(e, "OpenAlex")
+            show_error_toast(err$message, err$details, err$severity)
           }
+          return()
         }
-      }, error = function(e) {
-        # BUG-01 FIX: Show error toast then return() - no downstream toasts
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenAlex")
-          show_error_toast(err$message, err$details, err$severity)
-        }
-        return()
-      })
+      )
     }
 
     # Explicit refresh button - use ignoreInit = TRUE and also ignoreNULL = TRUE
-    observeEvent(input$refresh_search, {
-      do_search("refresh")
-    }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    observeEvent(
+      input$refresh_search,
+      {
+        do_search("refresh")
+      },
+      ignoreInit = TRUE,
+      ignoreNULL = TRUE
+    )
 
     # Load More button
-    observeEvent(input$load_more, {
-      do_search("load_more")
-    }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    observeEvent(
+      input$load_more,
+      {
+        do_search("load_more")
+      },
+      ignoreInit = TRUE,
+      ignoreNULL = TRUE
+    )
 
     # Seed citation network button
     observeEvent(input$seed_citation_network, {
@@ -2913,17 +3345,25 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     })
 
     # Programmatic refresh (from save_search)
-    observeEvent(search_refresh_trigger(), {
-      do_search("refresh")
-    }, ignoreInit = TRUE)
+    observeEvent(
+      search_refresh_trigger(),
+      {
+        do_search("refresh")
+      },
+      ignoreInit = TRUE
+    )
 
     # Sync total_fetched with DB when papers change (delete, import, etc.) (Phase 51)
-    observeEvent(paper_refresh(), {
-      nb_id <- notebook_id()
-      if (!is.null(nb_id)) {
-        pagination_state$total_fetched <- nrow(list_abstracts(con(), nb_id))
-      }
-    }, ignoreInit = TRUE)
+    observeEvent(
+      paper_refresh(),
+      {
+        nb_id <- notebook_id()
+        if (!is.null(nb_id)) {
+          pagination_state$total_fetched <- nrow(list_abstracts(con(), nb_id))
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Result count display moved to keyword filter in Phase 53
     # output$result_count <- renderText({
@@ -2962,7 +3402,10 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         provider_or <- provider_from_config(cfg, con())
         embed_model <- resolve_model_for_operation(cfg, "embedding")
 
-        if ((is.null(provider_or$api_key) || is.na(provider_or$api_key) || !nzchar(provider_or$api_key)) && !is_local_provider(provider_or)) {
+        if (
+          (is.null(provider_or$api_key) || is.na(provider_or$api_key) || !nzchar(provider_or$api_key)) &&
+            !is_local_provider(provider_or)
+        ) {
           showNotification("API key required for embedding (unless using a local provider)", type = "error")
           return()
         }
@@ -2970,81 +3413,103 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         incProgress(0.1, detail = "Preparing...")
 
         # Index with ragnar unconditionally
-        tryCatch({
-          # Query only filtered papers (not all papers in notebook)
-          placeholders <- paste(rep("?", length(paper_ids)), collapse = ", ")
-          abstracts_to_index <- dbGetQuery(con(), sprintf("
+        tryCatch(
+          {
+            # Query only filtered papers (not all papers in notebook)
+            placeholders <- paste(rep("?", length(paper_ids)), collapse = ", ")
+            abstracts_to_index <- dbGetQuery(
+              con(),
+              sprintf(
+                "
             SELECT a.id, a.title, a.abstract
             FROM abstracts a
             WHERE a.id IN (%s) AND a.abstract IS NOT NULL AND LENGTH(a.abstract) > 0
-          ", placeholders), as.list(paper_ids))
+          ",
+                placeholders
+              ),
+              as.list(paper_ids)
+            )
 
-          if (nrow(abstracts_to_index) > 0) {
-            incProgress(0.2, detail = "Building search index...")
+            if (nrow(abstracts_to_index) > 0) {
+              incProgress(0.2, detail = "Building search index...")
 
-            existing_chunk_ids <- dbGetQuery(con(), sprintf("
+              existing_chunk_ids <- dbGetQuery(
+                con(),
+                sprintf(
+                  "
               SELECT DISTINCT source_id
               FROM chunks
               WHERE source_type = 'abstract'
                 AND source_id IN (%s)
-            ", placeholders), as.list(paper_ids))$source_id
+            ",
+                  placeholders
+                ),
+                as.list(paper_ids)
+              )$source_id
 
-            missing_chunk_ids <- setdiff(abstracts_to_index$id, existing_chunk_ids)
-            if (length(missing_chunk_ids) > 0) {
-              missing_rows <- abstracts_to_index[abstracts_to_index$id %in% missing_chunk_ids, , drop = FALSE]
-              for (j in seq_len(nrow(missing_rows))) {
-                create_chunk(con(), missing_rows$id[j], "abstract", 0, missing_rows$abstract[j])
+              missing_chunk_ids <- setdiff(abstracts_to_index$id, existing_chunk_ids)
+              if (length(missing_chunk_ids) > 0) {
+                missing_rows <- abstracts_to_index[abstracts_to_index$id %in% missing_chunk_ids, , drop = FALSE]
+                for (j in seq_len(nrow(missing_rows))) {
+                  create_chunk(con(), missing_rows$id[j], "abstract", 0, missing_rows$abstract[j])
+                }
               }
-            }
 
-            # Phase 22: Use per-notebook ragnar store
-            store <- tryCatch(
-              ensure_ragnar_store(nb_id, session, provider_or, embed_model),
-              error = function(e) {
-                message("[ragnar] Failed to open per-notebook store: ", e$message)
-                store_healthy(FALSE)
-                NULL
-              }
-            )
-            on.exit(disconnect_ragnar_store(store), add = TRUE)
+              # Phase 22: Use per-notebook ragnar store
+              store <- tryCatch(
+                ensure_ragnar_store(nb_id, session, provider_or, embed_model),
+                error = function(e) {
+                  message("[ragnar] Failed to open per-notebook store: ", e$message)
+                  store_healthy(FALSE)
+                  NULL
+                }
+              )
+              on.exit(disconnect_ragnar_store(store), add = TRUE)
 
-            if (!is.null(store)) {
-              for (i in seq_len(nrow(abstracts_to_index))) {
-                abs_row <- abstracts_to_index[i, ]
-                abs_chunks <- data.frame(
-                  content = abs_row$abstract,
-                  page_number = 1L,
-                  chunk_index = 0L,
-                  context = abs_row$title,
-                  origin = encode_origin_metadata(
-                    paste0("abstract:", abs_row$id),
-                    section_hint = "general",
-                    doi = NULL,
-                    source_type = "abstract"
-                  ),
-                  stringsAsFactors = FALSE
+              if (!is.null(store)) {
+                for (i in seq_len(nrow(abstracts_to_index))) {
+                  abs_row <- abstracts_to_index[i, ]
+                  abs_chunks <- data.frame(
+                    content = abs_row$abstract,
+                    page_number = 1L,
+                    chunk_index = 0L,
+                    context = abs_row$title,
+                    origin = encode_origin_metadata(
+                      paste0("abstract:", abs_row$id),
+                      section_hint = "general",
+                      doi = NULL,
+                      source_type = "abstract"
+                    ),
+                    stringsAsFactors = FALSE
+                  )
+                  insert_chunks_to_ragnar(store, abs_chunks, abs_row$id, "abstract")
+                  incProgress(
+                    0.6 * i / nrow(abstracts_to_index),
+                    detail = paste0("Indexing ", i, "/", nrow(abstracts_to_index))
+                  )
+                }
+
+                build_ragnar_index(store)
+                incProgress(0.9, detail = "Finalizing index...")
+
+                # Mark embedded abstracts with sentinel value
+                tryCatch(
+                  {
+                    mark_as_ragnar_indexed(con(), paper_ids, source_type = "abstract")
+                  },
+                  error = function(e) message("[ragnar] Sentinel marking failed: ", e$message)
                 )
-                insert_chunks_to_ragnar(store, abs_chunks, abs_row$id, "abstract")
-                incProgress(0.6 * i / nrow(abstracts_to_index),
-                           detail = paste0("Indexing ", i, "/", nrow(abstracts_to_index)))
+
+                # Update rag state
+                rag_ready(TRUE)
+                store_healthy(TRUE)
               }
-
-              build_ragnar_index(store)
-              incProgress(0.9, detail = "Finalizing index...")
-
-              # Mark embedded abstracts with sentinel value
-              tryCatch({
-                mark_as_ragnar_indexed(con(), paper_ids, source_type = "abstract")
-              }, error = function(e) message("[ragnar] Sentinel marking failed: ", e$message))
-
-              # Update rag state
-              rag_ready(TRUE)
-              store_healthy(TRUE)
             }
+          },
+          error = function(e) {
+            message("Ragnar indexing error: ", e$message)
           }
-        }, error = function(e) {
-          message("Ragnar indexing error: ", e$message)
-        })
+        )
 
         incProgress(1.0, detail = "Done!")
       })
@@ -3086,35 +3551,44 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       selected <- selected_papers()
 
       # Count how many selected papers have PDF URLs
-      pdf_count <- tryCatch({
-        pdf_rows <- dbGetQuery(con(), sprintf(
-          "SELECT COUNT(*) AS n FROM abstracts WHERE id IN (%s) AND pdf_url IS NOT NULL AND pdf_url != ''",
-          paste(sprintf("'%s'", selected), collapse = ",")
-        ))
-        pdf_rows$n
-      }, error = function(e) 0)
+      pdf_count <- tryCatch(
+        {
+          pdf_rows <- dbGetQuery(
+            con(),
+            sprintf(
+              "SELECT COUNT(*) AS n FROM abstracts WHERE id IN (%s) AND pdf_url IS NOT NULL AND pdf_url != ''",
+              paste(sprintf("'%s'", selected), collapse = ",")
+            )
+          )
+          pdf_rows$n
+        },
+        error = function(e) 0
+      )
 
       pdf_label <- sprintf(
         "Download full PDFs when available (%d of %d papers)",
-        pdf_count, length(selected)
+        pdf_count,
+        length(selected)
       )
 
       showModal(modalDialog(
         title = "Import Papers",
         p(paste("Import", length(selected), "paper(s) to a document notebook.")),
-        selectInput(ns("target_notebook"), "Target Notebook",
-                    choices = c("Create new..." = "__new__")),
+        selectInput(ns("target_notebook"), "Target Notebook", choices = c("Create new..." = "__new__")),
         conditionalPanel(
           condition = sprintf("input['%s'] == '__new__'", ns("target_notebook")),
           textInput(ns("new_nb_name"), "New Notebook Name")
         ),
         if (pdf_count > 0) {
           # Check if OpenAlex API key is configured for content proxy
-          has_oa_key <- tryCatch({
-            cfg <- config()
-            key <- get_setting(cfg, "openalex", "api_key")
-            !is.null(key) && nchar(key) > 0 && !grepl("^your-", key)
-          }, error = function(e) FALSE)
+          has_oa_key <- tryCatch(
+            {
+              cfg <- config()
+              key <- get_setting(cfg, "openalex", "api_key")
+              !is.null(key) && nchar(key) > 0 && !grepl("^your-", key)
+            },
+            error = function(e) FALSE
+          )
 
           hint_text <- if (has_oa_key) {
             "Full-text PDFs downloaded via OpenAlex (~100 free/day). Papers without content will fall back to abstract-only."
@@ -3127,8 +3601,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
             p(class = "text-muted small", hint_text)
           )
         } else {
-          p(class = "text-muted small",
-            "No open-access PDFs available. Papers will be imported with abstracts only.")
+          p(class = "text-muted small", "No open-access PDFs available. Papers will be imported with abstracts only.")
         },
         footer = tagList(
           modalButton("Cancel"),
@@ -3148,9 +3621,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
     }
 
     # Phase 38: Results modal helper
-    show_import_results <- function(imported, duplicates, failed,
-                                     pdf_count = 0, abstract_count = 0,
-                                     cancelled = FALSE) {
+    show_import_results <- function(
+      imported,
+      duplicates,
+      failed,
+      pdf_count = 0,
+      abstract_count = 0,
+      cancelled = FALSE
+    ) {
       title <- if (cancelled) {
         tagList(icon_circle_pause(class = "text-warning"), "Import Cancelled")
       } else {
@@ -3160,8 +3638,12 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       # Build breakdown text
       breakdown <- if (pdf_count > 0 || abstract_count > 0) {
         parts <- character(0)
-        if (pdf_count > 0) parts <- c(parts, sprintf("%d with full PDF", pdf_count))
-        if (abstract_count > 0) parts <- c(parts, sprintf("%d abstract-only", abstract_count))
+        if (pdf_count > 0) {
+          parts <- c(parts, sprintf("%d with full PDF", pdf_count))
+        }
+        if (abstract_count > 0) {
+          parts <- c(parts, sprintf("%d abstract-only", abstract_count))
+        }
         p(class = "text-muted small", paste("Breakdown:", paste(parts, collapse = ", ")))
       }
 
@@ -3216,23 +3698,36 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       download_pdfs <- isTRUE(input$download_pdfs)
 
       # Get OpenAlex API key for content proxy downloads
-      oa_api_key <- tryCatch({
-        cfg <- config()
-        get_setting(cfg, "openalex", "api_key")
-      }, error = function(e) NULL)
+      oa_api_key <- tryCatch(
+        {
+          cfg <- config()
+          get_setting(cfg, "openalex", "api_key")
+        },
+        error = function(e) NULL
+      )
 
       if (length(selected) < 50) {
         # Synchronous import for small batches
-        abstracts <- dbGetQuery(con(), sprintf("
+        abstracts <- dbGetQuery(
+          con(),
+          sprintf(
+            "
           SELECT * FROM abstracts WHERE id IN (%s)
-        ", paste(sprintf("'%s'", selected), collapse = ",")))
+        ",
+            paste(sprintf("'%s'", selected), collapse = ",")
+          )
+        )
 
         # Check for duplicates
         existing <- tryCatch(
-          dbGetQuery(con(), sprintf(
-            "SELECT abstract_id FROM documents WHERE notebook_id = '%s' AND abstract_id IN (%s)",
-            target, paste(sprintf("'%s'", selected), collapse = ",")
-          )),
+          dbGetQuery(
+            con(),
+            sprintf(
+              "SELECT abstract_id FROM documents WHERE notebook_id = '%s' AND abstract_id IN (%s)",
+              target,
+              paste(sprintf("'%s'", selected), collapse = ",")
+            )
+          ),
           error = function(e) data.frame(abstract_id = character(0))
         )
         dup_ids <- existing$abstract_id
@@ -3252,10 +3747,13 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
             )
 
             result <- import_single_paper(
-              con(), target, abs,
+              con(),
+              target,
+              abs,
               download_pdfs = download_pdfs,
               openalex_api_key = oa_api_key,
-              chunk_size = 2500, chunk_overlap = 0.1
+              chunk_size = 2500,
+              chunk_overlap = 0.1
             )
 
             if (isTRUE(result$success)) {
@@ -3277,10 +3775,14 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         })
 
         dups <- length(dup_ids)
-        show_import_results(imported, dups, failed_count,
-                            pdf_count = pdf_imported,
-                            abstract_count = abstract_imported,
-                            cancelled = FALSE)
+        show_import_results(
+          imported,
+          dups,
+          failed_count,
+          pdf_count = pdf_imported,
+          abstract_count = abstract_imported,
+          cancelled = FALSE
+        )
         paper_refresh(paper_refresh() + 1)
       } else {
         # Async import for large batches (50+ papers)
@@ -3332,8 +3834,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
             class = "text-muted mt-2",
             sprintf("Importing %d papers...", length(selected))
           ),
-          footer = actionButton(ns("cancel_batch_import"), "Cancel",
-                                 class = "btn-warning", icon = icon_stop()),
+          footer = actionButton(ns("cancel_batch_import"), "Cancel", class = "btn-warning", icon = icon_stop()),
           easyClose = FALSE
         ))
 
@@ -3356,12 +3857,15 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
           invalidateLater(1000)
           pf <- isolate(batch_import_progress())
           prog <- read_import_progress(pf)
-          session$sendCustomMessage("updateImportProgress", list(
-            bar_id = ns("batch_progress_bar"),
-            msg_id = ns("batch_progress_message"),
-            percent = max(prog$pct, 5),
-            message = prog$message
-          ))
+          session$sendCustomMessage(
+            "updateImportProgress",
+            list(
+              bar_id = ns("batch_progress_bar"),
+              msg_id = ns("batch_progress_message"),
+              percent = max(prog$pct, 5),
+              message = prog$message
+            )
+          )
         })
         batch_import_poller(poller)
       }
@@ -3382,12 +3886,15 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         poller$destroy()
         batch_import_poller(NULL)
       }
-      session$sendCustomMessage("updateImportProgress", list(
-        bar_id = ns("batch_progress_bar"),
-        msg_id = ns("batch_progress_message"),
-        percent = 100,
-        message = "Stopping... keeping partial results"
-      ))
+      session$sendCustomMessage(
+        "updateImportProgress",
+        list(
+          bar_id = ns("batch_progress_bar"),
+          msg_id = ns("batch_progress_message"),
+          percent = 100,
+          message = "Stopping... keeping partial results"
+        )
+      )
     })
 
     # Phase 38: Handle async batch import result
@@ -3413,7 +3920,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
 
       # Show results
       show_import_results(
-        result$imported, result$duplicates, result$failed,
+        result$imported,
+        result$duplicates,
+        result$failed,
         pdf_count = if (!is.null(result$pdf_imported)) result$pdf_imported else 0,
         abstract_count = if (!is.null(result$abstract_imported)) result$abstract_imported else 0,
         cancelled = isTRUE(result$cancelled)
@@ -3436,8 +3945,7 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
               class = "alert alert-warning mb-0",
               icon_warning(class = "me-2"),
               strong("API key not configured"),
-              p(class = "mb-0 mt-2 small",
-                "Go to Settings to add your OpenRouter API key.")
+              p(class = "mb-0 mt-2 small", "Go to Settings to add your OpenRouter API key.")
             )
           )
         )
@@ -3459,11 +3967,11 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         if (msg$role == "user") {
           div(
             class = "d-flex justify-content-end mb-2",
-            div(class = "bg-primary text-white p-2 rounded",
-                style = "max-width: 85%;", msg$content)
+            div(class = "bg-primary text-white p-2 rounded", style = "max-width: 85%;", msg$content)
           )
         } else {
-          is_synthesis <- !is.null(msg$preset_type) && msg$preset_type %in% c("overview", "conclusions", "research_questions")
+          is_synthesis <- !is.null(msg$preset_type) &&
+            msg$preset_type %in% c("overview", "conclusions", "research_questions")
 
           content_html <- div(
             class = "bg-white border p-2 rounded chat-markdown",
@@ -3491,16 +3999,19 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
         } else {
           "Thinking..."
         }
-        msg_list <- c(msg_list, list(
-          div(
-            class = "d-flex justify-content-start mb-2",
+        msg_list <- c(
+          msg_list,
+          list(
             div(
-              class = "bg-white border p-2 rounded d-flex align-items-center gap-2",
-              div(class = "spinner-border spinner-border-sm text-primary", role = "status"),
-              span(class = "text-muted", status_text)
+              class = "d-flex justify-content-start mb-2",
+              div(
+                class = "bg-white border p-2 rounded d-flex align-items-center gap-2",
+                div(class = "spinner-border spinner-border-sm text-primary", role = "status"),
+                span(class = "text-muted", status_text)
+              )
             )
           )
-        ))
+        )
       }
 
       tagList(msg_list)
@@ -3518,7 +4029,9 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       req(has_api_key())
 
       user_msg <- trimws(input$user_input)
-      if (nchar(user_msg) == 0) return()
+      if (nchar(user_msg) == 0) {
+        return()
+      }
 
       updateTextInput(session, "user_input", value = "")
       is_processing(TRUE)
@@ -3530,19 +4043,22 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       nb_id <- notebook_id()
       cfg <- config()
 
-      response <- tryCatch({
-        rag_query(con(), cfg, user_msg, nb_id, session_id = session$token)
-      }, error = function(e) {
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          rag_query(con(), cfg, user_msg, nb_id, session_id = session$token)
+        },
+        error = function(e) {
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          session$sendCustomMessage("searchChatReady", ns(""))
+          NULL
         }
-        is_processing(FALSE)
-        session$sendCustomMessage("searchChatReady", ns(""))
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         msgs <- c(msgs, list(list(role = "assistant", content = response, timestamp = Sys.time())))
@@ -3567,8 +4083,11 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       paper_count <- tryCatch(nrow(list_abstracts(con(), notebook_id())), error = function(e) 0L)
       if (paper_count == 0L) {
         toggle_popover(id = ns("overview_popover"))
-        showNotification("This notebook has no papers yet. Run a search first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no papers yet. Run a search first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -3584,41 +4103,57 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       show_synthesis_modal(paste0("Overview (", depth_label, ", ", mode_label, ")"))
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = paste0("Generate: Overview (", depth_label, ", ", mode_label, ")"),
-        timestamp = Sys.time(),
-        preset_type = "overview"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = paste0("Generate: Overview (", depth_label, ", ", mode_label, ")"),
+          timestamp = Sys.time(),
+          preset_type = "overview"
+        ))
+      )
       messages(msgs)
 
       nb_id <- notebook_id()
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_overview_preset(con(), cfg, nb_id, notebook_type = "search",
-                                 depth = depth, mode = mode, session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_overview_preset(
+            con(),
+            cfg,
+            nb_id,
+            notebook_type = "search",
+            depth = depth,
+            mode = mode,
+            session_id = session$token
+          )
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "overview"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "overview"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -3638,8 +4173,11 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       # Empty notebook guard
       paper_count <- tryCatch(nrow(list_abstracts(con(), notebook_id())), error = function(e) 0L)
       if (paper_count == 0L) {
-        showNotification("This notebook has no papers yet. Run a search first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no papers yet. Run a search first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -3647,30 +4185,44 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       show_synthesis_modal("Conclusion Synthesis")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(role = "user", content = "Generate: Conclusion Synthesis", timestamp = Sys.time(), preset_type = "conclusions")))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Conclusion Synthesis",
+          timestamp = Sys.time(),
+          preset_type = "conclusions"
+        ))
+      )
       messages(msgs)
 
       nb_id <- notebook_id()
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_conclusions_preset(con(), cfg, nb_id, notebook_type = "search", session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_conclusions_preset(con(), cfg, nb_id, notebook_type = "search", session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(role = "assistant", content = response, timestamp = Sys.time(), preset_type = "conclusions")))
+        msgs <- c(
+          msgs,
+          list(list(role = "assistant", content = response, timestamp = Sys.time(), preset_type = "conclusions"))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -3689,8 +4241,11 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       # Empty notebook guard
       paper_count <- tryCatch(nrow(list_abstracts(con(), notebook_id())), error = function(e) 0L)
       if (paper_count == 0L) {
-        showNotification("This notebook has no papers yet. Run a search first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no papers yet. Run a search first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -3698,40 +4253,49 @@ mod_search_notebook_server <- function(id, con, notebook_id, config, notebook_re
       show_synthesis_modal("Research Questions")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = "Generate: Research Questions",
-        timestamp = Sys.time(),
-        preset_type = "research_questions"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Research Questions",
+          timestamp = Sys.time(),
+          preset_type = "research_questions"
+        ))
+      )
       messages(msgs)
 
       nb_id <- notebook_id()
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_research_questions(con(), cfg, nb_id, notebook_type = "search", session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_research_questions(con(), cfg, nb_id, notebook_type = "search", session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "research_questions"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "research_questions"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()

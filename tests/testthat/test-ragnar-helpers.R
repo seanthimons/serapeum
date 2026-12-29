@@ -179,7 +179,6 @@ test_that("page range helpers format single and cross-page spans", {
 # ============================================================================
 
 describe("Store Lifecycle", {
-
   # ---- check_store_integrity tests ----
 
   test_that("check_store_integrity returns ok=FALSE with missing=TRUE for non-existent file", {

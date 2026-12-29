@@ -25,10 +25,13 @@ test_that("load_config returns NULL for missing file", {
 
 test_that("get_setting returns config value", {
   tmp <- tempfile(fileext = ".yml")
-  yaml::write_yaml(list(
-    defaults = list(chat_model = "test-model"),
-    app = list(port = 3000)
-  ), tmp)
+  yaml::write_yaml(
+    list(
+      defaults = list(chat_model = "test-model"),
+      app = list(port = 3000)
+    ),
+    tmp
+  )
 
   config <- load_config(tmp)
 

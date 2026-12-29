@@ -20,18 +20,23 @@ get_db_connection <- function(path = "data/notebooks.duckdb") {
 #' Close DuckDB connection safely
 #' @param con DuckDB connection
 close_db_connection <- function(con) {
-  tryCatch({
-    DBI::dbDisconnect(con, shutdown = TRUE)
-  }, error = function(e) {
-    message("Note: ", e$message)
-  })
+  tryCatch(
+    {
+      DBI::dbDisconnect(con, shutdown = TRUE)
+    },
+    error = function(e) {
+      message("Note: ", e$message)
+    }
+  )
 }
 
 #' Initialize database schema
 #' @param con DuckDB connection
 init_schema <- function(con) {
   # Notebooks table
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS notebooks (
       id VARCHAR PRIMARY KEY,
       name VARCHAR NOT NULL,
@@ -41,10 +46,13 @@ init_schema <- function(con) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
   # Documents table
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS documents (
       id VARCHAR PRIMARY KEY,
       notebook_id VARCHAR NOT NULL,
@@ -55,10 +63,13 @@ init_schema <- function(con) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (notebook_id) REFERENCES notebooks(id)
     )
-  ")
+  "
+  )
 
   # Abstracts table
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS abstracts (
       id VARCHAR PRIMARY KEY,
       notebook_id VARCHAR NOT NULL,
@@ -73,10 +84,13 @@ init_schema <- function(con) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (notebook_id) REFERENCES notebooks(id)
     )
-  ")
+  "
+  )
 
   # Chunks table (embedding stored as comma-separated string for portability)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS chunks (
       id VARCHAR PRIMARY KEY,
       source_id VARCHAR NOT NULL,
@@ -87,81 +101,117 @@ init_schema <- function(con) {
       page_number INTEGER,
       page_range VARCHAR
     )
-  ")
+  "
+  )
 
   # Settings table
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS settings (
       key VARCHAR PRIMARY KEY,
       value VARCHAR
     )
-  ")
+  "
+  )
 
   # Migrations: Add columns to existing tables if missing
   # Migration: Add keywords column to abstracts table (added 2026-02-05)
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN keywords VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN keywords VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
 
   # Migration: Add excluded_paper_ids column to notebooks table (added 2026-02-06)
-  tryCatch({
-    dbExecute(con, "ALTER TABLE notebooks ADD COLUMN excluded_paper_ids VARCHAR DEFAULT '[]'")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE notebooks ADD COLUMN excluded_paper_ids VARCHAR DEFAULT '[]'")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
 
   # Migration: Add work_type columns to abstracts table (added 2026-02-06)
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN work_type VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN work_type_crossref VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN work_type VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN work_type_crossref VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
 
   # Migration: Add OA status and citation columns to abstracts table (added 2026-02-06, Phase 2)
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN oa_status VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN is_oa BOOLEAN DEFAULT FALSE")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN cited_by_count INTEGER DEFAULT 0")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN referenced_works_count INTEGER DEFAULT 0")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE abstracts ADD COLUMN fwci DOUBLE")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN oa_status VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN is_oa BOOLEAN DEFAULT FALSE")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN cited_by_count INTEGER DEFAULT 0")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN referenced_works_count INTEGER DEFAULT 0")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE abstracts ADD COLUMN fwci DOUBLE")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
 
   # Quality filter cache tables (added 2026-02-06)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS predatory_publishers (
       id INTEGER PRIMARY KEY,
       name VARCHAR NOT NULL,
       name_normalized VARCHAR NOT NULL,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS predatory_journals (
       id INTEGER PRIMARY KEY,
       name VARCHAR NOT NULL,
@@ -169,9 +219,12 @@ init_schema <- function(con) {
       is_hijacked BOOLEAN DEFAULT FALSE,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS retracted_papers (
       doi VARCHAR PRIMARY KEY,
       title VARCHAR,
@@ -179,18 +232,24 @@ init_schema <- function(con) {
       reason VARCHAR,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS quality_cache_meta (
       source VARCHAR PRIMARY KEY,
       last_updated TIMESTAMP,
       record_count INTEGER
     )
-  ")
+  "
+  )
 
   # Cost tracking table
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS cost_log (
       id VARCHAR PRIMARY KEY,
       session_id VARCHAR NOT NULL,
@@ -202,10 +261,13 @@ init_schema <- function(con) {
       estimated_cost DOUBLE DEFAULT 0.0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
   # Import runs table (Phase 35: Bulk DOI Import, Phase 36: BibTeX Import)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS import_runs (
       id VARCHAR PRIMARY KEY,
       notebook_id VARCHAR NOT NULL,
@@ -218,10 +280,13 @@ init_schema <- function(con) {
       source VARCHAR DEFAULT 'doi_bulk',
       FOREIGN KEY (notebook_id) REFERENCES notebooks(id)
     )
-  ")
+  "
+  )
 
   # Import run items table (Phase 35: per-DOI results)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS import_run_items (
       id VARCHAR PRIMARY KEY,
       run_id VARCHAR NOT NULL,
@@ -231,10 +296,13 @@ init_schema <- function(con) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (run_id) REFERENCES import_runs(id)
     )
-  ")
+  "
+  )
 
   # Citation audit tables (Phase 37: Citation Audit)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS citation_audit_runs (
       id VARCHAR PRIMARY KEY,
       notebook_id VARCHAR NOT NULL,
@@ -247,9 +315,12 @@ init_schema <- function(con) {
       completed_at TIMESTAMP,
       FOREIGN KEY (notebook_id) REFERENCES notebooks(id)
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS citation_audit_results (
       id VARCHAR PRIMARY KEY,
       run_id VARCHAR NOT NULL,
@@ -266,10 +337,13 @@ init_schema <- function(con) {
       imported BOOLEAN DEFAULT FALSE,
       FOREIGN KEY (run_id) REFERENCES citation_audit_runs(id)
     )
-  ")
+  "
+  )
 
   # Document figures table (Stage 2: PDF Image Pipeline, Epic #44)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS document_figures (
       id VARCHAR PRIMARY KEY,
       document_id VARCHAR NOT NULL,
@@ -291,10 +365,13 @@ init_schema <- function(con) {
       FOREIGN KEY (document_id) REFERENCES documents(id),
       FOREIGN KEY (notebook_id) REFERENCES notebooks(id)
     )
-  ")
+  "
+  )
 
   # Research refiner tables
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS refiner_runs (
       id VARCHAR PRIMARY KEY,
       anchor_type VARCHAR NOT NULL,
@@ -310,9 +387,12 @@ init_schema <- function(con) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       completed_at TIMESTAMP
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS refiner_results (
       id VARCHAR PRIMARY KEY,
       run_id VARCHAR NOT NULL,
@@ -338,36 +418,52 @@ init_schema <- function(con) {
       user_action VARCHAR DEFAULT 'pending',
       FOREIGN KEY (run_id) REFERENCES refiner_runs(id)
     )
-  ")
+  "
+  )
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE INDEX IF NOT EXISTS idx_refiner_results_run_id ON refiner_results(run_id)
-  ")
+  "
+  )
 
   # Migration: Add work_type columns to refiner_results table (added 2026-06-19)
-  tryCatch({
-    dbExecute(con, "ALTER TABLE refiner_results ADD COLUMN work_type VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
-  tryCatch({
-    dbExecute(con, "ALTER TABLE refiner_results ADD COLUMN work_type_crossref VARCHAR")
-  }, error = function(e) {
-    # Column already exists, ignore
-  })
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE refiner_results ADD COLUMN work_type VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
+  tryCatch(
+    {
+      dbExecute(con, "ALTER TABLE refiner_results ADD COLUMN work_type_crossref VARCHAR")
+    },
+    error = function(e) {
+      # Column already exists, ignore
+    }
+  )
 
   # Migration: Fix retraction_date column type (DATE -> VARCHAR) if needed
   # This handles the case where the table was created with DATE type
-  tryCatch({
-    # Check if table exists and has wrong column type
-    col_info <- dbGetQuery(con, "
+  tryCatch(
+    {
+      # Check if table exists and has wrong column type
+      col_info <- dbGetQuery(
+        con,
+        "
       SELECT data_type FROM information_schema.columns
       WHERE table_name = 'retracted_papers' AND column_name = 'retraction_date'
-    ")
-    if (nrow(col_info) > 0 && col_info$data_type[1] == "DATE") {
-      message("[db_migration] Recreating retracted_papers table with VARCHAR date column")
-      dbExecute(con, "DROP TABLE IF EXISTS retracted_papers")
-      dbExecute(con, "
+    "
+      )
+      if (nrow(col_info) > 0 && col_info$data_type[1] == "DATE") {
+        message("[db_migration] Recreating retracted_papers table with VARCHAR date column")
+        dbExecute(con, "DROP TABLE IF EXISTS retracted_papers")
+        dbExecute(
+          con,
+          "
         CREATE TABLE retracted_papers (
           doi VARCHAR PRIMARY KEY,
           title VARCHAR,
@@ -375,13 +471,16 @@ init_schema <- function(con) {
           reason VARCHAR,
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
-      ")
-      # Also clear the cache meta so it gets refreshed
-      dbExecute(con, "DELETE FROM quality_cache_meta WHERE source = 'retraction_watch'")
+      "
+        )
+        # Also clear the cache meta so it gets refreshed
+        dbExecute(con, "DELETE FROM quality_cache_meta WHERE source = 'retraction_watch'")
+      }
+    },
+    error = function(e) {
+      # Table doesn't exist or other issue, ignore
     }
-  }, error = function(e) {
-    # Table doesn't exist or other issue, ignore
-  })
+  )
 }
 
 #' Create a new notebook
@@ -398,10 +497,14 @@ create_notebook <- function(con, name, type, search_query = NULL, search_filters
   search_query_val <- if (is.null(search_query)) NA_character_ else search_query
   filters_json <- if (!is.null(search_filters)) jsonlite::toJSON(search_filters, auto_unbox = TRUE) else NA_character_
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO notebooks (id, name, type, search_query, search_filters)
     VALUES (?, ?, ?, ?, ?)
-  ", list(id, name, type, search_query_val, filters_json))
+  ",
+    list(id, name, type, search_query_val, filters_json)
+  )
 
   id
 }
@@ -419,7 +522,9 @@ list_notebooks <- function(con) {
 #' @return Single row data frame or NULL
 get_notebook <- function(con, id) {
   result <- dbGetQuery(con, "SELECT * FROM notebooks WHERE id = ?", list(id))
-  if (nrow(result) == 0) return(NULL)
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result
 }
 
@@ -428,48 +533,68 @@ get_notebook <- function(con, id) {
 #' @param id Notebook ID
 delete_notebook <- function(con, id) {
   # Delete import run items for runs in this notebook
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     DELETE FROM import_run_items WHERE run_id IN (
       SELECT id FROM import_runs WHERE notebook_id = ?
     )
-  ", list(id))
+  ",
+    list(id)
+  )
 
   # Delete import runs
   dbExecute(con, "DELETE FROM import_runs WHERE notebook_id = ?", list(id))
 
   # Delete citation audit results for runs in this notebook
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     DELETE FROM citation_audit_results WHERE run_id IN (
       SELECT id FROM citation_audit_runs WHERE notebook_id = ?
     )
-  ", list(id))
+  ",
+    list(id)
+  )
 
   # Delete citation audit runs
   dbExecute(con, "DELETE FROM citation_audit_runs WHERE notebook_id = ?", list(id))
 
   # Delete refiner results for runs sourced from this notebook
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     DELETE FROM refiner_results WHERE run_id IN (
       SELECT id FROM refiner_runs WHERE source_notebook_id = ?
     )
-  ", list(id))
+  ",
+    list(id)
+  )
 
   # Delete refiner runs sourced from this notebook
   dbExecute(con, "DELETE FROM refiner_runs WHERE source_notebook_id = ?", list(id))
 
   # Delete chunks for documents in this notebook
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     DELETE FROM chunks WHERE source_id IN (
       SELECT id FROM documents WHERE notebook_id = ?
     )
-  ", list(id))
+  ",
+    list(id)
+  )
 
   # Delete chunks for abstracts in this notebook
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     DELETE FROM chunks WHERE source_id IN (
       SELECT id FROM abstracts WHERE notebook_id = ?
     )
-  ", list(id))
+  ",
+    list(id)
+  )
 
   # Delete figures (DB rows + files) for all documents in notebook
   dbExecute(con, "DELETE FROM document_figures WHERE notebook_id = ?", list(id))
@@ -502,18 +627,30 @@ delete_notebook <- function(con, id) {
 #' @param doi Optional DOI bare format e.g. 10.1234/example (from OpenAlex)
 #' @param abstract_id Optional source abstract ID (for papers imported from search notebook)
 #' @return Document ID
-create_document <- function(con, notebook_id, filename, filepath, full_text, page_count,
-                            title = NA_character_, authors = NA_character_,
-                            year = NA_integer_, doi = NA_character_,
-                            abstract_id = NA_character_) {
+create_document <- function(
+  con,
+  notebook_id,
+  filename,
+  filepath,
+  full_text,
+  page_count,
+  title = NA_character_,
+  authors = NA_character_,
+  year = NA_integer_,
+  doi = NA_character_,
+  abstract_id = NA_character_
+) {
   id <- uuid::UUIDgenerate()
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO documents (id, notebook_id, filename, filepath, full_text, page_count,
                            title, authors, year, doi, abstract_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(id, notebook_id, filename, filepath, full_text, page_count,
-          title, authors, year, doi, abstract_id))
+  ",
+    list(id, notebook_id, filename, filepath, full_text, page_count, title, authors, year, doi, abstract_id)
+  )
 
   id
 }
@@ -523,9 +660,13 @@ create_document <- function(con, notebook_id, filename, filepath, full_text, pag
 #' @param notebook_id Notebook ID
 #' @return Data frame of documents
 list_documents <- function(con, notebook_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM documents WHERE notebook_id = ? ORDER BY created_at DESC
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 }
 
 #' Get a single document by ID
@@ -534,7 +675,9 @@ list_documents <- function(con, notebook_id) {
 #' @return Single row data frame or NULL
 get_document <- function(con, id) {
   result <- dbGetQuery(con, "SELECT * FROM documents WHERE id = ?", list(id))
-  if (nrow(result) == 0) return(NULL)
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result
 }
 
@@ -565,9 +708,17 @@ delete_document <- function(con, id) {
 #' @param section_hint Section classification hint (optional, default "general")
 #' @param page_range Full page range label for citations (optional)
 #' @return Chunk ID
-create_chunk <- function(con, source_id, source_type, chunk_index, content,
-                         embedding = NULL, page_number = NULL, section_hint = "general",
-                         page_range = NULL) {
+create_chunk <- function(
+  con,
+  source_id,
+  source_type,
+  chunk_index,
+  content,
+  embedding = NULL,
+  page_number = NULL,
+  section_hint = "general",
+  page_range = NULL
+) {
   id <- uuid::UUIDgenerate()
 
   # Convert NULL to NA for proper DBI binding
@@ -579,10 +730,14 @@ create_chunk <- function(con, source_id, source_type, chunk_index, content,
     as.character(page_range)
   }
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO chunks (id, source_id, source_type, chunk_index, content, page_number, section_hint, page_range)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(id, source_id, source_type, as.integer(chunk_index), content, page_num, section_hint_val, page_range_val))
+  ",
+    list(id, source_id, source_type, as.integer(chunk_index), content, page_num, section_hint_val, page_range_val)
+  )
 
   id
 }
@@ -592,9 +747,13 @@ create_chunk <- function(con, source_id, source_type, chunk_index, content,
 #' @param source_id Document or abstract ID
 #' @return Data frame of chunks
 list_chunks <- function(con, source_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM chunks WHERE source_id = ? ORDER BY chunk_index
-  ", list(source_id))
+  ",
+    list(source_id)
+  )
 }
 
 #' Create an abstract record
@@ -617,20 +776,33 @@ list_chunks <- function(con, source_id) {
 #' @param fwci Field-weighted citation impact
 #' @param doi Digital Object Identifier (DOI) in bare format (optional)
 #' @return Abstract ID
-create_abstract <- function(con, notebook_id, paper_id, title, authors,
-                            abstract, year, venue, pdf_url, keywords = NULL,
-                            work_type = NULL, work_type_crossref = NULL,
-                            oa_status = NULL, is_oa = FALSE,
-                            cited_by_count = 0, referenced_works_count = 0,
-                            fwci = NULL, doi = NULL) {
+create_abstract <- function(
+  con,
+  notebook_id,
+  paper_id,
+  title,
+  authors,
+  abstract,
+  year,
+  venue,
+  pdf_url,
+  keywords = NULL,
+  work_type = NULL,
+  work_type_crossref = NULL,
+  oa_status = NULL,
+  is_oa = FALSE,
+  cited_by_count = 0,
+  referenced_works_count = 0,
+  fwci = NULL,
+  doi = NULL
+) {
   id <- uuid::UUIDgenerate()
 
- # Handle edge cases — guard against pre-encoded JSON strings to prevent
+  # Handle edge cases — guard against pre-encoded JSON strings to prevent
   # double-encoding (e.g., when authors arrive already serialized from DB)
   authors_json <- if (is.null(authors) || length(authors) == 0) {
     "[]"
-  } else if (is.character(authors) && length(authors) == 1 &&
-             jsonlite::validate(authors)) {
+  } else if (is.character(authors) && length(authors) == 1 && jsonlite::validate(authors)) {
     authors
   } else {
     jsonlite::toJSON(authors, auto_unbox = TRUE)
@@ -651,22 +823,55 @@ create_abstract <- function(con, notebook_id, paper_id, title, authors,
 
   # Convert work_type fields to NA if NULL
   work_type_val <- if (is.null(work_type) || (is.character(work_type) && is.na(work_type))) NA_character_ else work_type
-  work_type_crossref_val <- if (is.null(work_type_crossref) || (is.character(work_type_crossref) && is.na(work_type_crossref))) NA_character_ else work_type_crossref
+  work_type_crossref_val <- if (
+    is.null(work_type_crossref) || (is.character(work_type_crossref) && is.na(work_type_crossref))
+  ) {
+    NA_character_
+  } else {
+    work_type_crossref
+  }
 
   # Convert OA and citation fields
   oa_status_val <- if (is.null(oa_status) || (is.character(oa_status) && is.na(oa_status))) NA_character_ else oa_status
   is_oa_val <- if (is.null(is_oa)) FALSE else as.logical(is_oa)
   cited_by_count_val <- if (is.null(cited_by_count) || is.na(cited_by_count)) 0L else as.integer(cited_by_count)
-  referenced_works_count_val <- if (is.null(referenced_works_count) || is.na(referenced_works_count)) 0L else as.integer(referenced_works_count)
+  referenced_works_count_val <- if (is.null(referenced_works_count) || is.na(referenced_works_count)) {
+    0L
+  } else {
+    as.integer(referenced_works_count)
+  }
   fwci_val <- if (is.null(fwci) || (is.numeric(fwci) && is.na(fwci))) NA_real_ else as.numeric(fwci)
 
   # Normalize DOI to bare format for storage
   doi_val <- if (is.null(doi) || is.na(doi) || doi == "") NA_character_ else normalize_doi_bare(doi)
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO abstracts (id, notebook_id, paper_id, title, authors, abstract, keywords, year, venue, pdf_url, work_type, work_type_crossref, oa_status, is_oa, cited_by_count, referenced_works_count, fwci, doi)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(id, notebook_id, paper_id, title, authors_json, abstract_val, keywords_json, year_val, venue_val, pdf_url_val, work_type_val, work_type_crossref_val, oa_status_val, is_oa_val, cited_by_count_val, referenced_works_count_val, fwci_val, doi_val))
+  ",
+    list(
+      id,
+      notebook_id,
+      paper_id,
+      title,
+      authors_json,
+      abstract_val,
+      keywords_json,
+      year_val,
+      venue_val,
+      pdf_url_val,
+      work_type_val,
+      work_type_crossref_val,
+      oa_status_val,
+      is_oa_val,
+      cited_by_count_val,
+      referenced_works_count_val,
+      fwci_val,
+      doi_val
+    )
+  )
 
   id
 }
@@ -695,11 +900,14 @@ get_doi_backfill_status <- function(con) {
   has_doi <- dbGetQuery(con, "SELECT COUNT(*) as count FROM abstracts WHERE doi IS NOT NULL")$count
 
   # Count abstracts missing DOI (only those with OpenAlex paper_id)
-  missing_doi <- dbGetQuery(con, "
+  missing_doi <- dbGetQuery(
+    con,
+    "
     SELECT COUNT(*) as count
     FROM abstracts
     WHERE doi IS NULL AND paper_id LIKE 'W%'
-  ")$count
+  "
+  )$count
 
   list(
     total_papers = total,
@@ -720,12 +928,16 @@ get_doi_backfill_status <- function(con) {
 #' @return Number of papers updated with DOI
 backfill_dois <- function(con, email, api_key = NULL, batch_size = 50) {
   # Get papers missing DOI (only those with valid OpenAlex paper_id)
-  papers <- dbGetQuery(con, "
+  papers <- dbGetQuery(
+    con,
+    "
     SELECT id, paper_id
     FROM abstracts
     WHERE doi IS NULL AND paper_id LIKE 'W%'
     LIMIT ?
-  ", list(as.integer(batch_size)))
+  ",
+    list(as.integer(batch_size))
+  )
 
   if (nrow(papers) == 0) {
     return(0)
@@ -736,46 +948,52 @@ backfill_dois <- function(con, email, api_key = NULL, batch_size = 50) {
   filter_str <- paste0("openalex_id:", openalex_ids)
 
   # Fetch works from OpenAlex
-  tryCatch({
-    req <- build_openalex_request("works", email, api_key)
-    req <- req |> req_url_query(
-      filter = filter_str,
-      per_page = batch_size
-    )
+  tryCatch(
+    {
+      req <- build_openalex_request("works", email, api_key)
+      req <- req |>
+        req_url_query(
+          filter = filter_str,
+          per_page = batch_size
+        )
 
-    resp <- req_perform(req)
-    body <- resp_body_json(resp)
+      resp <- req_perform(req)
+      body <- resp_body_json(resp)
 
-    if (is.null(body$results) || length(body$results) == 0) {
+      if (is.null(body$results) || length(body$results) == 0) {
+        return(0)
+      }
+
+      # Update DOIs in database
+      update_count <- 0
+      for (work in body$results) {
+        if (is.null(work$id) || is.null(work$doi)) {
+          next
+        }
+
+        # Extract paper_id from OpenAlex URL (e.g., "https://openalex.org/W123" -> "W123")
+        work_id <- gsub("^https://openalex.org/", "", work$id)
+
+        # Extract and normalize DOI
+        doi_raw <- gsub("^https://doi.org/", "", work$doi)
+        doi_normalized <- normalize_doi_bare(doi_raw)
+
+        if (is.na(doi_normalized)) {
+          next
+        }
+
+        # Update database
+        dbExecute(con, "UPDATE abstracts SET doi = ? WHERE paper_id = ?", list(doi_normalized, work_id))
+        update_count <- update_count + 1
+      }
+
+      return(update_count)
+    },
+    error = function(e) {
+      warning("[backfill_dois] API error: ", e$message)
       return(0)
     }
-
-    # Update DOIs in database
-    update_count <- 0
-    for (work in body$results) {
-      if (is.null(work$id) || is.null(work$doi)) next
-
-      # Extract paper_id from OpenAlex URL (e.g., "https://openalex.org/W123" -> "W123")
-      work_id <- gsub("^https://openalex.org/", "", work$id)
-
-      # Extract and normalize DOI
-      doi_raw <- gsub("^https://doi.org/", "", work$doi)
-      doi_normalized <- normalize_doi_bare(doi_raw)
-
-      if (is.na(doi_normalized)) next
-
-      # Update database
-      dbExecute(con, "UPDATE abstracts SET doi = ? WHERE paper_id = ?",
-                list(doi_normalized, work_id))
-      update_count <- update_count + 1
-    }
-
-    return(update_count)
-
-  }, error = function(e) {
-    warning("[backfill_dois] API error: ", e$message)
-    return(0)
-  })
+  )
 }
 
 #' List abstracts in a notebook
@@ -786,9 +1004,12 @@ backfill_dois <- function(con, email, api_key = NULL, batch_size = 50) {
 list_abstracts <- function(con, notebook_id, sort_by = "year") {
   # Validate sort_by against enum to prevent SQL injection
   valid_sorts <- c("cited_by_count", "fwci", "referenced_works_count", "year")
-  if (!sort_by %in% valid_sorts) sort_by <- "year"
+  if (!sort_by %in% valid_sorts) {
+    sort_by <- "year"
+  }
 
-  order_clause <- switch(sort_by,
+  order_clause <- switch(
+    sort_by,
     cited_by_count = "cited_by_count DESC NULLS LAST",
     fwci = "fwci DESC NULLS LAST",
     referenced_works_count = "referenced_works_count DESC NULLS LAST",
@@ -796,9 +1017,16 @@ list_abstracts <- function(con, notebook_id, sort_by = "year") {
     "year DESC, created_at DESC"
   )
 
-  dbGetQuery(con, sprintf("
+  dbGetQuery(
+    con,
+    sprintf(
+      "
     SELECT * FROM abstracts WHERE notebook_id = ? ORDER BY %s
-  ", order_clause), list(notebook_id))
+  ",
+      order_clause
+    ),
+    list(notebook_id)
+  )
 }
 
 #' Save a setting to the database
@@ -807,10 +1035,14 @@ list_abstracts <- function(con, notebook_id, sort_by = "year") {
 #' @param value Setting value
 save_db_setting <- function(con, key, value) {
   value_json <- jsonlite::toJSON(value, auto_unbox = TRUE)
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO settings (key, value) VALUES (?, ?)
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
-  ", list(key, value_json))
+  ",
+    list(key, value_json)
+  )
 }
 
 #' Get a setting from the database
@@ -819,7 +1051,9 @@ save_db_setting <- function(con, key, value) {
 #' @return Setting value or NULL
 get_db_setting <- function(con, key) {
   result <- dbGetQuery(con, "SELECT value FROM settings WHERE key = ?", list(key))
-  if (nrow(result) == 0) return(NULL)
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   jsonlite::fromJSON(result$value[1])
 }
 
@@ -874,11 +1108,18 @@ get_refiner_embedding_cache <- function(con, paper_ids, embed_model, abstract_ha
   }
 
   placeholders <- paste(rep("?", length(paper_ids)), collapse = ", ")
-  cached <- dbGetQuery(con, sprintf("
+  cached <- dbGetQuery(
+    con,
+    sprintf(
+      "
     SELECT paper_id, embed_model, abstract_hash, embedding
     FROM refiner_embedding_cache
     WHERE embed_model = ? AND paper_id IN (%s)
-  ", placeholders), c(list(embed_model), as.list(paper_ids)))
+  ",
+      placeholders
+    ),
+    c(list(embed_model), as.list(paper_ids))
+  )
 
   if (!is.null(abstract_hashes) && nrow(cached) > 0) {
     expected_hashes <- unname(abstract_hashes[cached$paper_id])
@@ -894,22 +1135,28 @@ get_refiner_embedding_cache <- function(con, paper_ids, embed_model, abstract_ha
 #' @param cache_df Data frame with paper_id, embed_model, abstract_hash, embedding
 #' @return Number of cached rows written
 save_refiner_embedding_cache <- function(con, cache_df) {
-  if (is.null(cache_df) || nrow(cache_df) == 0) return(invisible(0L))
+  if (is.null(cache_df) || nrow(cache_df) == 0) {
+    return(invisible(0L))
+  }
 
   for (i in seq_len(nrow(cache_df))) {
-    DBI::dbExecute(con, "
+    DBI::dbExecute(
+      con,
+      "
       INSERT INTO refiner_embedding_cache (
         paper_id, embed_model, abstract_hash, embedding
       ) VALUES (?, ?, ?, ?)
       ON CONFLICT (paper_id, embed_model) DO UPDATE SET
         abstract_hash = EXCLUDED.abstract_hash,
         embedding = EXCLUDED.embedding
-    ", list(
-      as.character(cache_df$paper_id[i]),
-      as.character(cache_df$embed_model[i]),
-      as.character(cache_df$abstract_hash[i]),
-      as.character(cache_df$embedding[i])
-    ))
+    ",
+      list(
+        as.character(cache_df$paper_id[i]),
+        as.character(cache_df$embed_model[i]),
+        as.character(cache_df$abstract_hash[i]),
+        as.character(cache_df$embedding[i])
+      )
+    )
   }
 
   invisible(nrow(cache_df))
@@ -928,16 +1175,27 @@ save_refiner_embedding_cache <- function(con, cache_df) {
 #' @param timeout_chat Timeout in seconds for chat completions
 #' @param timeout_embed Timeout in seconds for embeddings
 #' @return The provider ID
-save_provider <- function(con, id, name, base_url, api_key = NULL,
-                          provider_type = "openai-compatible",
-                          timeout_chat = 300L, timeout_embed = 600L) {
+save_provider <- function(
+  con,
+  id,
+  name,
+  base_url,
+  api_key = NULL,
+  provider_type = "openai-compatible",
+  timeout_chat = 300L,
+  timeout_embed = 600L
+) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "providers"), error = function(e) FALSE)
-  if (!has_table) return(id)
+  if (!has_table) {
+    return(id)
+  }
 
   # DuckDB can't bind NULL in param lists — use NA_character_ for NULL api_key
   api_key_val <- if (is.null(api_key)) NA_character_ else api_key
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO providers (id, name, base_url, api_key, provider_type, timeout_chat, timeout_embed)
     VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
@@ -947,8 +1205,9 @@ save_provider <- function(con, id, name, base_url, api_key = NULL,
       provider_type = EXCLUDED.provider_type,
       timeout_chat = EXCLUDED.timeout_chat,
       timeout_embed = EXCLUDED.timeout_embed
-  ", list(id, name, base_url, api_key_val, provider_type,
-          as.integer(timeout_chat), as.integer(timeout_embed)))
+  ",
+    list(id, name, base_url, api_key_val, provider_type, as.integer(timeout_chat), as.integer(timeout_embed))
+  )
 
   id
 }
@@ -961,10 +1220,15 @@ get_providers <- function(con) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "providers"), error = function(e) FALSE)
   if (!has_table) {
     return(data.frame(
-      id = character(), name = character(), base_url = character(),
-      api_key = character(), provider_type = character(),
-      timeout_chat = integer(), timeout_embed = integer(),
-      is_default = logical(), created_at = character(),
+      id = character(),
+      name = character(),
+      base_url = character(),
+      api_key = character(),
+      provider_type = character(),
+      timeout_chat = integer(),
+      timeout_embed = integer(),
+      is_default = logical(),
+      created_at = character(),
       stringsAsFactors = FALSE
     ))
   }
@@ -979,10 +1243,14 @@ get_providers <- function(con) {
 #' @return Named list of provider fields, or NULL if not found
 get_provider <- function(con, id) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "providers"), error = function(e) FALSE)
-  if (!has_table) return(NULL)
+  if (!has_table) {
+    return(NULL)
+  }
 
   row <- dbGetQuery(con, "SELECT * FROM providers WHERE id = ?", list(id))
-  if (nrow(row) == 0) return(NULL)
+  if (nrow(row) == 0) {
+    return(NULL)
+  }
 
   as.list(row[1, ])
 }
@@ -994,11 +1262,15 @@ get_provider <- function(con, id) {
 #' @return logical — TRUE if deleted, FALSE if not found or is default
 delete_provider <- function(con, id) {
   has_table <- tryCatch(DBI::dbExistsTable(con, "providers"), error = function(e) FALSE)
-  if (!has_table) return(FALSE)
+  if (!has_table) {
+    return(FALSE)
+  }
 
   # Don't allow deleting the default provider
   provider <- get_provider(con, id)
-  if (is.null(provider)) return(FALSE)
+  if (is.null(provider)) {
+    return(FALSE)
+  }
   if (isTRUE(provider$is_default)) {
     stop("Cannot delete the default provider '", provider$name, "'")
   }
@@ -1053,7 +1325,9 @@ update_notebook <- function(con, id, search_query = NULL, search_filters = NULL,
     params <- c(params, list(excluded_json))
   }
 
-  if (length(updates) == 0) return(TRUE)
+  if (length(updates) == 0) {
+    return(TRUE)
+  }
 
   # Always update timestamp
   updates <- c(updates, "updated_at = CURRENT_TIMESTAMP")
@@ -1085,7 +1359,8 @@ get_chunks_for_documents <- function(con, document_ids) {
 
   # Build parameterized query
   placeholders <- paste(rep("?", length(document_ids)), collapse = ", ")
-  query <- sprintf("
+  query <- sprintf(
+    "
     SELECT
       c.id,
       c.source_id,
@@ -1098,7 +1373,9 @@ get_chunks_for_documents <- function(con, document_ids) {
     JOIN documents d ON c.source_id = d.id
     WHERE c.source_id IN (%s)
     ORDER BY d.filename, c.chunk_index
-  ", placeholders)
+  ",
+    placeholders
+  )
 
   dbGetQuery(con, query, as.list(document_ids))
 }
@@ -1117,15 +1394,24 @@ get_chunks_for_documents <- function(con, document_ids) {
 #' @param ragnar_store_path Path to ragnar store database (NULL to derive from notebook_id)
 #' @param section_filter Optional character vector of section hints to filter by (e.g., c("conclusion", "future_work"))
 #' @return Data frame of matching chunks with source info
-rerank_retrieval_candidates <- function(results, query, limit, provider = NULL,
-                                        config = NULL, rerank_context = "background") {
-  if (!is.data.frame(results) || nrow(results) == 0) return(results)
-  if (is.null(provider) || is.null(provider$api_key) ||
-      isTRUE(is.na(provider$api_key)) || !nzchar(provider$api_key)) {
+rerank_retrieval_candidates <- function(
+  results,
+  query,
+  limit,
+  provider = NULL,
+  config = NULL,
+  rerank_context = "background"
+) {
+  if (!is.data.frame(results) || nrow(results) == 0) {
+    return(results)
+  }
+  if (is.null(provider) || is.null(provider$api_key) || isTRUE(is.na(provider$api_key)) || !nzchar(provider$api_key)) {
     return(head(results, limit))
   }
-  if (exists("get_setting", mode = "function") &&
-      isFALSE(get_setting(config, "app", "rerank"))) {
+  if (
+    exists("get_setting", mode = "function") &&
+      isFALSE(get_setting(config, "app", "rerank"))
+  ) {
     return(head(results, limit))
   }
   if (!exists("rerank", mode = "function")) {
@@ -1136,44 +1422,51 @@ rerank_retrieval_candidates <- function(results, query, limit, provider = NULL,
   coalesce <- function(x, y) {
     if (is.null(x) || length(x) == 0 || is.na(x) || !nzchar(x)) y else x
   }
-  rerank_model <- tryCatch({
-    if (exists("resolve_model_for_operation", mode = "function")) {
-      resolve_model_for_operation(config, "rerank")
-    } else {
+  rerank_model <- tryCatch(
+    {
+      if (exists("resolve_model_for_operation", mode = "function")) {
+        resolve_model_for_operation(config, "rerank")
+      } else {
+        if (exists("get_setting", mode = "function")) {
+          coalesce(get_setting(config, "defaults", "rerank_model"), "cohere/rerank-4-fast")
+        } else {
+          "cohere/rerank-4-fast"
+        }
+      }
+    },
+    error = function(e) {
       if (exists("get_setting", mode = "function")) {
         coalesce(get_setting(config, "defaults", "rerank_model"), "cohere/rerank-4-fast")
       } else {
         "cohere/rerank-4-fast"
       }
     }
-  }, error = function(e) {
-    if (exists("get_setting", mode = "function")) {
-      coalesce(get_setting(config, "defaults", "rerank_model"), "cohere/rerank-4-fast")
-    } else {
-      "cohere/rerank-4-fast"
-    }
-  })
+  )
 
-  documents <- vapply(seq_len(nrow(results)), function(i) {
-    source_type <- if ("source_type" %in% names(results)) results$source_type[i] else NA_character_
-    source_id <- if ("source_id" %in% names(results)) results$source_id[i] else NA_character_
-    source_bits <- c(
-      source_type,
-      source_id,
-      if ("page_range" %in% names(results) && !is.na(results$page_range[i])) {
-        paste0("pages ", results$page_range[i])
-      } else {
-        NA_character_
-      },
-      if ("section_hint" %in% names(results) && !is.na(results$section_hint[i])) {
-        paste0("section ", results$section_hint[i])
-      } else {
-        NA_character_
-      }
-    )
-    source_bits <- source_bits[!is.na(source_bits) & nzchar(source_bits)]
-    paste0("[", paste(source_bits, collapse = " | "), "]\n", results$content[i])
-  }, character(1))
+  documents <- vapply(
+    seq_len(nrow(results)),
+    function(i) {
+      source_type <- if ("source_type" %in% names(results)) results$source_type[i] else NA_character_
+      source_id <- if ("source_id" %in% names(results)) results$source_id[i] else NA_character_
+      source_bits <- c(
+        source_type,
+        source_id,
+        if ("page_range" %in% names(results) && !is.na(results$page_range[i])) {
+          paste0("pages ", results$page_range[i])
+        } else {
+          NA_character_
+        },
+        if ("section_hint" %in% names(results) && !is.na(results$section_hint[i])) {
+          paste0("section ", results$section_hint[i])
+        } else {
+          NA_character_
+        }
+      )
+      source_bits <- source_bits[!is.na(source_bits) & nzchar(source_bits)]
+      paste0("[", paste(source_bits, collapse = " | "), "]\n", results$content[i])
+    },
+    character(1)
+  )
 
   ranked <- rerank(provider$api_key, rerank_model, query, documents, top_n = limit)
   fallback <- isTRUE(attr(ranked, "rerank_fallback"))
@@ -1202,17 +1495,21 @@ rerank_retrieval_candidates <- function(results, query, limit, provider = NULL,
   out
 }
 
-search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
-                                  candidate_limit = 40,
-                                  ragnar_store = NULL,
-                                  ragnar_store_path = NULL,
-                                  section_filter = NULL,
-                                  provider = NULL,
-                                  embed_model = "openai/text-embedding-3-small",
-                                  config = NULL,
-                                  session_id = NULL,
-                                  rerank_context = "background") {
-
+search_chunks_hybrid <- function(
+  con,
+  query,
+  notebook_id = NULL,
+  limit = 12,
+  candidate_limit = 40,
+  ragnar_store = NULL,
+  ragnar_store_path = NULL,
+  section_filter = NULL,
+  provider = NULL,
+  embed_model = "openai/text-embedding-3-small",
+  config = NULL,
+  session_id = NULL,
+  rerank_context = "background"
+) {
   # Derive store path from notebook_id if not provided (Phase 22: per-notebook stores)
   if (is.null(ragnar_store_path) && !is.null(notebook_id)) {
     ragnar_store_path <- get_notebook_ragnar_path(notebook_id)
@@ -1238,9 +1535,12 @@ search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
 
     if (!is.null(store)) {
       # Debug: check chunk count in store
-      chunk_count <- tryCatch({
-        DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
-      }, error = function(e) NA)
+      chunk_count <- tryCatch(
+        {
+          DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
+        },
+        error = function(e) NA
+      )
       message("[search_chunks_hybrid] Store has ", chunk_count, " chunks, provider present: ", has_provider)
 
       # Query reformulation: generate variants if enabled
@@ -1256,12 +1556,15 @@ search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
         # Default to enabled (TRUE) when neither DB nor config specifies a value
         if (!isFALSE(reformulation_enabled)) {
           chat_model <- resolve_model_for_operation(config, "query_reformulation")
-          search_queries <- tryCatch({
-            generate_query_variants(query, provider, chat_model, con, session_id)
-          }, error = function(e) {
-            message("[search_chunks_hybrid] Query reformulation failed: ", e$message)
-            query
-          })
+          search_queries <- tryCatch(
+            {
+              generate_query_variants(query, provider, chat_model, con, session_id)
+            },
+            error = function(e) {
+              message("[search_chunks_hybrid] Query reformulation failed: ", e$message)
+              query
+            }
+          )
           if (length(search_queries) > 1) {
             message("[search_chunks_hybrid] Reformulated into ", length(search_queries), " queries")
           }
@@ -1269,49 +1572,67 @@ search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
       }
 
       raw_top_k <- max(as.integer(candidate_limit) * 2L, as.integer(limit) * 2L)
-      results <- tryCatch({
-        retrieve_with_ragnar(store, search_queries, top_k = raw_top_k, con = con)
-      }, error = function(e) {
-        message("[search_chunks_hybrid] ragnar retrieve failed: ", e$message)
-        NULL
-      })
-      message("[search_chunks_hybrid] retrieve returned ", if (is.null(results)) "NULL" else paste0(nrow(results), " rows"))
+      results <- tryCatch(
+        {
+          retrieve_with_ragnar(store, search_queries, top_k = raw_top_k, con = con)
+        },
+        error = function(e) {
+          message("[search_chunks_hybrid] ragnar retrieve failed: ", e$message)
+          NULL
+        }
+      )
+      message(
+        "[search_chunks_hybrid] retrieve returned ",
+        if (is.null(results)) "NULL" else paste0(nrow(results), " rows")
+      )
 
       if (!is.null(results) && nrow(results) > 0) {
         # Filter by notebook if specified
         if (!is.null(notebook_id)) {
           # Get stable document IDs and legacy filenames for this notebook
-          notebook_docs <- dbGetQuery(con, "
+          notebook_docs <- dbGetQuery(
+            con,
+            "
             SELECT id, filename FROM documents WHERE notebook_id = ?
-          ", list(notebook_id))
+          ",
+            list(notebook_id)
+          )
 
           # Get abstract IDs for this notebook
-          notebook_abstracts <- dbGetQuery(con, "
+          notebook_abstracts <- dbGetQuery(
+            con,
+            "
             SELECT id FROM abstracts WHERE notebook_id = ?
-          ", list(notebook_id))
+          ",
+            list(notebook_id)
+          )
 
           # Filter results to only include items from this notebook
-          keep_rows <- vapply(seq_len(nrow(results)), function(i) {
-            origin <- results$origin[i]
-            source_type <- if ("source_type" %in% names(results)) results$source_type[i] else NA_character_
-            source_id <- if ("source_id" %in% names(results)) results$source_id[i] else NA_character_
-            if (identical(source_type, "abstract") || grepl("^abstract:", origin)) {
-              # Extract abstract ID (strip prefix and any pipe-delimited metadata)
-              abstract_id <- if (!is.na(source_id) && nzchar(source_id)) {
-                source_id
+          keep_rows <- vapply(
+            seq_len(nrow(results)),
+            function(i) {
+              origin <- results$origin[i]
+              source_type <- if ("source_type" %in% names(results)) results$source_type[i] else NA_character_
+              source_id <- if ("source_id" %in% names(results)) results$source_id[i] else NA_character_
+              if (identical(source_type, "abstract") || grepl("^abstract:", origin)) {
+                # Extract abstract ID (strip prefix and any pipe-delimited metadata)
+                abstract_id <- if (!is.na(source_id) && nzchar(source_id)) {
+                  source_id
+                } else {
+                  sub("\\|.*$", "", sub("^abstract:", "", origin))
+                }
+                as.character(abstract_id) %in% as.character(notebook_abstracts$id)
               } else {
-                sub("\\|.*$", "", sub("^abstract:", "", origin))
+                if (!is.na(source_id) && nzchar(source_id)) {
+                  return(as.character(source_id) %in% as.character(notebook_docs$id))
+                }
+                # Legacy fallback: check if document filename belongs to this notebook
+                doc_name <- results$doc_name[i]
+                !is.na(doc_name) && doc_name %in% notebook_docs$filename
               }
-              as.character(abstract_id) %in% as.character(notebook_abstracts$id)
-            } else {
-              if (!is.na(source_id) && nzchar(source_id)) {
-                return(as.character(source_id) %in% as.character(notebook_docs$id))
-              }
-              # Legacy fallback: check if document filename belongs to this notebook
-              doc_name <- results$doc_name[i]
-              !is.na(doc_name) && doc_name %in% notebook_docs$filename
-            }
-          }, logical(1))
+            },
+            logical(1)
+          )
 
           message("[search_chunks_hybrid] Filter: ", sum(keep_rows), "/", length(keep_rows), " rows kept")
           if (nrow(results) > 0) {
@@ -1338,34 +1659,52 @@ search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
             content_list <- results$content
             if (length(content_list) > 0) {
               # Use first 100 chars of content for matching (more robust than full content)
-              content_prefixes <- vapply(content_list, function(x) {
-                substr(as.character(x), 1, 100)
-              }, FUN.VALUE = character(1))
+              content_prefixes <- vapply(
+                content_list,
+                function(x) {
+                  substr(as.character(x), 1, 100)
+                },
+                FUN.VALUE = character(1)
+              )
 
               # Query chunks for section hints (graceful: if no section_hint column exists, this will fail gracefully)
-              tryCatch({
-                placeholders <- paste(rep("?", length(content_prefixes)), collapse = ", ")
-                section_hints <- dbGetQuery(con, sprintf("
+              tryCatch(
+                {
+                  placeholders <- paste(rep("?", length(content_prefixes)), collapse = ", ")
+                  section_hints <- dbGetQuery(
+                    con,
+                    sprintf(
+                      "
                   SELECT DISTINCT substr(content, 1, 100) as content_prefix, section_hint
                   FROM chunks
                   WHERE substr(content, 1, 100) IN (%s)
-                ", placeholders), as.list(content_prefixes))
+                ",
+                      placeholders
+                    ),
+                    as.list(content_prefixes)
+                  )
 
-                # Add section_hint to results by matching prefixes
-                results$section_hint <- vapply(seq_len(nrow(results)), function(i) {
-                  prefix <- substr(results$content[i], 1, 100)
-                  match_idx <- which(section_hints$content_prefix == prefix)
-                  if (length(match_idx) > 0) {
-                    section_hints$section_hint[match_idx[1]]
-                  } else {
-                    "general"  # Default if no match found
-                  }
-                }, FUN.VALUE = character(1))
-              }, error = function(e) {
-                # If section_hint column doesn't exist yet, set all to "general" (graceful degradation)
-                message("[search_chunks_hybrid] section_hint column not found, skipping section filter")
-                results$section_hint <<- rep("general", nrow(results))
-              })
+                  # Add section_hint to results by matching prefixes
+                  results$section_hint <- vapply(
+                    seq_len(nrow(results)),
+                    function(i) {
+                      prefix <- substr(results$content[i], 1, 100)
+                      match_idx <- which(section_hints$content_prefix == prefix)
+                      if (length(match_idx) > 0) {
+                        section_hints$section_hint[match_idx[1]]
+                      } else {
+                        "general" # Default if no match found
+                      }
+                    },
+                    FUN.VALUE = character(1)
+                  )
+                },
+                error = function(e) {
+                  # If section_hint column doesn't exist yet, set all to "general" (graceful degradation)
+                  message("[search_chunks_hybrid] section_hint column not found, skipping section filter")
+                  results$section_hint <<- rep("general", nrow(results))
+                }
+              )
             }
           }
 
@@ -1384,9 +1723,16 @@ search_chunks_hybrid <- function(con, query, notebook_id = NULL, limit = 12,
             # Fetch titles from database
             if (length(abstract_ids) > 0) {
               placeholders <- paste(rep("?", length(abstract_ids)), collapse = ", ")
-              titles_df <- dbGetQuery(con, sprintf("
+              titles_df <- dbGetQuery(
+                con,
+                sprintf(
+                  "
                 SELECT id, title FROM abstracts WHERE id IN (%s)
-              ", placeholders), as.list(abstract_ids))
+              ",
+                  placeholders
+                ),
+                as.list(abstract_ids)
+              )
 
               # Update abstract_title for matching rows
               for (i in seq_len(nrow(results))) {
@@ -1454,7 +1800,9 @@ get_quality_cache_meta <- function(con, source = NULL) {
     dbGetQuery(con, "SELECT * FROM quality_cache_meta")
   } else {
     result <- dbGetQuery(con, "SELECT * FROM quality_cache_meta WHERE source = ?", list(source))
-    if (nrow(result) == 0) return(NULL)
+    if (nrow(result) == 0) {
+      return(NULL)
+    }
     result
   }
 }
@@ -1466,13 +1814,17 @@ get_quality_cache_meta <- function(con, source = NULL) {
 update_quality_cache_meta <- function(con, source, record_count) {
   # Use now() for DuckDB timestamp
   now_ts <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO quality_cache_meta (source, last_updated, record_count)
     VALUES (?, ?, ?)
     ON CONFLICT (source) DO UPDATE SET
       last_updated = EXCLUDED.last_updated,
       record_count = EXCLUDED.record_count
-  ", list(source, now_ts, as.integer(record_count)))
+  ",
+    list(source, now_ts, as.integer(record_count))
+  )
 }
 
 #' Clear and repopulate predatory publishers cache
@@ -1486,7 +1838,9 @@ cache_predatory_publishers <- function(con, publishers, normalize_fn) {
   # Clear existing data
   dbExecute(con, "DELETE FROM predatory_publishers")
 
-  if (nrow(publishers) == 0) return(0)
+  if (nrow(publishers) == 0) {
+    return(0)
+  }
 
   # Prepare data frame for bulk insert
   publishers_clean <- data.frame(
@@ -1515,7 +1869,9 @@ cache_predatory_journals <- function(con, journals, normalize_fn) {
   # Clear existing data
   dbExecute(con, "DELETE FROM predatory_journals")
 
-  if (nrow(journals) == 0) return(0)
+  if (nrow(journals) == 0) {
+    return(0)
+  }
 
   # Prepare data frame for bulk insert
   if (!"is_hijacked" %in% names(journals)) {
@@ -1569,26 +1925,32 @@ cache_retracted_papers <- function(con, papers) {
   papers_clean <- papers_clean[!duplicated(papers_clean$doi), ]
 
   # Bulk insert using DuckDB's native support
-  tryCatch({
-    # Use temporary table + INSERT to handle the primary key
-    dbWriteTable(con, "retracted_papers_temp", papers_clean, overwrite = TRUE)
+  tryCatch(
+    {
+      # Use temporary table + INSERT to handle the primary key
+      dbWriteTable(con, "retracted_papers_temp", papers_clean, overwrite = TRUE)
 
-    dbExecute(con, "
+      dbExecute(
+        con,
+        "
       INSERT INTO retracted_papers (doi, title, retraction_date, reason, updated_at)
       SELECT doi, title, retraction_date, reason, updated_at
       FROM retracted_papers_temp
       ON CONFLICT (doi) DO NOTHING
-    ")
+    "
+      )
 
-    dbExecute(con, "DROP TABLE IF EXISTS retracted_papers_temp")
+      dbExecute(con, "DROP TABLE IF EXISTS retracted_papers_temp")
 
-    inserted <- nrow(papers_clean)
-    message("[quality_cache] Bulk insert completed: ", inserted, " records")
-  }, error = function(e) {
-    message("[quality_cache] Bulk insert error: ", e$message)
-    dbExecute(con, "DROP TABLE IF EXISTS retracted_papers_temp")
-    stop(e)
-  })
+      inserted <- nrow(papers_clean)
+      message("[quality_cache] Bulk insert completed: ", inserted, " records")
+    },
+    error = function(e) {
+      message("[quality_cache] Bulk insert error: ", e$message)
+      dbExecute(con, "DROP TABLE IF EXISTS retracted_papers_temp")
+      stop(e)
+    }
+  )
 
   update_quality_cache_meta(con, "retraction_watch", inserted)
   inserted
@@ -1599,11 +1961,17 @@ cache_retracted_papers <- function(con, papers) {
 #' @param doi DOI to check
 #' @return TRUE if retracted, FALSE otherwise
 is_paper_retracted <- function(con, doi) {
-  if (is.null(doi) || is.na(doi) || doi == "") return(FALSE)
+  if (is.null(doi) || is.na(doi) || doi == "") {
+    return(FALSE)
+  }
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT 1 FROM retracted_papers WHERE doi = ? LIMIT 1
-  ", list(doi))
+  ",
+    list(doi)
+  )
 
   nrow(result) > 0
 }
@@ -1614,13 +1982,19 @@ is_paper_retracted <- function(con, doi) {
 #' @param normalize_fn Function to normalize names
 #' @return TRUE if predatory, FALSE otherwise
 is_journal_predatory <- function(con, journal_name, normalize_fn) {
-  if (is.null(journal_name) || is.na(journal_name) || journal_name == "") return(FALSE)
+  if (is.null(journal_name) || is.na(journal_name) || journal_name == "") {
+    return(FALSE)
+  }
 
   normalized <- normalize_fn(journal_name)
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT 1 FROM predatory_journals WHERE name_normalized = ? LIMIT 1
-  ", list(normalized))
+  ",
+    list(normalized)
+  )
 
   nrow(result) > 0
 }
@@ -1631,13 +2005,19 @@ is_journal_predatory <- function(con, journal_name, normalize_fn) {
 #' @param normalize_fn Function to normalize names
 #' @return TRUE if predatory, FALSE otherwise
 is_publisher_predatory <- function(con, publisher_name, normalize_fn) {
-  if (is.null(publisher_name) || is.na(publisher_name) || publisher_name == "") return(FALSE)
+  if (is.null(publisher_name) || is.na(publisher_name) || publisher_name == "") {
+    return(FALSE)
+  }
 
   normalized <- normalize_fn(publisher_name)
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT 1 FROM predatory_publishers WHERE name_normalized = ? LIMIT 1
-  ", list(normalized))
+  ",
+    list(normalized)
+  )
 
   nrow(result) > 0
 }
@@ -1764,10 +2144,13 @@ get_cached_topics <- function(con, max_age_days = 30) {
 
   # Cache is fresh, return topics
   message("[topic_cache] Returning cached topics (", round(age_days, 1), " days old)")
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM topics
     ORDER BY domain_name, field_name, subfield_name, display_name
-  ")
+  "
+  )
 }
 
 #' Get hierarchy choices for Shiny selectInput
@@ -1778,68 +2161,91 @@ get_cached_topics <- function(con, max_age_days = 30) {
 get_hierarchy_choices <- function(con, level = "domain", parent_id = NULL) {
   if (level == "domain") {
     # Get all unique domains
-    result <- dbGetQuery(con, "
+    result <- dbGetQuery(
+      con,
+      "
       SELECT DISTINCT domain_id, domain_name
       FROM topics
       WHERE domain_id IS NOT NULL
       ORDER BY domain_name
-    ")
+    "
+    )
 
-    if (nrow(result) == 0) return(character(0))
+    if (nrow(result) == 0) {
+      return(character(0))
+    }
 
     # Return named vector: values are IDs, names are display names
     setNames(result$domain_id, result$domain_name)
-
   } else if (level == "field") {
     # Fields require a parent domain ID
-    if (is.null(parent_id)) return(character(0))
+    if (is.null(parent_id)) {
+      return(character(0))
+    }
 
-    result <- dbGetQuery(con, "
+    result <- dbGetQuery(
+      con,
+      "
       SELECT DISTINCT field_id, field_name
       FROM topics
       WHERE domain_id = ? AND field_id IS NOT NULL
       ORDER BY field_name
-    ", list(parent_id))
+    ",
+      list(parent_id)
+    )
 
-    if (nrow(result) == 0) return(character(0))
+    if (nrow(result) == 0) {
+      return(character(0))
+    }
 
     setNames(result$field_id, result$field_name)
-
   } else if (level == "subfield") {
     # Subfields require a parent field ID
-    if (is.null(parent_id)) return(character(0))
+    if (is.null(parent_id)) {
+      return(character(0))
+    }
 
-    result <- dbGetQuery(con, "
+    result <- dbGetQuery(
+      con,
+      "
       SELECT DISTINCT subfield_id, subfield_name
       FROM topics
       WHERE field_id = ? AND subfield_id IS NOT NULL
       ORDER BY subfield_name
-    ", list(parent_id))
+    ",
+      list(parent_id)
+    )
 
-    if (nrow(result) == 0) return(character(0))
+    if (nrow(result) == 0) {
+      return(character(0))
+    }
 
     setNames(result$subfield_id, result$subfield_name)
-
   } else if (level == "topic") {
     # Topics require a parent subfield ID
-    if (is.null(parent_id)) return(character(0))
+    if (is.null(parent_id)) {
+      return(character(0))
+    }
 
-    result <- dbGetQuery(con, "
+    result <- dbGetQuery(
+      con,
+      "
       SELECT topic_id, display_name, works_count
       FROM topics
       WHERE subfield_id = ?
       ORDER BY display_name
-    ", list(parent_id))
+    ",
+      list(parent_id)
+    )
 
-    if (nrow(result) == 0) return(character(0))
+    if (nrow(result) == 0) {
+      return(character(0))
+    }
 
     # Format labels as "Name (N works)" with thousands separator
-    labels <- sprintf("%s (%s works)",
-                     result$display_name,
-                     format(result$works_count, big.mark = ","))
+    labels <- sprintf("%s (%s works)", result$display_name, format(result$works_count, big.mark = ","))
 
     setNames(result$topic_id, labels)
-
   } else {
     # Invalid level
     return(character(0))
@@ -1867,18 +2273,25 @@ add_blocked_journal <- function(con, journal_name) {
   next_id <- max_id_result$max_id[1] + 1
 
   # Insert using ON CONFLICT to prevent duplicates
-  tryCatch({
-    dbExecute(con, "
+  tryCatch(
+    {
+      dbExecute(
+        con,
+        "
       INSERT INTO blocked_journals (id, journal_name, journal_name_normalized)
       VALUES (?, ?, ?)
       ON CONFLICT (journal_name_normalized) DO NOTHING
-    ", list(as.integer(next_id), journal_name, journal_name_normalized))
+    ",
+        list(as.integer(next_id), journal_name, journal_name_normalized)
+      )
 
-    TRUE
-  }, error = function(e) {
-    message("[db] Failed to add blocked journal: ", e$message)
-    FALSE
-  })
+      TRUE
+    },
+    error = function(e) {
+      message("[db] Failed to add blocked journal: ", e$message)
+      FALSE
+    }
+  )
 }
 
 #' Remove a journal from the blocklist
@@ -1898,11 +2311,14 @@ remove_blocked_journal <- function(con, id) {
 #' @param con DuckDB connection
 #' @return Data frame of blocked journals (id, journal_name, journal_name_normalized, added_at)
 list_blocked_journals <- function(con) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT id, journal_name, journal_name_normalized, added_at
     FROM blocked_journals
     ORDER BY added_at DESC
-  ")
+  "
+  )
 }
 
 #' Check if a journal is in the blocklist (single check)
@@ -1916,9 +2332,13 @@ is_journal_blocked <- function(con, journal_name) {
 
   journal_name_normalized <- normalize_name(journal_name)
 
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT 1 FROM blocked_journals WHERE journal_name_normalized = ? LIMIT 1
-  ", list(journal_name_normalized))
+  ",
+    list(journal_name_normalized)
+  )
 
   nrow(result) > 0
 }
@@ -1951,9 +2371,21 @@ get_blocked_journals_set <- function(con) {
 #' @param seed_paper_ids Optional character vector of seed paper IDs (for multi-seed networks)
 #' @param source_notebook_id Optional notebook ID that created this network
 #' @return Network ID
-save_network <- function(con, id = NULL, name, seed_paper_id, seed_paper_title,
-                          direction, depth, node_limit, palette, nodes_df, edges_df,
-                          seed_paper_ids = NULL, source_notebook_id = NULL) {
+save_network <- function(
+  con,
+  id = NULL,
+  name,
+  seed_paper_id,
+  seed_paper_title,
+  direction,
+  depth,
+  node_limit,
+  palette,
+  nodes_df,
+  edges_df,
+  seed_paper_ids = NULL,
+  source_notebook_id = NULL
+) {
   # Generate ID if not provided
   if (is.null(id)) {
     id <- uuid::UUIDgenerate()
@@ -1967,12 +2399,25 @@ save_network <- function(con, id = NULL, name, seed_paper_id, seed_paper_title,
   }
 
   # Insert network metadata
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO citation_networks (id, name, seed_paper_id, seed_paper_title, direction, depth, node_limit, palette, seed_paper_ids, source_notebook_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(id, name, seed_paper_id, seed_paper_title, direction,
-          as.integer(depth), as.integer(node_limit), palette, seed_ids_json,
-          source_notebook_id %||% NA_character_))
+  ",
+    list(
+      id,
+      name,
+      seed_paper_id,
+      seed_paper_title,
+      direction,
+      as.integer(depth),
+      as.integer(node_limit),
+      palette,
+      seed_ids_json,
+      source_notebook_id %||% NA_character_
+    )
+  )
 
   # Prepare nodes for bulk insert
   if (nrow(nodes_df) > 0) {
@@ -1989,7 +2434,9 @@ save_network <- function(con, id = NULL, name, seed_paper_id, seed_paper_title,
       x_position = as.numeric(nodes_df$x),
       y_position = as.numeric(nodes_df$y),
       is_overlap = as.logical(if (!is.null(nodes_df$is_overlap)) nodes_df$is_overlap else rep(FALSE, nrow(nodes_df))),
-      community = as.character(if (!is.null(nodes_df$community)) nodes_df$community else rep(NA_character_, nrow(nodes_df))),
+      community = as.character(
+        if (!is.null(nodes_df$community)) nodes_df$community else rep(NA_character_, nrow(nodes_df))
+      ),
       stringsAsFactors = FALSE
     )
 
@@ -2020,9 +2467,13 @@ save_network <- function(con, id = NULL, name, seed_paper_id, seed_paper_title,
 #' @return List with metadata, nodes, edges, or NULL if not found
 load_network <- function(con, network_id) {
   # Load network metadata
-  metadata <- dbGetQuery(con, "
+  metadata <- dbGetQuery(
+    con,
+    "
     SELECT * FROM citation_networks WHERE id = ?
-  ", list(network_id))
+  ",
+    list(network_id)
+  )
 
   if (nrow(metadata) == 0) {
     return(NULL)
@@ -2038,9 +2489,13 @@ load_network <- function(con, network_id) {
   }
 
   # Load nodes
-  nodes <- dbGetQuery(con, "
+  nodes <- dbGetQuery(
+    con,
+    "
     SELECT * FROM network_nodes WHERE network_id = ?
-  ", list(network_id))
+  ",
+    list(network_id)
+  )
 
   # Handle missing columns (old networks created before migration)
   if (!"is_overlap" %in% colnames(nodes)) {
@@ -2051,9 +2506,13 @@ load_network <- function(con, network_id) {
   }
 
   # Load edges
-  edges <- dbGetQuery(con, "
+  edges <- dbGetQuery(
+    con,
+    "
     SELECT * FROM network_edges WHERE network_id = ?
-  ", list(network_id))
+  ",
+    list(network_id)
+  )
 
   list(
     metadata = metadata,
@@ -2067,11 +2526,14 @@ load_network <- function(con, network_id) {
 #' @param con DuckDB connection
 #' @return Data frame with id, name, seed_paper_title, created_at
 list_networks <- function(con) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT id, name, seed_paper_title, created_at
     FROM citation_networks
     ORDER BY updated_at DESC
-  ")
+  "
+  )
 }
 
 #' Delete a citation network
@@ -2100,20 +2562,26 @@ delete_network <- function(con, network_id) {
 #' @param network_id Network ID
 #' @param nodes_df Data frame with paper_id, x_position, y_position columns
 update_network_positions <- function(con, network_id, nodes_df) {
-  if (nrow(nodes_df) == 0) return(invisible(NULL))
+  if (nrow(nodes_df) == 0) {
+    return(invisible(NULL))
+  }
 
   # Update each node's position
   for (i in seq_len(nrow(nodes_df))) {
-    dbExecute(con, "
+    dbExecute(
+      con,
+      "
       UPDATE network_nodes
       SET x_position = ?, y_position = ?
       WHERE network_id = ? AND paper_id = ?
-    ", list(
-      as.numeric(nodes_df$x_position[i]),
-      as.numeric(nodes_df$y_position[i]),
-      network_id,
-      as.character(nodes_df$paper_id[i])
-    ))
+    ",
+      list(
+        as.numeric(nodes_df$x_position[i]),
+        as.numeric(nodes_df$y_position[i]),
+        network_id,
+        as.character(nodes_df$paper_id[i])
+      )
+    )
   }
 
   invisible(NULL)
@@ -2128,13 +2596,17 @@ update_network_positions <- function(con, network_id, nodes_df) {
 #' @param notebook_id Notebook ID
 #' @return Data frame with columns year (INTEGER) and count (INTEGER)
 get_year_distribution <- function(con, notebook_id) {
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT year, COUNT(*) AS count
     FROM abstracts
     WHERE notebook_id = ? AND year IS NOT NULL
     GROUP BY year
     ORDER BY year
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 
   if (nrow(result) == 0) {
     return(data.frame(year = integer(), count = integer(), stringsAsFactors = FALSE))
@@ -2148,11 +2620,15 @@ get_year_distribution <- function(con, notebook_id) {
 #' @param notebook_id Notebook ID
 #' @return Integer count
 get_unknown_year_count <- function(con, notebook_id) {
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT COUNT(*) AS n
     FROM abstracts
     WHERE notebook_id = ? AND year IS NULL
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 
   result$n[1]
 }
@@ -2162,13 +2638,17 @@ get_unknown_year_count <- function(con, notebook_id) {
 #' @param notebook_id Notebook ID
 #' @return List with min_year and max_year (defaults to 2000/2026 if no data)
 get_year_bounds <- function(con, notebook_id) {
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT
       COALESCE(MIN(year), 2000) AS min_year,
       COALESCE(MAX(year), 2026) AS max_year
     FROM abstracts
     WHERE notebook_id = ? AND year IS NOT NULL
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 
   list(
     min_year = result$min_year[1],
@@ -2186,10 +2666,14 @@ get_year_bounds <- function(con, notebook_id) {
 #' @return Import run ID (UUID string)
 create_import_run <- function(con, notebook_id, name, total_count, source = "doi_bulk") {
   id <- uuid::UUIDgenerate()
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO import_runs (id, notebook_id, name, total_count, source)
     VALUES (?, ?, ?, ?, ?)
-  ", list(id, notebook_id, name, as.integer(total_count), source))
+  ",
+    list(id, notebook_id, name, as.integer(total_count), source)
+  )
   id
 }
 
@@ -2200,11 +2684,15 @@ create_import_run <- function(con, notebook_id, name, total_count, source = "doi
 #' @param failed_count Number of failed DOIs
 #' @param skipped_count Number of skipped duplicates
 update_import_run_counts <- function(con, run_id, imported_count, failed_count, skipped_count) {
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     UPDATE import_runs
     SET imported_count = ?, failed_count = ?, skipped_count = ?
     WHERE id = ?
-  ", list(as.integer(imported_count), as.integer(failed_count), as.integer(skipped_count), run_id))
+  ",
+    list(as.integer(imported_count), as.integer(failed_count), as.integer(skipped_count), run_id)
+  )
 }
 
 #' Create a per-DOI import result item
@@ -2216,11 +2704,19 @@ update_import_run_counts <- function(con, run_id, imported_count, failed_count, 
 #' @return Item ID (UUID string)
 create_import_run_item <- function(con, run_id, doi, status, error_reason = NULL) {
   id <- uuid::UUIDgenerate()
-  error_val <- if (is.null(error_reason) || (is.character(error_reason) && is.na(error_reason))) NA_character_ else error_reason
-  dbExecute(con, "
+  error_val <- if (is.null(error_reason) || (is.character(error_reason) && is.na(error_reason))) {
+    NA_character_
+  } else {
+    error_reason
+  }
+  dbExecute(
+    con,
+    "
     INSERT INTO import_run_items (id, run_id, doi, status, error_reason)
     VALUES (?, ?, ?, ?, ?)
-  ", list(id, run_id, doi, status, error_val))
+  ",
+    list(id, run_id, doi, status, error_val)
+  )
   id
 }
 
@@ -2229,11 +2725,15 @@ create_import_run_item <- function(con, run_id, doi, status, error_reason = NULL
 #' @param notebook_id Notebook ID
 #' @return Data frame of import runs, ordered by created_at DESC
 get_import_runs <- function(con, notebook_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM import_runs
     WHERE notebook_id = ?
     ORDER BY created_at DESC
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 }
 
 #' Get all items for an import run
@@ -2241,11 +2741,15 @@ get_import_runs <- function(con, notebook_id) {
 #' @param run_id Import run ID
 #' @return Data frame of import run items
 get_import_run_items <- function(con, run_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM import_run_items
     WHERE run_id = ?
     ORDER BY created_at ASC
-  ", list(run_id))
+  ",
+    list(run_id)
+  )
 }
 
 #' Delete an import run and its items
@@ -2262,11 +2766,15 @@ delete_import_run <- function(con, run_id) {
 #' @param run_id Import run ID
 #' @return Data frame of retryable import items
 get_failed_import_items <- function(con, run_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM import_run_items
     WHERE run_id = ? AND status IN ('not_found', 'api_error')
     ORDER BY created_at ASC
-  ", list(run_id))
+  ",
+    list(run_id)
+  )
 }
 
 # ============================================================================
@@ -2279,10 +2787,14 @@ get_failed_import_items <- function(con, run_id) {
 #' @return Run ID (UUID string)
 create_audit_run <- function(con, notebook_id) {
   id <- uuid::UUIDgenerate()
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO citation_audit_runs (id, notebook_id)
     VALUES (?, ?)
-  ", list(id, notebook_id))
+  ",
+    list(id, notebook_id)
+  )
   id
 }
 
@@ -2294,9 +2806,15 @@ create_audit_run <- function(con, notebook_id) {
 #' @param forward_count Number of forward citations found (optional)
 #' @param missing_found Number of missing papers found (optional)
 #' @param total_papers Total papers analyzed (optional)
-update_audit_run <- function(con, run_id, status = NULL, backward_count = NULL,
-                              forward_count = NULL, missing_found = NULL,
-                              total_papers = NULL) {
+update_audit_run <- function(
+  con,
+  run_id,
+  status = NULL,
+  backward_count = NULL,
+  forward_count = NULL,
+  missing_found = NULL,
+  total_papers = NULL
+) {
   updates <- c()
   params <- list()
 
@@ -2325,7 +2843,9 @@ update_audit_run <- function(con, run_id, status = NULL, backward_count = NULL,
     updates <- c(updates, "completed_at = CURRENT_TIMESTAMP")
   }
 
-  if (length(updates) == 0) return(invisible(NULL))
+  if (length(updates) == 0) {
+    return(invisible(NULL))
+  }
 
   sql <- paste0("UPDATE citation_audit_runs SET ", paste(updates, collapse = ", "), " WHERE id = ?")
   params <- c(params, list(run_id))
@@ -2340,7 +2860,9 @@ update_audit_run <- function(con, run_id, status = NULL, backward_count = NULL,
 #' @param results_df Data frame with columns: work_id, title, authors, year, doi,
 #'   cited_by_count, backward_count, forward_count, collection_frequency
 save_audit_results <- function(con, run_id, notebook_id, results_df) {
-  if (is.null(results_df) || nrow(results_df) == 0) return(invisible(0L))
+  if (is.null(results_df) || nrow(results_df) == 0) {
+    return(invisible(0L))
+  }
 
   # Generate UUIDs for each row
   ids <- vapply(seq_len(nrow(results_df)), function(i) uuid::UUIDgenerate(), character(1))
@@ -2371,13 +2893,19 @@ save_audit_results <- function(con, run_id, notebook_id, results_df) {
 #' @param notebook_id Notebook ID
 #' @return Single-row data frame or NULL
 get_latest_audit_run <- function(con, notebook_id) {
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT * FROM citation_audit_runs
     WHERE notebook_id = ?
     ORDER BY created_at DESC
     LIMIT 1
-  ", list(notebook_id))
-  if (nrow(result) == 0) return(NULL)
+  ",
+    list(notebook_id)
+  )
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result
 }
 
@@ -2386,20 +2914,28 @@ get_latest_audit_run <- function(con, notebook_id) {
 #' @param run_id Audit run ID
 #' @return Data frame of results ordered by collection_frequency DESC
 get_audit_results <- function(con, run_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM citation_audit_results
     WHERE run_id = ?
     ORDER BY collection_frequency DESC
-  ", list(run_id))
+  ",
+    list(run_id)
+  )
 }
 
 #' Mark a single audit result as imported
 #' @param con DuckDB connection
 #' @param result_id Audit result ID
 mark_audit_result_imported <- function(con, result_id) {
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     UPDATE citation_audit_results SET imported = TRUE WHERE id = ?
-  ", list(result_id))
+  ",
+    list(result_id)
+  )
   invisible(TRUE)
 }
 
@@ -2417,12 +2953,16 @@ delete_audit_run <- function(con, run_id) {
 #' @param run_id Audit run ID
 #' @param notebook_id Notebook ID
 check_audit_imports <- function(con, run_id, notebook_id) {
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     UPDATE citation_audit_results
     SET imported = TRUE
     WHERE run_id = ?
       AND work_id IN (SELECT paper_id FROM abstracts WHERE notebook_id = ?)
-  ", list(run_id, notebook_id))
+  ",
+    list(run_id, notebook_id)
+  )
   invisible(TRUE)
 }
 
@@ -2437,30 +2977,34 @@ check_audit_imports <- function(con, run_id, notebook_id) {
 db_insert_figure <- function(con, figure_data) {
   id <- if (!is.null(figure_data$id)) figure_data$id else uuid::UUIDgenerate()
 
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO document_figures
       (id, document_id, notebook_id, page_number, file_path,
        extracted_caption, llm_description, figure_label,
        width, height, file_size, image_type, extraction_method,
        quality_score, is_excluded)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(
-    id,
-    figure_data$document_id,
-    figure_data$notebook_id,
-    as.integer(figure_data$page_number),
-    figure_data$file_path,
-    if (is.null(figure_data$extracted_caption)) NA_character_ else figure_data$extracted_caption,
-    if (is.null(figure_data$llm_description)) NA_character_ else figure_data$llm_description,
-    if (is.null(figure_data$figure_label)) NA_character_ else figure_data$figure_label,
-    if (is.null(figure_data$width)) NA_integer_ else as.integer(figure_data$width),
-    if (is.null(figure_data$height)) NA_integer_ else as.integer(figure_data$height),
-    if (is.null(figure_data$file_size)) NA_integer_ else as.integer(figure_data$file_size),
-    if (is.null(figure_data$image_type)) NA_character_ else figure_data$image_type,
-    if (is.null(figure_data$extraction_method)) NA_character_ else figure_data$extraction_method,
-    if (is.null(figure_data$quality_score)) NA_real_ else as.numeric(figure_data$quality_score),
-    if (is.null(figure_data$is_excluded)) FALSE else as.logical(figure_data$is_excluded)
-  ))
+  ",
+    list(
+      id,
+      figure_data$document_id,
+      figure_data$notebook_id,
+      as.integer(figure_data$page_number),
+      figure_data$file_path,
+      if (is.null(figure_data$extracted_caption)) NA_character_ else figure_data$extracted_caption,
+      if (is.null(figure_data$llm_description)) NA_character_ else figure_data$llm_description,
+      if (is.null(figure_data$figure_label)) NA_character_ else figure_data$figure_label,
+      if (is.null(figure_data$width)) NA_integer_ else as.integer(figure_data$width),
+      if (is.null(figure_data$height)) NA_integer_ else as.integer(figure_data$height),
+      if (is.null(figure_data$file_size)) NA_integer_ else as.integer(figure_data$file_size),
+      if (is.null(figure_data$image_type)) NA_character_ else figure_data$image_type,
+      if (is.null(figure_data$extraction_method)) NA_character_ else figure_data$extraction_method,
+      if (is.null(figure_data$quality_score)) NA_real_ else as.numeric(figure_data$quality_score),
+      if (is.null(figure_data$is_excluded)) FALSE else as.logical(figure_data$is_excluded)
+    )
+  )
 
   id
 }
@@ -2485,11 +3029,15 @@ db_insert_figures_batch <- function(con, figures_df) {
 #' @param document_id Document ID
 #' @return Data frame of figures
 db_get_figures_for_document <- function(con, document_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM document_figures
     WHERE document_id = ?
     ORDER BY page_number, figure_label
-  ", list(document_id))
+  ",
+    list(document_id)
+  )
 }
 
 #' Get all figures for a notebook
@@ -2497,13 +3045,17 @@ db_get_figures_for_document <- function(con, document_id) {
 #' @param notebook_id Notebook ID
 #' @return Data frame of figures
 db_get_figures_for_notebook <- function(con, notebook_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT df.*, d.filename AS document_filename
     FROM document_figures df
     JOIN documents d ON df.document_id = d.id
     WHERE df.notebook_id = ?
     ORDER BY d.filename, df.page_number, df.figure_label
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 }
 
 #' Get non-excluded figures for slide generation
@@ -2514,21 +3066,28 @@ db_get_figures_for_notebook <- function(con, notebook_id) {
 db_get_slide_figures <- function(con, notebook_id, document_ids = NULL) {
   if (!is.null(document_ids) && length(document_ids) > 0) {
     placeholders <- paste(rep("?", length(document_ids)), collapse = ", ")
-    sql <- sprintf("
+    sql <- sprintf(
+      "
       SELECT * FROM document_figures
       WHERE notebook_id = ?
         AND document_id IN (%s)
         AND is_excluded = FALSE
       ORDER BY page_number, figure_label
-    ", placeholders)
+    ",
+      placeholders
+    )
     dbGetQuery(con, sql, c(list(notebook_id), as.list(document_ids)))
   } else {
-    dbGetQuery(con, "
+    dbGetQuery(
+      con,
+      "
       SELECT * FROM document_figures
       WHERE notebook_id = ?
         AND is_excluded = FALSE
       ORDER BY page_number, figure_label
-    ", list(notebook_id))
+    ",
+      list(notebook_id)
+    )
   }
 }
 
@@ -2540,14 +3099,27 @@ db_get_slide_figures <- function(con, notebook_id, document_ids = NULL) {
 #' @return TRUE on success
 db_update_figure <- function(con, figure_id, ...) {
   updates <- list(...)
-  if (length(updates) == 0) return(invisible(TRUE))
+  if (length(updates) == 0) {
+    return(invisible(TRUE))
+  }
 
-  allowed_fields <- c("extracted_caption", "llm_description", "figure_label",
-                       "quality_score", "is_excluded", "width", "height",
-                       "file_size", "image_type", "extraction_method",
-                       "presentation_hint")
+  allowed_fields <- c(
+    "extracted_caption",
+    "llm_description",
+    "figure_label",
+    "quality_score",
+    "is_excluded",
+    "width",
+    "height",
+    "file_size",
+    "image_type",
+    "extraction_method",
+    "presentation_hint"
+  )
   fields <- intersect(names(updates), allowed_fields)
-  if (length(fields) == 0) return(invisible(TRUE))
+  if (length(fields) == 0) {
+    return(invisible(TRUE))
+  }
 
   set_clauses <- paste0(fields, " = ?", collapse = ", ")
   sql <- sprintf("UPDATE document_figures SET %s WHERE id = ?", set_clauses)
@@ -2590,22 +3162,35 @@ delete_refiner_run <- function(con, run_id) {
 #' @param mode Scoring mode: "discovery", "comprehensive", "emerging", "custom"
 #' @param weights JSON string of weight configuration
 #' @return Run ID
-create_refiner_run <- function(con, anchor_type, source_type,
-                                anchor_intent = NULL, anchor_seed_ids = NULL,
-                                source_notebook_id = NULL, mode = "discovery",
-                                weights = NULL) {
+create_refiner_run <- function(
+  con,
+  anchor_type,
+  source_type,
+  anchor_intent = NULL,
+  anchor_seed_ids = NULL,
+  source_notebook_id = NULL,
+  mode = "discovery",
+  weights = NULL
+) {
   id <- uuid::UUIDgenerate()
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     INSERT INTO refiner_runs (id, anchor_type, anchor_intent, anchor_seed_ids,
                                source_type, source_notebook_id, mode, weights)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(id, anchor_type,
-          anchor_intent %||% NA_character_,
-          anchor_seed_ids %||% NA_character_,
-          source_type,
-          source_notebook_id %||% NA_character_,
-          mode,
-          weights %||% NA_character_))
+  ",
+    list(
+      id,
+      anchor_type,
+      anchor_intent %||% NA_character_,
+      anchor_seed_ids %||% NA_character_,
+      source_type,
+      source_notebook_id %||% NA_character_,
+      mode,
+      weights %||% NA_character_
+    )
+  )
   id
 }
 
@@ -2615,8 +3200,7 @@ create_refiner_run <- function(con, anchor_type, source_type,
 #' @param status New status
 #' @param total_candidates Total candidates (optional)
 #' @param scored_count Scored count (optional)
-update_refiner_run <- function(con, run_id, status = NULL,
-                                total_candidates = NULL, scored_count = NULL) {
+update_refiner_run <- function(con, run_id, status = NULL, total_candidates = NULL, scored_count = NULL) {
   updates <- c()
   params <- list()
 
@@ -2637,7 +3221,9 @@ update_refiner_run <- function(con, run_id, status = NULL,
     updates <- c(updates, "completed_at = CURRENT_TIMESTAMP")
   }
 
-  if (length(updates) == 0) return(invisible(NULL))
+  if (length(updates) == 0) {
+    return(invisible(NULL))
+  }
 
   sql <- paste0("UPDATE refiner_runs SET ", paste(updates, collapse = ", "), " WHERE id = ?")
   params <- c(params, list(run_id))
@@ -2651,7 +3237,9 @@ update_refiner_run <- function(con, run_id, status = NULL,
 #' @param results_df Data frame with scored candidates
 #' @return Number of rows inserted
 save_refiner_results <- function(con, run_id, results_df) {
-  if (is.null(results_df) || nrow(results_df) == 0) return(invisible(0L))
+  if (is.null(results_df) || nrow(results_df) == 0) {
+    return(invisible(0L))
+  }
 
   ids <- vapply(seq_len(nrow(results_df)), function(i) uuid::UUIDgenerate(), character(1))
 
@@ -2690,11 +3278,15 @@ save_refiner_results <- function(con, run_id, results_df) {
 #' @param run_id Refiner run ID
 #' @return Data frame ordered by utility_score DESC
 get_refiner_results <- function(con, run_id) {
-  dbGetQuery(con, "
+  dbGetQuery(
+    con,
+    "
     SELECT * FROM refiner_results
     WHERE run_id = ?
     ORDER BY utility_score DESC
-  ", list(run_id))
+  ",
+    list(run_id)
+  )
 }
 
 #' Update user action on a refiner result
@@ -2702,9 +3294,13 @@ get_refiner_results <- function(con, run_id) {
 #' @param result_id Result row ID
 #' @param action "accepted", "rejected", or "pending"
 update_refiner_result_action <- function(con, result_id, action) {
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     UPDATE refiner_results SET user_action = ? WHERE id = ?
-  ", list(action, result_id))
+  ",
+    list(action, result_id)
+  )
   invisible(TRUE)
 }
 
@@ -2712,11 +3308,16 @@ update_refiner_result_action <- function(con, result_id, action) {
 #' @param con DuckDB connection
 #' @return Single-row data frame or NULL
 get_latest_refiner_run <- function(con) {
-  result <- dbGetQuery(con, "
+  result <- dbGetQuery(
+    con,
+    "
     SELECT * FROM refiner_runs
     ORDER BY created_at DESC
     LIMIT 1
-  ")
-  if (nrow(result) == 0) return(NULL)
+  "
+  )
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result
 }

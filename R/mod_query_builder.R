@@ -6,7 +6,8 @@ mod_query_builder_ui <- function(id) {
   card(
     card_header("Build a Research Query"),
     card_body(
-      div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+      div(
+        class = "text-muted mb-3 d-flex align-items-center gap-2",
         icon_circle_info(class = "text-primary"),
         "Describe your research interest and AI will help build an effective OpenAlex search query."
       ),
@@ -79,7 +80,10 @@ OUTPUT (valid JSON only, no markdown, no code fences):
       model <- resolve_model_for_operation(cfg, "query_build")
       req(provider, model)
 
-      if ((is.null(provider$api_key) || is.na(provider$api_key) || !nzchar(provider$api_key)) && !is_local_provider(provider)) {
+      if (
+        (is.null(provider$api_key) || is.na(provider$api_key) || !nzchar(provider$api_key)) &&
+          !is_local_provider(provider)
+      ) {
         showNotification(
           "OpenRouter API key not configured. Please go to Settings.",
           type = "warning",
@@ -90,51 +94,64 @@ OUTPUT (valid JSON only, no markdown, no code fences):
 
       withProgress(message = "Generating query...", {
         # Call LLM
-        response <- tryCatch({
-          result <- provider_chat_completion(
-            provider,
-            model,
-            format_chat_messages(system_prompt, input$nl_query)
-          )
+        response <- tryCatch(
+          {
+            result <- provider_chat_completion(
+              provider,
+              model,
+              format_chat_messages(system_prompt, input$nl_query)
+            )
 
-          # Log cost
-          if (!is.null(result$usage)) {
-            cost <- estimate_cost(model,
-                                result$usage$prompt_tokens %||% 0,
-                                result$usage$completion_tokens %||% 0)
-            log_cost(con(), "query_build", model,
-                     result$usage$prompt_tokens %||% 0,
-                     result$usage$completion_tokens %||% 0,
-                     result$usage$total_tokens %||% 0,
-                     cost, session$token,
-                     duration_ms = result$duration_ms)
+            # Log cost
+            if (!is.null(result$usage)) {
+              cost <- estimate_cost(model, result$usage$prompt_tokens %||% 0, result$usage$completion_tokens %||% 0)
+              log_cost(
+                con(),
+                "query_build",
+                model,
+                result$usage$prompt_tokens %||% 0,
+                result$usage$completion_tokens %||% 0,
+                result$usage$total_tokens %||% 0,
+                cost,
+                session$token,
+                duration_ms = result$duration_ms
+              )
+            }
+
+            result$content
+          },
+          error = function(e) {
+            showNotification(
+              paste("Error calling LLM:", e$message),
+              type = "error",
+              duration = 5
+            )
+            NULL
           }
+        )
 
-          result$content
-        }, error = function(e) {
-          showNotification(
-            paste("Error calling LLM:", e$message),
-            type = "error",
-            duration = 5
-          )
-          NULL
-        })
-
-        if (is.null(response)) return()
+        if (is.null(response)) {
+          return()
+        }
 
         # Parse JSON response
-        parsed <- tryCatch({
-          jsonlite::fromJSON(response)
-        }, error = function(e) {
-          showNotification(
-            paste("Error parsing LLM response:", e$message),
-            type = "error",
-            duration = 5
-          )
-          NULL
-        })
+        parsed <- tryCatch(
+          {
+            jsonlite::fromJSON(response)
+          },
+          error = function(e) {
+            showNotification(
+              paste("Error parsing LLM response:", e$message),
+              type = "error",
+              duration = 5
+            )
+            NULL
+          }
+        )
 
-        if (is.null(parsed)) return()
+        if (is.null(parsed)) {
+          return()
+        }
 
         # Validate filters
         validation <- validate_openalex_filters(parsed$filter)
@@ -160,7 +177,9 @@ OUTPUT (valid JSON only, no markdown, no code fences):
     # Query preview
     output$query_preview <- renderUI({
       query <- generated_query()
-      if (is.null(query)) return(NULL)
+      if (is.null(query)) {
+        return(NULL)
+      }
 
       div(
         class = "border rounded p-3 bg-body-secondary",

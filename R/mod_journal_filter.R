@@ -46,7 +46,9 @@ mod_journal_filter_server <- function(id, papers_data, con) {
     # Annotate papers with quality flags
     quality_annotated_papers <- reactive({
       papers <- papers_data()
-      if (nrow(papers) == 0) return(papers)
+      if (nrow(papers) == 0) {
+        return(papers)
+      }
 
       sets <- quality_sets()
 
@@ -67,7 +69,7 @@ mod_journal_filter_server <- function(id, papers_data, con) {
 
         # Check predatory lists (journals and publishers)
         is_pred_journal <- venue_normalized %in% sets$predatory_journals
-        is_pred_publisher <- FALSE  # Would need publisher field from OpenAlex
+        is_pred_publisher <- FALSE # Would need publisher field from OpenAlex
 
         # Check personal blocklist
         is_blocked <- venue_normalized %in% sets$blocked_journals
@@ -93,7 +95,9 @@ mod_journal_filter_server <- function(id, papers_data, con) {
     # Apply filter: blocked journals always hidden, predatory respects toggle
     filtered_papers <- reactive({
       papers <- quality_annotated_papers()
-      if (nrow(papers) == 0) return(papers)
+      if (nrow(papers) == 0) {
+        return(papers)
+      }
 
       # Always hide personally blocked journals
       papers <- papers[!papers$is_blocked, ]
@@ -111,7 +115,9 @@ mod_journal_filter_server <- function(id, papers_data, con) {
       papers <- quality_annotated_papers()
       flagged_count <- sum(papers$is_flagged)
 
-      if (flagged_count == 0) return(NULL)
+      if (flagged_count == 0) {
+        return(NULL)
+      }
 
       div(
         class = "small text-muted mb-2",

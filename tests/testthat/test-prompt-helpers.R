@@ -8,7 +8,9 @@ library(duckdb)
 
 make_test_con <- function() {
   con <- DBI::dbConnect(duckdb::duckdb(), ":memory:")
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     CREATE TABLE prompt_versions (
       preset_slug  VARCHAR   NOT NULL,
       version_date DATE      NOT NULL,
@@ -16,7 +18,8 @@ make_test_con <- function() {
       created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (preset_slug, version_date)
     )
-  ")
+  "
+  )
   con
 }
 
@@ -34,9 +37,17 @@ test_that("PROMPT_DEFAULTS exists and has exactly 11 named entries", {
   expect_true(exists("PROMPT_DEFAULTS"))
   expect_equal(length(PROMPT_DEFAULTS), 11)
   expected_slugs <- c(
-    "summarize", "keypoints", "studyguide", "outline",
-    "conclusions", "overview", "research_questions",
-    "lit_review", "methodology", "gap_analysis", "slides"
+    "summarize",
+    "keypoints",
+    "studyguide",
+    "outline",
+    "conclusions",
+    "overview",
+    "research_questions",
+    "lit_review",
+    "methodology",
+    "gap_analysis",
+    "slides"
   )
   expect_setequal(names(PROMPT_DEFAULTS), expected_slugs)
 })
@@ -44,8 +55,7 @@ test_that("PROMPT_DEFAULTS exists and has exactly 11 named entries", {
 test_that("Each PROMPT_DEFAULTS entry is a non-empty character string", {
   for (slug in names(PROMPT_DEFAULTS)) {
     expect_type(PROMPT_DEFAULTS[[slug]], "character")
-    expect_gt(nchar(PROMPT_DEFAULTS[[slug]]), 0,
-              label = paste("PROMPT_DEFAULTS[[", slug, "]] is non-empty"))
+    expect_gt(nchar(PROMPT_DEFAULTS[[slug]]), 0, label = paste("PROMPT_DEFAULTS[[", slug, "]] is non-empty"))
   }
 })
 
@@ -54,11 +64,11 @@ test_that("PRESET_GROUPS has Quick (4 slugs) and Deep (7 slugs)", {
   expect_equal(sort(names(PRESET_GROUPS)), sort(c("Quick", "Deep")))
   expect_equal(length(PRESET_GROUPS[["Quick"]]), 4)
   expect_equal(length(PRESET_GROUPS[["Deep"]]), 7)
-  expect_setequal(PRESET_GROUPS[["Quick"]],
-                  c("summarize", "keypoints", "studyguide", "outline"))
-  expect_setequal(PRESET_GROUPS[["Deep"]],
-                  c("overview", "conclusions", "research_questions",
-                    "lit_review", "methodology", "gap_analysis", "slides"))
+  expect_setequal(PRESET_GROUPS[["Quick"]], c("summarize", "keypoints", "studyguide", "outline"))
+  expect_setequal(
+    PRESET_GROUPS[["Deep"]],
+    c("overview", "conclusions", "research_questions", "lit_review", "methodology", "gap_analysis", "slides")
+  )
 })
 
 test_that("PRESET_DISPLAY_NAMES has 11 named entries covering all slugs", {
@@ -66,8 +76,7 @@ test_that("PRESET_DISPLAY_NAMES has 11 named entries covering all slugs", {
   expect_equal(length(PRESET_DISPLAY_NAMES), 11)
   all_slugs <- c(names(PRESET_GROUPS[["Quick"]]), names(PRESET_GROUPS[["Deep"]]))
   for (slug in all_slugs) {
-    expect_true(slug %in% names(PRESET_DISPLAY_NAMES),
-                label = paste(slug, "present in PRESET_DISPLAY_NAMES"))
+    expect_true(slug %in% names(PRESET_DISPLAY_NAMES), label = paste(slug, "present in PRESET_DISPLAY_NAMES"))
   }
 })
 
@@ -114,18 +123,27 @@ test_that("list_prompt_versions returns dates in descending order", {
   con <- make_test_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-01-01', 'old')
-  ")
-  DBI::dbExecute(con, "
+  "
+  )
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-03-01', 'newer')
-  ")
-  DBI::dbExecute(con, "
+  "
+  )
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-06-01', 'newest')
-  ")
+  "
+  )
 
   dates <- list_prompt_versions(con, "summarize")
   expect_equal(length(dates), 3)
@@ -148,10 +166,13 @@ test_that("get_prompt_version returns correct text for a specific date", {
   con <- make_test_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-03-21', 'test prompt text')
-  ")
+  "
+  )
 
   result <- get_prompt_version(con, "summarize", "2026-03-21")
   expect_equal(result, "test prompt text")
@@ -181,14 +202,20 @@ test_that("get_active_prompt returns most recent custom text when versions exist
   con <- make_test_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-01-01', 'old version')
-  ")
-  DBI::dbExecute(con, "
+  "
+  )
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-03-21', 'new version')
-  ")
+  "
+  )
 
   result <- get_active_prompt(con, "summarize")
   expect_equal(result, "new version")
@@ -202,20 +229,29 @@ test_that("reset_prompt_to_default deletes all rows for a slug", {
   con <- make_test_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-01-01', 'v1')
-  ")
-  DBI::dbExecute(con, "
+  "
+  )
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO prompt_versions (preset_slug, version_date, prompt_text)
     VALUES ('summarize', '2026-03-21', 'v2')
-  ")
+  "
+  )
 
   reset_prompt_to_default(con, "summarize")
 
-  remaining <- DBI::dbGetQuery(con, "
+  remaining <- DBI::dbGetQuery(
+    con,
+    "
     SELECT COUNT(*) AS n FROM prompt_versions WHERE preset_slug = 'summarize'
-  ")
+  "
+  )
   expect_equal(remaining$n[[1]], 0)
 })
 

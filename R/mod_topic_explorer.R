@@ -6,7 +6,8 @@ mod_topic_explorer_ui <- function(id) {
   card(
     card_header("Explore Topics"),
     card_body(
-      div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+      div(
+        class = "text-muted mb-3 d-flex align-items-center gap-2",
         icon_circle_info(class = "text-primary"),
         "Browse OpenAlex's topic hierarchy to discover research areas and find papers by field."
       ),
@@ -14,8 +15,7 @@ mod_topic_explorer_ui <- function(id) {
       uiOutput(ns("cache_status")),
 
       # Refresh topics link button
-      actionLink(ns("refresh_topics"), "Refresh Topics", icon = icon_refresh(),
-                 class = "small text-muted"),
+      actionLink(ns("refresh_topics"), "Refresh Topics", icon = icon_refresh(), class = "small text-muted"),
 
       hr(),
 
@@ -91,17 +91,20 @@ mod_topic_explorer_server <- function(id, con, config) {
 
         # Fetch topics from API
         withProgress(message = "Fetching topic taxonomy from OpenAlex...", {
-          topics_df <- tryCatch({
-            fetch_all_topics(email, api_key)
-          }, error = function(e) {
-            if (inherits(e, "api_error")) {
-              show_error_toast(e$message, e$details, e$severity)
-            } else {
-              err <- classify_api_error(e, "OpenAlex")
-              show_error_toast(err$message, err$details, err$severity)
+          topics_df <- tryCatch(
+            {
+              fetch_all_topics(email, api_key)
+            },
+            error = function(e) {
+              if (inherits(e, "api_error")) {
+                show_error_toast(e$message, e$details, e$severity)
+              } else {
+                err <- classify_api_error(e, "OpenAlex")
+                show_error_toast(err$message, err$details, err$severity)
+              }
+              NULL
             }
-            NULL
-          })
+          )
 
           if (!is.null(topics_df) && nrow(topics_df) > 0) {
             # Cache topics
@@ -118,7 +121,8 @@ mod_topic_explorer_server <- function(id, con, config) {
         # Cache is fresh
         topics_cache(cached)
       }
-    }) |> bindEvent(TRUE, once = TRUE)
+    }) |>
+      bindEvent(TRUE, once = TRUE)
 
     # Cache status output
     output$cache_status <- renderUI({
@@ -148,17 +152,20 @@ mod_topic_explorer_server <- function(id, con, config) {
       api_key <- get_setting(cfg, "openalex", "api_key")
 
       withProgress(message = "Refreshing topic taxonomy from OpenAlex...", {
-        topics_df <- tryCatch({
-          fetch_all_topics(email, api_key)
-        }, error = function(e) {
-          if (inherits(e, "api_error")) {
-            show_error_toast(e$message, e$details, e$severity)
-          } else {
-            err <- classify_api_error(e, "OpenAlex")
-            show_error_toast(err$message, err$details, err$severity)
+        topics_df <- tryCatch(
+          {
+            fetch_all_topics(email, api_key)
+          },
+          error = function(e) {
+            if (inherits(e, "api_error")) {
+              show_error_toast(e$message, e$details, e$severity)
+            } else {
+              err <- classify_api_error(e, "OpenAlex")
+              show_error_toast(err$message, err$details, err$severity)
+            }
+            NULL
           }
-          NULL
-        })
+        )
 
         if (!is.null(topics_df) && nrow(topics_df) > 0) {
           cache_topics(con(), topics_df)
@@ -175,7 +182,8 @@ mod_topic_explorer_server <- function(id, con, config) {
     # Topic search filtering (debounced)
     search_text_debounced <- reactive({
       input$topic_search
-    }) |> debounce(300)
+    }) |>
+      debounce(300)
 
     observe({
       search_text <- search_text_debounced()
@@ -195,24 +203,30 @@ mod_topic_explorer_server <- function(id, con, config) {
         search_pattern <- paste0("%", tolower(trimws(search_text)), "%")
 
         # Query topics matching search
-        results <- dbGetQuery(con(), "
+        results <- dbGetQuery(
+          con(),
+          "
           SELECT DISTINCT topic_id, display_name, works_count, domain_name, field_name, subfield_name
           FROM topics
           WHERE LOWER(display_name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(keywords) LIKE ?
           ORDER BY works_count DESC
           LIMIT 50
-        ", list(search_pattern, search_pattern, search_pattern))
+        ",
+          list(search_pattern, search_pattern, search_pattern)
+        )
 
         if (nrow(results) > 0) {
           # Format as "TopicName -- Domain > Field > Subfield (N works)"
           choices <- setNames(
             results$topic_id,
-            sprintf("%s -- %s > %s > %s (%s works)",
-                    results$display_name,
-                    results$domain_name,
-                    results$field_name,
-                    results$subfield_name,
-                    format(results$works_count, big.mark = ","))
+            sprintf(
+              "%s -- %s > %s > %s (%s works)",
+              results$display_name,
+              results$domain_name,
+              results$field_name,
+              results$subfield_name,
+              format(results$works_count, big.mark = ",")
+            )
           )
 
           # Clear hierarchy selects and update topic select directly
@@ -229,7 +243,9 @@ mod_topic_explorer_server <- function(id, con, config) {
 
     # Hierarchy cascade: Domain selected
     observe({
-      if (search_active()) return()  # Skip if search mode active
+      if (search_active()) {
+        return()
+      } # Skip if search mode active
 
       domain_id <- input$domain
       req(domain_id, nchar(domain_id) > 0)
@@ -241,11 +257,14 @@ mod_topic_explorer_server <- function(id, con, config) {
       # Reset downstream
       updateSelectInput(session, "subfield", choices = c("Select field first" = ""), selected = "")
       updateSelectInput(session, "topic", choices = c("Select subfield first" = ""), selected = "")
-    }) |> bindEvent(input$domain)
+    }) |>
+      bindEvent(input$domain)
 
     # Hierarchy cascade: Field selected
     observe({
-      if (search_active()) return()
+      if (search_active()) {
+        return()
+      }
 
       field_id <- input$field
       req(field_id, nchar(field_id) > 0)
@@ -256,11 +275,14 @@ mod_topic_explorer_server <- function(id, con, config) {
 
       # Reset downstream
       updateSelectInput(session, "topic", choices = c("Select subfield first" = ""), selected = "")
-    }) |> bindEvent(input$field)
+    }) |>
+      bindEvent(input$field)
 
     # Hierarchy cascade: Subfield selected
     observe({
-      if (search_active()) return()
+      if (search_active()) {
+        return()
+      }
 
       subfield_id <- input$subfield
       req(subfield_id, nchar(subfield_id) > 0)
@@ -268,40 +290,49 @@ mod_topic_explorer_server <- function(id, con, config) {
       # Update topic choices
       topics <- get_hierarchy_choices(con(), "topic", subfield_id)
       updateSelectInput(session, "topic", choices = c("Select topic..." = "", topics), selected = "")
-    }) |> bindEvent(input$subfield)
+    }) |>
+      bindEvent(input$subfield)
 
     # Topic details panel
     output$topic_details <- renderUI({
       topic_id <- input$topic
-      if (is.null(topic_id) || nchar(topic_id) == 0) return(NULL)
+      if (is.null(topic_id) || nchar(topic_id) == 0) {
+        return(NULL)
+      }
 
       # Query topic row from DB
-      topic_row <- dbGetQuery(con(), "
+      topic_row <- dbGetQuery(
+        con(),
+        "
         SELECT display_name, description, works_count, keywords
         FROM topics
         WHERE topic_id = ?
         LIMIT 1
-      ", list(topic_id))
+      ",
+        list(topic_id)
+      )
 
-      if (nrow(topic_row) == 0) return(NULL)
+      if (nrow(topic_row) == 0) {
+        return(NULL)
+      }
 
       # Parse keywords from JSON
-      keywords <- tryCatch({
-        if (!is.na(topic_row$keywords) && nchar(topic_row$keywords) > 0) {
-          jsonlite::fromJSON(topic_row$keywords)
-        } else {
-          NULL
-        }
-      }, error = function(e) NULL)
+      keywords <- tryCatch(
+        {
+          if (!is.na(topic_row$keywords) && nchar(topic_row$keywords) > 0) {
+            jsonlite::fromJSON(topic_row$keywords)
+          } else {
+            NULL
+          }
+        },
+        error = function(e) NULL
+      )
 
       div(
         class = "border rounded p-3 bg-body-secondary mt-3",
         h5(topic_row$display_name),
         p(class = "small text-muted", topic_row$description),
-        p(class = "mb-2",
-          strong("Works: "),
-          format(topic_row$works_count, big.mark = ",")
-        ),
+        p(class = "mb-2", strong("Works: "), format(topic_row$works_count, big.mark = ",")),
         if (!is.null(keywords) && length(keywords) > 0) {
           div(
             class = "mb-0",
@@ -320,12 +351,16 @@ mod_topic_explorer_server <- function(id, con, config) {
       req(topic_id, nchar(topic_id) > 0)
 
       # Query topic display name
-      topic_row <- dbGetQuery(con(), "
+      topic_row <- dbGetQuery(
+        con(),
+        "
         SELECT display_name
         FROM topics
         WHERE topic_id = ?
         LIMIT 1
-      ", list(topic_id))
+      ",
+        list(topic_id)
+      )
 
       if (nrow(topic_row) == 0) {
         showNotification("Topic not found", type = "error")

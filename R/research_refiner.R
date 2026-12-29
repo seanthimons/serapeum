@@ -30,10 +30,14 @@ fetch_anchor_refs <- function(seed_ids, email, api_key = NULL) {
       errors[length(errors) + 1] <<- paste0("Anchor ", sid, ": ", e$message)
       NULL
     })
-    if (is.null(resp)) next
+    if (is.null(resp)) {
+      next
+    }
 
     body <- resp_body_json(resp)
-    if (is.null(body$results) || length(body$results) == 0) next
+    if (is.null(body$results) || length(body$results) == 0) {
+      next
+    }
 
     parsed <- parse_openalex_work(body$results[[1]])
     anchor_papers <- c(anchor_papers, list(parsed))
@@ -62,15 +66,21 @@ prepare_candidates_from_notebook <- function(con, notebook_id, exclude_ids = cha
   # It flows as a string through refiner_results.authors, then is decoded
   # by fromJSON() during import (mod_research_refiner.R), and create_abstract()
   # detects pre-encoded JSON to avoid double-encoding.
-  papers <- dbGetQuery(con, "
+  papers <- dbGetQuery(
+    con,
+    "
     SELECT paper_id, title, authors, abstract, year, venue, doi,
            work_type, work_type_crossref,
            cited_by_count, fwci, referenced_works_count
     FROM abstracts
     WHERE notebook_id = ?
-  ", list(notebook_id))
+  ",
+    list(notebook_id)
+  )
 
-  if (nrow(papers) == 0) return(papers)
+  if (nrow(papers) == 0) {
+    return(papers)
+  }
 
   # Exclude seed papers from candidates
 
@@ -102,22 +112,25 @@ prepare_candidates_from_notebook <- function(con, notebook_id, exclude_ids = cha
 #' @param candidate_refs Named list: paper_id -> character vector of referenced_works
 #'   (optional; if NULL, only forward connectivity is computed)
 #' @return Numeric vector of connectivity scores (same length as candidates)
-compute_pool_connectivity <- function(candidates, anchor_data,
-                                       candidate_refs = NULL) {
-  vapply(seq_len(nrow(candidates)), function(i) {
-    pid <- candidates$paper_id[i]
-    crefs <- if (!is.null(candidate_refs)) {
-      candidate_refs[[pid]] %||% character(0)
-    } else {
-      character(0)
-    }
-    compute_seed_connectivity(
-      pid,
-      anchor_data$anchor_refs,
-      anchor_data$anchor_ids,
-      crefs
-    )
-  }, numeric(1))
+compute_pool_connectivity <- function(candidates, anchor_data, candidate_refs = NULL) {
+  vapply(
+    seq_len(nrow(candidates)),
+    function(i) {
+      pid <- candidates$paper_id[i]
+      crefs <- if (!is.null(candidate_refs)) {
+        candidate_refs[[pid]] %||% character(0)
+      } else {
+        character(0)
+      }
+      compute_seed_connectivity(
+        pid,
+        anchor_data$anchor_refs,
+        anchor_data$anchor_ids,
+        crefs
+      )
+    },
+    numeric(1)
+  )
 }
 
 #' Fetch candidates from seed papers via OpenAlex
@@ -133,9 +146,7 @@ compute_pool_connectivity <- function(candidates, anchor_data,
 #' @return List with:
 #'   - candidates: data frame of unique candidate papers
 #'   - errors: character vector of error messages (empty if no failures)
-fetch_candidates_from_seeds <- function(seed_ids, email, api_key = NULL,
-                                         per_page = 50,
-                                         progress_callback = NULL) {
+fetch_candidates_from_seeds <- function(seed_ids, email, api_key = NULL, per_page = 50, progress_callback = NULL) {
   all_papers <- list()
   seen_ids <- new.env(hash = TRUE, parent = emptyenv())
   errors <- character(0)
@@ -170,8 +181,12 @@ fetch_candidates_from_seeds <- function(seed_ids, email, api_key = NULL,
     )
 
     for (paper in c(citing, cited, related)) {
-      if (exists(paper$paper_id, envir = seen_ids, inherits = FALSE)) next
-      if (paper$paper_id %in% seed_ids) next  # Exclude seeds from candidates
+      if (exists(paper$paper_id, envir = seen_ids, inherits = FALSE)) {
+        next
+      }
+      if (paper$paper_id %in% seed_ids) {
+        next
+      } # Exclude seeds from candidates
       assign(paper$paper_id, TRUE, envir = seen_ids)
       all_papers <- c(all_papers, list(paper))
     }
@@ -180,12 +195,19 @@ fetch_candidates_from_seeds <- function(seed_ids, email, api_key = NULL,
   if (length(all_papers) == 0) {
     return(list(
       candidates = data.frame(
-        paper_id = character(0), title = character(0), authors = character(0),
-        abstract = character(0), year = integer(0), venue = character(0),
-        doi = character(0), work_type = character(0),
+        paper_id = character(0),
+        title = character(0),
+        authors = character(0),
+        abstract = character(0),
+        year = integer(0),
+        venue = character(0),
+        doi = character(0),
+        work_type = character(0),
         work_type_crossref = character(0),
-        cited_by_count = integer(0), fwci = double(0),
-        referenced_works_count = integer(0), seed_connectivity = double(0),
+        cited_by_count = integer(0),
+        fwci = double(0),
+        referenced_works_count = integer(0),
+        seed_connectivity = double(0),
         bridge_score = double(0),
         stringsAsFactors = FALSE
       ),
@@ -197,24 +219,36 @@ fetch_candidates_from_seeds <- function(seed_ids, email, api_key = NULL,
   candidates_df <- data.frame(
     paper_id = vapply(all_papers, function(p) p$paper_id, character(1)),
     title = vapply(all_papers, function(p) p$title %||% "Untitled", character(1)),
-    authors = vapply(all_papers, function(p) {
-      if (length(p$authors) > 0) jsonlite::toJSON(p$authors, auto_unbox = TRUE) else "[]"
-    }, character(1)),
+    authors = vapply(
+      all_papers,
+      function(p) {
+        if (length(p$authors) > 0) jsonlite::toJSON(p$authors, auto_unbox = TRUE) else "[]"
+      },
+      character(1)
+    ),
     abstract = vapply(all_papers, function(p) p$abstract %||% NA_character_, character(1)),
     year = vapply(all_papers, function(p) as.integer(p$year %||% NA_integer_), integer(1)),
     venue = vapply(all_papers, function(p) p$venue %||% NA_character_, character(1)),
     doi = vapply(all_papers, function(p) p$doi %||% NA_character_, character(1)),
     work_type = vapply(all_papers, function(p) p$work_type %||% NA_character_, character(1)),
     work_type_crossref = vapply(all_papers, function(p) p$work_type_crossref %||% NA_character_, character(1)),
-    cited_by_count = vapply(all_papers, function(p) {
-      v <- p$cited_by_count %||% 0L
-      if (is.na(v)) 0L else as.integer(v)
-    }, integer(1)),
+    cited_by_count = vapply(
+      all_papers,
+      function(p) {
+        v <- p$cited_by_count %||% 0L
+        if (is.na(v)) 0L else as.integer(v)
+      },
+      integer(1)
+    ),
     fwci = vapply(all_papers, function(p) as.numeric(p$fwci %||% NA_real_), numeric(1)),
-    referenced_works_count = vapply(all_papers, function(p) {
-      v <- p$referenced_works_count %||% 0L
-      if (is.na(v)) 0L else as.integer(v)
-    }, integer(1)),
+    referenced_works_count = vapply(
+      all_papers,
+      function(p) {
+        v <- p$referenced_works_count %||% 0L
+        if (is.na(v)) 0L else as.integer(v)
+      },
+      integer(1)
+    ),
     seed_connectivity = NA_real_,
     bridge_score = NA_real_,
     stringsAsFactors = FALSE
@@ -244,7 +278,9 @@ build_semantic_query <- function(intent = NULL, seed_abstracts = NULL) {
     abstracts <- vapply(abstracts, function(a) substr(a, 1, 500), character(1))
     parts <- c(parts, abstracts)
   }
-  if (length(parts) == 0) return(NULL)
+  if (length(parts) == 0) {
+    return(NULL)
+  }
   paste(parts, collapse = "\n\n")
 }
 
@@ -262,8 +298,7 @@ build_semantic_query <- function(intent = NULL, seed_abstracts = NULL) {
 #'   while candidates use OpenAlex IDs. If NULL, assumes origin IDs match
 #'   candidate IDs directly.
 #' @return Named numeric vector: paper_id -> similarity score [0, 1]
-score_from_ragnar_store <- function(store, query_text, candidate_paper_ids,
-                                     uuid_to_paper_id = NULL) {
+score_from_ragnar_store <- function(store, query_text, candidate_paper_ids, uuid_to_paper_id = NULL) {
   top_k <- length(candidate_paper_ids) * 2
 
   # Try VSS first (requires working embedding), fall back to BM25
@@ -318,11 +353,15 @@ score_from_ragnar_store <- function(store, query_text, candidate_paper_ids,
   }
 
   # Extract UUID from origin field (format: "abstract:{uuid}|...")
-  results$origin_uuid <- vapply(results$origin, function(o) {
-    id <- sub("^abstract:", "", o)
-    id <- sub("\\|.*$", "", id)
-    id
-  }, character(1))
+  results$origin_uuid <- vapply(
+    results$origin,
+    function(o) {
+      id <- sub("^abstract:", "", o)
+      id <- sub("\\|.*$", "", id)
+      id
+    },
+    character(1)
+  )
 
   # Map UUIDs to OpenAlex paper IDs if mapping provided
   if (!is.null(uuid_to_paper_id)) {
@@ -356,7 +395,8 @@ score_from_ragnar_store <- function(store, query_text, candidate_paper_ids,
 score_keyword_overlap <- function(candidates, query_text) {
   # Tokenize query into unique words (lowercase, strip punctuation)
   query_words <- unique(strsplit(
-    gsub("[^a-z0-9 ]", " ", tolower(query_text)), "\\s+"
+    gsub("[^a-z0-9 ]", " ", tolower(query_text)),
+    "\\s+"
   )[[1]])
   query_words <- query_words[nchar(query_words) > 2]
 
@@ -365,12 +405,18 @@ score_keyword_overlap <- function(candidates, query_text) {
   }
 
   # Score each abstract by proportion of query terms present
-  raw_scores <- vapply(candidates$abstract, function(abs_text) {
-    if (is.na(abs_text) || nchar(abs_text) == 0) return(0)
-    abs_lower <- tolower(abs_text)
-    sum(vapply(query_words, function(w) grepl(w, abs_lower, fixed = TRUE), logical(1))) /
-      length(query_words)
-  }, numeric(1))
+  raw_scores <- vapply(
+    candidates$abstract,
+    function(abs_text) {
+      if (is.na(abs_text) || nchar(abs_text) == 0) {
+        return(0)
+      }
+      abs_lower <- tolower(abs_text)
+      sum(vapply(query_words, function(w) grepl(w, abs_lower, fixed = TRUE), logical(1))) /
+        length(query_words)
+    },
+    numeric(1)
+  )
 
   setNames(raw_scores, candidates$paper_id)
 }
@@ -385,9 +431,7 @@ score_keyword_overlap <- function(candidates, query_text) {
 #' @param max_batch_items Maximum rows per batch
 #' @param max_batch_chars Approximate maximum total characters per batch
 #' @return List of chunk data frames
-split_refiner_embedding_batches <- function(chunks,
-                                             max_batch_items = 8L,
-                                             max_batch_chars = 12000L) {
+split_refiner_embedding_batches <- function(chunks, max_batch_items = 8L, max_batch_chars = 12000L) {
   if (nrow(chunks) == 0) {
     return(list(chunks))
   }
@@ -427,10 +471,13 @@ split_refiner_embedding_batches <- function(chunks,
 #' @param max_batch_items Maximum rows per batch
 #' @param max_batch_chars Approximate maximum total characters per batch
 #' @return Invisibly TRUE
-insert_refiner_chunks_batched <- function(store, chunks,
-                                           progress_callback = NULL,
-                                           max_batch_items = 8L,
-                                           max_batch_chars = 12000L) {
+insert_refiner_chunks_batched <- function(
+  store,
+  chunks,
+  progress_callback = NULL,
+  max_batch_items = 8L,
+  max_batch_chars = 12000L
+) {
   batches <- split_refiner_embedding_batches(
     chunks,
     max_batch_items = max_batch_items,
@@ -446,7 +493,10 @@ insert_refiner_chunks_batched <- function(store, chunks,
     if (!is.null(progress_callback)) {
       progress_callback(sprintf(
         "Embedding abstract batch %d/%d (%d/%d abstracts)...",
-        i, total_batches, processed_rows, total_rows
+        i,
+        total_batches,
+        processed_rows,
+        total_rows
       ))
     }
     insert_chunks_to_ragnar(store, batches[[i]], "batch", "abstract")
@@ -464,10 +514,14 @@ insert_refiner_chunks_batched <- function(store, chunks,
 #' @param max_batch_items Maximum rows per provider batch
 #' @param max_batch_chars Approximate maximum total characters per batch
 #' @return Named list paper_id -> embedding vector
-embed_refiner_candidates <- function(provider, embed_model, candidate_rows,
-                                      progress_callback = NULL,
-                                      max_batch_items = 8L,
-                                      max_batch_chars = 12000L) {
+embed_refiner_candidates <- function(
+  provider,
+  embed_model,
+  candidate_rows,
+  progress_callback = NULL,
+  max_batch_items = 8L,
+  max_batch_chars = 12000L
+) {
   chunks <- data.frame(
     content = candidate_rows$abstract,
     page_number = NA_integer_,
@@ -496,7 +550,10 @@ embed_refiner_candidates <- function(provider, embed_model, candidate_rows,
     if (!is.null(progress_callback)) {
       progress_callback(sprintf(
         "Embedding abstract batch %d/%d (%d/%d abstracts)...",
-        i, length(batches), processed_rows, total_rows
+        i,
+        length(batches),
+        processed_rows,
+        total_rows
       ))
     }
 
@@ -520,12 +577,20 @@ compute_cached_embedding_similarity <- function(query_embedding, candidate_embed
     return(setNames(rep(NA_real_, length(candidate_embeddings)), names(candidate_embeddings)))
   }
 
-  vapply(candidate_embeddings, function(candidate_embedding) {
-    if (is.null(candidate_embedding)) return(NA_real_)
-    candidate_norm <- sqrt(sum(candidate_embedding * candidate_embedding))
-    if (is.na(candidate_norm) || candidate_norm == 0) return(NA_real_)
-    sum(query_embedding * candidate_embedding) / (query_norm * candidate_norm)
-  }, numeric(1))
+  vapply(
+    candidate_embeddings,
+    function(candidate_embedding) {
+      if (is.null(candidate_embedding)) {
+        return(NA_real_)
+      }
+      candidate_norm <- sqrt(sum(candidate_embedding * candidate_embedding))
+      if (is.na(candidate_norm) || candidate_norm == 0) {
+        return(NA_real_)
+      }
+      sum(query_embedding * candidate_embedding) / (query_norm * candidate_norm)
+    },
+    numeric(1)
+  )
 }
 
 #' Compute semantic similarity using cached embeddings
@@ -542,9 +607,14 @@ compute_cached_embedding_similarity <- function(query_embedding, candidate_embed
 #' @param embed_model Embedding model ID
 #' @param progress_callback Optional function(detail_text) for progress updates
 #' @return Named numeric vector: paper_id -> similarity score [0, 1]
-score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
-                                    embed_model = "openai/text-embedding-3-small",
-                                    progress_callback = NULL) {
+score_with_temp_ragnar <- function(
+  candidates,
+  query_text,
+  provider,
+  con = NULL,
+  embed_model = "openai/text-embedding-3-small",
+  progress_callback = NULL
+) {
   # Filter to candidates with abstracts
   has_abstract <- !is.na(candidates$abstract) & nchar(candidates$abstract) > 0
   scoreable <- candidates[has_abstract, , drop = FALSE]
@@ -557,8 +627,12 @@ score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
   rownames(scoreable) <- scoreable$paper_id
 
   cached_rows <- if (!is.null(con)) {
-    get_refiner_embedding_cache(con, scoreable$paper_id, embed_model,
-                                abstract_hashes = setNames(scoreable$abstract_hash, scoreable$paper_id))
+    get_refiner_embedding_cache(
+      con,
+      scoreable$paper_id,
+      embed_model,
+      abstract_hashes = setNames(scoreable$abstract_hash, scoreable$paper_id)
+    )
   } else {
     data.frame(
       paper_id = character(0),
@@ -580,7 +654,9 @@ score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
   if (!is.null(progress_callback) && cached_count > 0) {
     progress_callback(sprintf(
       "Reusing %d cached embeddings; embedding %d/%d candidate abstracts...",
-      cached_count, nrow(scoreable) - cached_count, nrow(scoreable)
+      cached_count,
+      nrow(scoreable) - cached_count,
+      nrow(scoreable)
     ))
   }
 
@@ -590,7 +666,9 @@ score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
     missing_rows <- scoreable[missing_ids, , drop = FALSE]
     embedded_missing <- tryCatch(
       embed_refiner_candidates(
-        provider, embed_model, missing_rows,
+        provider,
+        embed_model,
+        missing_rows,
         progress_callback = progress_callback
       ),
       error = function(e) {
@@ -601,7 +679,9 @@ score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
 
     if (is.null(embedded_missing)) {
       message("[refiner] Falling back to keyword overlap scoring")
-      if (!is.null(progress_callback)) progress_callback("Using keyword matching fallback...")
+      if (!is.null(progress_callback)) {
+        progress_callback("Using keyword matching fallback...")
+      }
       scores <- score_keyword_overlap(scoreable, query_text)
       all_scores <- setNames(rep(NA_real_, nrow(candidates)), candidates$paper_id)
       all_scores[names(scores)] <- scores
@@ -633,7 +713,9 @@ score_with_temp_ragnar <- function(candidates, query_text, provider, con = NULL,
   )
 
   if (is.null(query_embedding)) {
-    if (!is.null(progress_callback)) progress_callback("Using keyword matching fallback...")
+    if (!is.null(progress_callback)) {
+      progress_callback("Using keyword matching fallback...")
+    }
     scores <- score_keyword_overlap(scoreable, query_text)
     all_scores <- setNames(rep(NA_real_, nrow(candidates)), candidates$paper_id)
     all_scores[names(scores)] <- scores

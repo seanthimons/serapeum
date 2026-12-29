@@ -29,7 +29,9 @@ extract_dois_from_bib <- function(bib_text) {
   entry_pattern <- "@\\w+\\s*\\{"
   total_entries <- length(gregexpr(entry_pattern, full_text, perl = TRUE)[[1]])
   # gregexpr returns -1 if no match
-  if (length(total_entries) == 1 && total_entries == -1) total_entries <- 0L
+  if (length(total_entries) == 1 && total_entries == -1) {
+    total_entries <- 0L
+  }
 
   # Extract DOI values
   # Match doi = {value}, doi = "value", or doi = value patterns
@@ -66,11 +68,17 @@ extract_dois_from_bib <- function(bib_text) {
 #' @param notebook_id Notebook ID
 #' @return Character vector of bare DOIs (lowercase) already in the notebook
 get_notebook_dois <- function(con, notebook_id) {
-  result <- DBI::dbGetQuery(con, "
+  result <- DBI::dbGetQuery(
+    con,
+    "
     SELECT DISTINCT doi FROM abstracts
     WHERE notebook_id = ? AND doi IS NOT NULL AND doi != ''
-  ", list(notebook_id))
-  if (nrow(result) == 0) return(character(0))
+  ",
+    list(notebook_id)
+  )
+  if (nrow(result) == 0) {
+    return(character(0))
+  }
   tolower(result$doi)
 }
 
@@ -84,9 +92,10 @@ get_notebook_dois <- function(con, notebook_id) {
 #' @param delay_per_batch Seconds between batches (default 0.1)
 #' @param api_time_per_batch Estimated API response time per batch (default 1.5 seconds)
 #' @return Formatted time string (e.g., "~15 seconds" or "~3 minutes")
-estimate_import_time <- function(doi_count, batch_size = 50, delay_per_batch = 0.1,
-                                  api_time_per_batch = 1.5) {
-  if (doi_count <= 0) return("~0 seconds")
+estimate_import_time <- function(doi_count, batch_size = 50, delay_per_batch = 0.1, api_time_per_batch = 1.5) {
+  if (doi_count <= 0) {
+    return("~0 seconds")
+  }
   n_batches <- ceiling(doi_count / batch_size)
   total_seconds <- n_batches * (api_time_per_batch + delay_per_batch)
 
@@ -106,13 +115,18 @@ estimate_import_time <- function(doi_count, batch_size = 50, delay_per_batch = 0
 #' @param failed Papers failed so far
 #' @param message Human-readable status message
 write_import_progress <- function(progress_file, batch, total_batches, found, failed, message) {
-  if (is.null(progress_file)) return(invisible(NULL))
+  if (is.null(progress_file)) {
+    return(invisible(NULL))
+  }
   pct <- round(min(batch / max(total_batches, 1L) * 100, 99))
-  tryCatch({
-    writeLines(paste(batch, total_batches, found, failed, message, sep = "|"), progress_file)
-  }, error = function(e) {
-    # Silently handle errors (file may be deleted)
-  })
+  tryCatch(
+    {
+      writeLines(paste(batch, total_batches, found, failed, message, sep = "|"), progress_file)
+    },
+    error = function(e) {
+      # Silently handle errors (file may be deleted)
+    }
+  )
   if (exists("async_task_emit_progress", mode = "function")) {
     async_task_emit_progress(
       "bulk_import",
@@ -134,12 +148,12 @@ write_import_progress <- function(progress_file, batch, total_batches, found, fa
 #' @param progress_file Path to progress file
 #' @return List with batch, total_batches, found, failed, message, and pct (0-100)
 read_import_progress <- function(progress_file) {
-  default <- list(batch = 0, total_batches = 1, found = 0, failed = 0,
-                  message = "Waiting...", pct = 0)
-  if (is.null(progress_file) || !file.exists(progress_file)) return(default)
+  default <- list(batch = 0, total_batches = 1, found = 0, failed = 0, message = "Waiting...", pct = 0)
+  if (is.null(progress_file) || !file.exists(progress_file)) {
+    return(default)
+  }
 
-  line <- tryCatch(readLines(progress_file, n = 1, warn = FALSE),
-                   error = function(e) "0|1|0|0|Waiting...")
+  line <- tryCatch(readLines(progress_file, n = 1, warn = FALSE), error = function(e) "0|1|0|0|Waiting...")
 
   # Guard against empty file (race condition with mirai worker)
   if (length(line) == 0 || nchar(line[1]) == 0) {
@@ -147,7 +161,9 @@ read_import_progress <- function(progress_file) {
   }
 
   parts <- strsplit(line, "\\|", fixed = FALSE)[[1]]
-  if (length(parts) < 5) return(default)
+  if (length(parts) < 5) {
+    return(default)
+  }
 
   batch <- as.integer(parts[1])
   total_batches <- max(as.integer(parts[2]), 1L)
@@ -156,8 +172,7 @@ read_import_progress <- function(progress_file) {
   message <- paste(parts[5:length(parts)], collapse = "|")
   pct <- round(min(batch / total_batches * 100, 99))
 
-  list(batch = batch, total_batches = total_batches, found = found,
-       failed = failed, message = message, pct = pct)
+  list(batch = batch, total_batches = total_batches, found = found, failed = failed, message = message, pct = pct)
 }
 
 #' Fetch papers from OpenAlex without DB access (for mirai workers)
@@ -173,34 +188,36 @@ read_import_progress <- function(progress_file) {
 #' @param progress_file Optional path to progress file
 #' @param bib_metadata Optional BibTeX metadata data frame for merging
 #' @return List with papers, errors, and cancelled flag
-fetch_bulk_papers <- function(dois, email, api_key,
-                              interrupt_flag = NULL, progress_file = NULL,
-                              bib_metadata = NULL) {
+fetch_bulk_papers <- function(dois, email, api_key, interrupt_flag = NULL, progress_file = NULL, bib_metadata = NULL) {
   cancelled <- FALSE
 
   progress_cb <- function(batch_current, batch_total, found_so_far, not_found_so_far) {
     if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
       cancelled <<- TRUE
     }
-    msg <- sprintf("Batch %d/%d: %d found, %d not found",
-                   batch_current, batch_total, found_so_far, not_found_so_far)
-    write_import_progress(progress_file, batch_current, batch_total,
-                          found_so_far, not_found_so_far, msg)
+    msg <- sprintf("Batch %d/%d: %d found, %d not found", batch_current, batch_total, found_so_far, not_found_so_far)
+    write_import_progress(progress_file, batch_current, batch_total, found_so_far, not_found_so_far, msg)
   }
 
-  result <- tryCatch({
-    batch_fetch_papers(
-      dois = dois,
-      email = email,
-      api_key = api_key,
-      progress_callback = progress_cb
-    )
-  }, error = function(e) {
-    message("[bulk_import] Fatal error in batch_fetch_papers: ", conditionMessage(e))
-    list(papers = list(), errors = lapply(dois, function(d) {
-      list(doi = d, reason = "api_error", details = conditionMessage(e))
-    }))
-  })
+  result <- tryCatch(
+    {
+      batch_fetch_papers(
+        dois = dois,
+        email = email,
+        api_key = api_key,
+        progress_callback = progress_cb
+      )
+    },
+    error = function(e) {
+      message("[bulk_import] Fatal error in batch_fetch_papers: ", conditionMessage(e))
+      list(
+        papers = list(),
+        errors = lapply(dois, function(d) {
+          list(doi = d, reason = "api_error", details = conditionMessage(e))
+        })
+      )
+    }
+  )
 
   # Merge BibTeX metadata if available
   if (!is.null(bib_metadata) && is.data.frame(bib_metadata) && nrow(bib_metadata) > 0) {
@@ -216,9 +233,14 @@ fetch_bulk_papers <- function(dois, email, api_key,
   }
 
   total <- length(result$papers) + length(result$errors)
-  write_import_progress(progress_file, total, total,
-                        length(result$papers), length(result$errors),
-                        if (cancelled) "Import cancelled" else "Fetching complete")
+  write_import_progress(
+    progress_file,
+    total,
+    total,
+    length(result$papers),
+    length(result$errors),
+    if (cancelled) "Import cancelled" else "Fetching complete"
+  )
 
   list(
     papers = result$papers,
@@ -244,9 +266,18 @@ fetch_bulk_papers <- function(dois, email, api_key,
 #' @param interrupt_flag Optional path to interrupt flag file
 #' @param progress_file Optional path to progress file
 #' @return List with run_id, imported_count, failed_count, cancelled flag
-run_bulk_import <- function(dois, notebook_id, email, api_key, db_path,
-                            run_id, interrupt_flag = NULL, progress_file = NULL,
-                            bib_metadata = NULL, source = "doi_bulk") {
+run_bulk_import <- function(
+  dois,
+  notebook_id,
+  email,
+  api_key,
+  db_path,
+  run_id,
+  interrupt_flag = NULL,
+  progress_file = NULL,
+  bib_metadata = NULL,
+  source = "doi_bulk"
+) {
   # Open worker's own DB connection
   con <- get_db_connection(path = db_path)
   on.exit(close_db_connection(con), add = TRUE)
@@ -263,26 +294,30 @@ run_bulk_import <- function(dois, notebook_id, email, api_key, db_path,
     }
 
     # Write progress
-    msg <- sprintf("Batch %d/%d: %d found, %d not found",
-                   batch_current, batch_total, found_so_far, not_found_so_far)
-    write_import_progress(progress_file, batch_current, batch_total,
-                          found_so_far, not_found_so_far, msg)
+    msg <- sprintf("Batch %d/%d: %d found, %d not found", batch_current, batch_total, found_so_far, not_found_so_far)
+    write_import_progress(progress_file, batch_current, batch_total, found_so_far, not_found_so_far, msg)
   }
 
   # Fetch papers from OpenAlex
-  result <- tryCatch({
-    batch_fetch_papers(
-      dois = dois,
-      email = email,
-      api_key = api_key,
-      progress_callback = progress_cb
-    )
-  }, error = function(e) {
-    message("[bulk_import] Fatal error in batch_fetch_papers: ", conditionMessage(e))
-    list(papers = list(), errors = lapply(dois, function(d) {
-      list(doi = d, reason = "api_error", details = conditionMessage(e))
-    }))
-  })
+  result <- tryCatch(
+    {
+      batch_fetch_papers(
+        dois = dois,
+        email = email,
+        api_key = api_key,
+        progress_callback = progress_cb
+      )
+    },
+    error = function(e) {
+      message("[bulk_import] Fatal error in batch_fetch_papers: ", conditionMessage(e))
+      list(
+        papers = list(),
+        errors = lapply(dois, function(d) {
+          list(doi = d, reason = "api_error", details = conditionMessage(e))
+        })
+      )
+    }
+  )
 
   # Merge BibTeX metadata if available (Phase 36)
   if (!is.null(bib_metadata) && is.data.frame(bib_metadata) && nrow(bib_metadata) > 0) {
@@ -299,65 +334,82 @@ run_bulk_import <- function(dois, notebook_id, email, api_key, db_path,
 
   # Store successful papers
   for (paper in result$papers) {
-    tryCatch({
-      abstract_id <- create_abstract(
-        con = con,
-        notebook_id = notebook_id,
-        paper_id = paper$paper_id,
-        title = paper$title,
-        authors = paper$authors,
-        abstract = paper$abstract,
-        year = paper$year,
-        venue = paper$venue,
-        pdf_url = paper$pdf_url,
-        keywords = paper$keywords,
-        work_type = paper$work_type,
-        work_type_crossref = paper$work_type_crossref,
-        oa_status = paper$oa_status,
-        is_oa = paper$is_oa,
-        cited_by_count = paper$cited_by_count,
-        referenced_works_count = paper$referenced_works_count,
-        fwci = paper$fwci,
-        doi = paper$doi
-      )
+    tryCatch(
+      {
+        abstract_id <- create_abstract(
+          con = con,
+          notebook_id = notebook_id,
+          paper_id = paper$paper_id,
+          title = paper$title,
+          authors = paper$authors,
+          abstract = paper$abstract,
+          year = paper$year,
+          venue = paper$venue,
+          pdf_url = paper$pdf_url,
+          keywords = paper$keywords,
+          work_type = paper$work_type,
+          work_type_crossref = paper$work_type_crossref,
+          oa_status = paper$oa_status,
+          is_oa = paper$is_oa,
+          cited_by_count = paper$cited_by_count,
+          referenced_works_count = paper$referenced_works_count,
+          fwci = paper$fwci,
+          doi = paper$doi
+        )
 
-      if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
-        create_chunk(con, abstract_id, "abstract", 0, paper$abstract)
+        if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
+          create_chunk(con, abstract_id, "abstract", 0, paper$abstract)
+        }
+
+        create_import_run_item(con, run_id, paper$doi %||% "unknown", "success")
+        imported_count <- imported_count + 1L
+      },
+      error = function(e) {
+        message("[bulk_import] Error storing paper: ", conditionMessage(e))
+        create_import_run_item(
+          con,
+          run_id,
+          paper$doi %||% "unknown",
+          "api_error",
+          paste("Storage error:", conditionMessage(e))
+        )
+        failed_count <<- failed_count + 1L
       }
-
-      create_import_run_item(con, run_id, paper$doi %||% "unknown", "success")
-      imported_count <- imported_count + 1L
-    }, error = function(e) {
-      message("[bulk_import] Error storing paper: ", conditionMessage(e))
-      create_import_run_item(con, run_id, paper$doi %||% "unknown", "api_error",
-                             paste("Storage error:", conditionMessage(e)))
-      failed_count <<- failed_count + 1L
-    })
+    )
   }
 
   # Store error entries
   for (err in result$errors) {
-    tryCatch({
-      create_import_run_item(con, run_id, err$doi, err$reason,
-                             err$details %||% NA_character_)
-      failed_count <- failed_count + 1L
-    }, error = function(e) {
-      message("[bulk_import] Error storing error item: ", conditionMessage(e))
-    })
+    tryCatch(
+      {
+        create_import_run_item(con, run_id, err$doi, err$reason, err$details %||% NA_character_)
+        failed_count <- failed_count + 1L
+      },
+      error = function(e) {
+        message("[bulk_import] Error storing error item: ", conditionMessage(e))
+      }
+    )
   }
 
   # Update run counts
-  tryCatch({
-    update_import_run_counts(con, run_id, imported_count, failed_count, 0L)
-  }, error = function(e) {
-    message("[bulk_import] Error updating run counts: ", conditionMessage(e))
-  })
+  tryCatch(
+    {
+      update_import_run_counts(con, run_id, imported_count, failed_count, 0L)
+    },
+    error = function(e) {
+      message("[bulk_import] Error updating run counts: ", conditionMessage(e))
+    }
+  )
 
   # Final progress
-  write_import_progress(progress_file, length(result$papers) + length(result$errors),
-                        length(result$papers) + length(result$errors),
-                        imported_count, failed_count,
-                        if (cancelled) "Import cancelled" else "Import complete")
+  write_import_progress(
+    progress_file,
+    length(result$papers) + length(result$errors),
+    length(result$papers) + length(result$errors),
+    imported_count,
+    failed_count,
+    if (cancelled) "Import cancelled" else "Import complete"
+  )
 
   list(
     run_id = run_id,
@@ -382,8 +434,11 @@ run_bulk_import <- function(dois, notebook_id, email, api_key, db_path,
 parse_bibtex_metadata <- function(bib_file_path) {
   empty_result <- list(
     data = data.frame(
-      DOI = character(0), TITLE = character(0), ABSTRACT = character(0),
-      AUTHOR = character(0), YEAR = character(0),
+      DOI = character(0),
+      TITLE = character(0),
+      ABSTRACT = character(0),
+      AUTHOR = character(0),
+      YEAR = character(0),
       stringsAsFactors = FALSE
     ),
     diagnostics = list(
@@ -400,15 +455,19 @@ parse_bibtex_metadata <- function(bib_file_path) {
   }
 
   # Parse with bib2df, catching malformed files
-  parsed <- tryCatch({
-    bib2df::bib2df(bib_file_path, separate_names = FALSE)
-  }, error = function(e) {
-    message("[bibtex] Error parsing .bib file: ", conditionMessage(e))
-    NULL
-  }, warning = function(w) {
-    # bib2df may warn about malformed entries but still return partial results
-    suppressWarnings(bib2df::bib2df(bib_file_path, separate_names = FALSE))
-  })
+  parsed <- tryCatch(
+    {
+      bib2df::bib2df(bib_file_path, separate_names = FALSE)
+    },
+    error = function(e) {
+      message("[bibtex] Error parsing .bib file: ", conditionMessage(e))
+      NULL
+    },
+    warning = function(w) {
+      # bib2df may warn about malformed entries but still return partial results
+      suppressWarnings(bib2df::bib2df(bib_file_path, separate_names = FALSE))
+    }
+  )
 
   if (is.null(parsed) || !is.data.frame(parsed) || nrow(parsed) == 0) {
     return(empty_result)

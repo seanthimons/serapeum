@@ -29,7 +29,7 @@ test_that("compute_node_sizes returns range 10-100", {
 test_that("compute_node_sizes handles NA values", {
   result <- compute_node_sizes(c(100, NA, 1000))
   expect_equal(length(result), 3)
-  expect_false(any(is.na(result)))
+  expect_false(anyNA(result))
 })
 
 test_that("compute_node_sizes handles zeros", {
@@ -137,10 +137,24 @@ test_that("enrich_ranked_with_metadata includes fwci column", {
     stringsAsFactors = FALSE
   )
   metadata <- list(
-    list(paper_id = "W1", title = "Paper 1", authors = list("Auth A"),
-         year = 2020, doi = "10.1/a", cited_by_count = 50, fwci = 1.5),
-    list(paper_id = "W2", title = "Paper 2", authors = list("Auth B"),
-         year = 2021, doi = "10.1/b", cited_by_count = 30, fwci = NULL)
+    list(
+      paper_id = "W1",
+      title = "Paper 1",
+      authors = list("Auth A"),
+      year = 2020,
+      doi = "10.1/a",
+      cited_by_count = 50,
+      fwci = 1.5
+    ),
+    list(
+      paper_id = "W2",
+      title = "Paper 2",
+      authors = list("Auth B"),
+      year = 2021,
+      doi = "10.1/b",
+      cited_by_count = 30,
+      fwci = NULL
+    )
   )
 
   result <- enrich_ranked_with_metadata(ranked, metadata)
@@ -162,14 +176,19 @@ test_that("save_network succeeds with community column after migrations", {
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
   # Set up citation network tables with community column (migration 006 + 010 + 020)
-  DBI::dbExecute(con, "CREATE TABLE citation_networks (
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE citation_networks (
     id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL, seed_paper_id VARCHAR NOT NULL,
     seed_paper_title VARCHAR NOT NULL, direction VARCHAR NOT NULL, depth INTEGER NOT NULL,
     node_limit INTEGER NOT NULL, palette VARCHAR DEFAULT 'viridis',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     seed_paper_ids VARCHAR, source_notebook_id VARCHAR
-  )")
-  DBI::dbExecute(con, "CREATE TABLE network_nodes (
+  )"
+  )
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE network_nodes (
     network_id VARCHAR NOT NULL, paper_id VARCHAR NOT NULL,
     is_seed BOOLEAN DEFAULT FALSE, title VARCHAR NOT NULL, authors VARCHAR,
     year INTEGER, venue VARCHAR, doi VARCHAR, cited_by_count INTEGER DEFAULT 0,
@@ -177,13 +196,17 @@ test_that("save_network succeeds with community column after migrations", {
     is_overlap BOOLEAN DEFAULT FALSE, community VARCHAR,
     PRIMARY KEY (network_id, paper_id),
     FOREIGN KEY (network_id) REFERENCES citation_networks(id)
-  )")
-  DBI::dbExecute(con, "CREATE TABLE network_edges (
+  )"
+  )
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE network_edges (
     network_id VARCHAR NOT NULL, from_paper_id VARCHAR NOT NULL,
     to_paper_id VARCHAR NOT NULL,
     PRIMARY KEY (network_id, from_paper_id, to_paper_id),
     FOREIGN KEY (network_id) REFERENCES citation_networks(id)
-  )")
+  )"
+  )
 
   nodes <- data.frame(
     paper_id = c("W1", "W2"),
@@ -208,11 +231,18 @@ test_that("save_network succeeds with community column after migrations", {
   )
 
   id <- save_network(
-    con, name = "Test Network", seed_paper_id = "W1",
-    seed_paper_title = "Seed Paper", direction = "forward",
-    depth = 1, node_limit = 50, palette = "default",
-    nodes_df = nodes, edges_df = edges,
-    seed_paper_ids = c("W1"), source_notebook_id = "nb-1"
+    con,
+    name = "Test Network",
+    seed_paper_id = "W1",
+    seed_paper_title = "Seed Paper",
+    direction = "forward",
+    depth = 1,
+    node_limit = 50,
+    palette = "default",
+    nodes_df = nodes,
+    edges_df = edges,
+    seed_paper_ids = c("W1"),
+    source_notebook_id = "nb-1"
   )
 
   expect_type(id, "character")
@@ -228,14 +258,19 @@ test_that("save_network succeeds with NULL source_notebook_id and missing column
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
   # Same schema as above
-  DBI::dbExecute(con, "CREATE TABLE citation_networks (
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE citation_networks (
     id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL, seed_paper_id VARCHAR NOT NULL,
     seed_paper_title VARCHAR NOT NULL, direction VARCHAR NOT NULL, depth INTEGER NOT NULL,
     node_limit INTEGER NOT NULL, palette VARCHAR DEFAULT 'viridis',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     seed_paper_ids VARCHAR, source_notebook_id VARCHAR
-  )")
-  DBI::dbExecute(con, "CREATE TABLE network_nodes (
+  )"
+  )
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE network_nodes (
     network_id VARCHAR NOT NULL, paper_id VARCHAR NOT NULL,
     is_seed BOOLEAN DEFAULT FALSE, title VARCHAR NOT NULL, authors VARCHAR,
     year INTEGER, venue VARCHAR, doi VARCHAR, cited_by_count INTEGER DEFAULT 0,
@@ -243,13 +278,17 @@ test_that("save_network succeeds with NULL source_notebook_id and missing column
     is_overlap BOOLEAN DEFAULT FALSE, community VARCHAR,
     PRIMARY KEY (network_id, paper_id),
     FOREIGN KEY (network_id) REFERENCES citation_networks(id)
-  )")
-  DBI::dbExecute(con, "CREATE TABLE network_edges (
+  )"
+  )
+  DBI::dbExecute(
+    con,
+    "CREATE TABLE network_edges (
     network_id VARCHAR NOT NULL, from_paper_id VARCHAR NOT NULL,
     to_paper_id VARCHAR NOT NULL,
     PRIMARY KEY (network_id, from_paper_id, to_paper_id),
     FOREIGN KEY (network_id) REFERENCES citation_networks(id)
-  )")
+  )"
+  )
 
   # Nodes WITHOUT is_overlap and community columns (single-seed network scenario)
   nodes <- data.frame(
@@ -274,18 +313,25 @@ test_that("save_network succeeds with NULL source_notebook_id and missing column
 
   # NULL source_notebook_id + missing is_overlap/community — the bug scenario
   id <- save_network(
-    con, name = "Standalone Network", seed_paper_id = "W1",
-    seed_paper_title = "Seed Paper", direction = "forward",
-    depth = 1, node_limit = 50, palette = "default",
-    nodes_df = nodes, edges_df = edges,
-    seed_paper_ids = c("W1"), source_notebook_id = NULL
+    con,
+    name = "Standalone Network",
+    seed_paper_id = "W1",
+    seed_paper_title = "Seed Paper",
+    direction = "forward",
+    depth = 1,
+    node_limit = 50,
+    palette = "default",
+    nodes_df = nodes,
+    edges_df = edges,
+    seed_paper_ids = c("W1"),
+    source_notebook_id = NULL
   )
 
   expect_type(id, "character")
 
   saved <- DBI::dbGetQuery(con, "SELECT * FROM network_nodes WHERE network_id = ?", list(id))
   expect_equal(nrow(saved), 2)
-  expect_true(all(!saved$is_overlap))
+  expect_true(!any(saved$is_overlap))
   expect_true(all(is.na(saved$community)))
 
   meta <- DBI::dbGetQuery(con, "SELECT * FROM citation_networks WHERE id = ?", list(id))

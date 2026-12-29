@@ -10,7 +10,9 @@ library(stringi)
 #' @examples
 #' escape_latex("10% of {test} & more_$") # "10\\% of \\{test\\} \\& more\\_\\$"
 escape_latex <- function(text) {
-  if (is.null(text) || is.na(text)) return(NA_character_)
+  if (is.null(text) || is.na(text)) {
+    return(NA_character_)
+  }
 
   # CRITICAL: Backslash FIRST to avoid double-escaping
   # Use a placeholder to avoid the braces in \textbackslash{} being escaped
@@ -52,36 +54,38 @@ extract_first_author_lastname <- function(authors_json) {
     return("unknown")
   }
 
-  tryCatch({
-    # Parse JSON array
-    authors <- jsonlite::fromJSON(authors_json)
+  tryCatch(
+    {
+      # Parse JSON array
+      authors <- jsonlite::fromJSON(authors_json)
 
-    if (length(authors) == 0 || is.na(authors[1]) || authors[1] == "") {
+      if (length(authors) == 0 || is.na(authors[1]) || authors[1] == "") {
+        return("unknown")
+      }
+
+      # Get first author display name
+      first_author <- authors[1]
+
+      # Remove diacritics (Müller -> Muller)
+      ascii_name <- stringi::stri_trans_general(first_author, "Latin-ASCII")
+
+      # Extract last word as last name
+      words <- strsplit(ascii_name, "\\s+")[[1]]
+      last_name <- words[length(words)]
+
+      # Sanitize: lowercase, alphanumeric only
+      last_name <- tolower(gsub("[^a-zA-Z0-9]", "", last_name))
+
+      if (nchar(last_name) == 0) {
+        return("unknown")
+      }
+
+      last_name
+    },
+    error = function(e) {
       return("unknown")
     }
-
-    # Get first author display name
-    first_author <- authors[1]
-
-    # Remove diacritics (Müller -> Muller)
-    ascii_name <- stringi::stri_trans_general(first_author, "Latin-ASCII")
-
-    # Extract last word as last name
-    words <- strsplit(ascii_name, "\\s+")[[1]]
-    last_name <- words[length(words)]
-
-    # Sanitize: lowercase, alphanumeric only
-    last_name <- tolower(gsub("[^a-zA-Z0-9]", "", last_name))
-
-    if (nchar(last_name) == 0) {
-      return("unknown")
-    }
-
-    last_name
-
-  }, error = function(e) {
-    return("unknown")
-  })
+  )
 }
 
 #' Generate unique BibTeX citation key
@@ -146,16 +150,19 @@ format_bibtex_entry <- function(paper_row, citation_key) {
 
   # Author field: parse JSON, join with " and ", escape
   if (!is.na(paper_row$authors) && paper_row$authors != "" && paper_row$authors != "[]") {
-    tryCatch({
-      authors_vec <- jsonlite::fromJSON(paper_row$authors)
-      if (length(authors_vec) > 0) {
-        authors_str <- paste(authors_vec, collapse = " and ")
-        authors_escaped <- escape_latex(authors_str)
-        entry <- paste0(entry, sprintf("  author = {%s},\n", authors_escaped))
+    tryCatch(
+      {
+        authors_vec <- jsonlite::fromJSON(paper_row$authors)
+        if (length(authors_vec) > 0) {
+          authors_str <- paste(authors_vec, collapse = " and ")
+          authors_escaped <- escape_latex(authors_str)
+          entry <- paste0(entry, sprintf("  author = {%s},\n", authors_escaped))
+        }
+      },
+      error = function(e) {
+        # Skip author field if parsing fails
       }
-    }, error = function(e) {
-      # Skip author field if parsing fails
-    })
+    )
   }
 
   # Title: escaped, wrapped in double braces to preserve capitalization
@@ -181,8 +188,11 @@ format_bibtex_entry <- function(paper_row, citation_key) {
   }
 
   # URL: only if doi IS NULL and pdf_url IS NOT NULL (fallback for papers without DOI)
-  if ((is.na(paper_row$doi) || paper_row$doi == "") &&
-      !is.na(paper_row$pdf_url) && paper_row$pdf_url != "") {
+  if (
+    (is.na(paper_row$doi) || paper_row$doi == "") &&
+      !is.na(paper_row$pdf_url) &&
+      paper_row$pdf_url != ""
+  ) {
     entry <- paste0(entry, sprintf("  url = {%s},\n", paper_row$pdf_url))
   }
 
@@ -336,16 +346,19 @@ format_csv_export <- function(papers_df) {
   authors_display <- character(nrow(papers_df))
   for (i in seq_len(nrow(papers_df))) {
     if (!is.na(papers_df$authors[i]) && papers_df$authors[i] != "" && papers_df$authors[i] != "[]") {
-      tryCatch({
-        authors_vec <- jsonlite::fromJSON(papers_df$authors[i])
-        if (length(authors_vec) > 0) {
-          authors_display[i] <- paste(authors_vec, collapse = "; ")
-        } else {
+      tryCatch(
+        {
+          authors_vec <- jsonlite::fromJSON(papers_df$authors[i])
+          if (length(authors_vec) > 0) {
+            authors_display[i] <- paste(authors_vec, collapse = "; ")
+          } else {
+            authors_display[i] <- ""
+          }
+        },
+        error = function(e) {
           authors_display[i] <- ""
         }
-      }, error = function(e) {
-        authors_display[i] <- ""
-      })
+      )
     } else {
       authors_display[i] <- ""
     }

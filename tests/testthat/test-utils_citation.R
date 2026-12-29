@@ -124,12 +124,12 @@ test_that("format_bibtex_entry creates valid @article entries", {
 
   expect_true(grepl("^@article\\{smith2023,", entry))
   expect_true(grepl("author = \\{John Smith\\}", entry))
-  expect_true(grepl("title = \\{\\{Test Paper\\}\\}", entry))  # Double braces
+  expect_true(grepl("title = \\{\\{Test Paper\\}\\}", entry)) # Double braces
   expect_true(grepl("journal = \\{Journal of Testing\\}", entry))
   expect_true(grepl("year = \\{2023\\}", entry))
   expect_true(grepl("doi = \\{10.1234/test\\}", entry))
   expect_true(grepl("abstract = \\{An abstract.\\}", entry))
-  expect_true(grepl("\\}\\s*$", entry))  # Closing brace (with optional trailing whitespace)
+  expect_true(grepl("\\}\\s*$", entry)) # Closing brace (with optional trailing whitespace)
 })
 
 test_that("format_bibtex_entry escapes special characters in fields", {
@@ -148,11 +148,11 @@ test_that("format_bibtex_entry escapes special characters in fields", {
   entry <- format_bibtex_entry(paper, "smith2023")
 
   # Check that special characters are escaped (use fixed=TRUE to avoid regex issues)
-  expect_true(grepl("\\&", entry, fixed = TRUE))  # & escaped
-  expect_true(grepl("\\%", entry, fixed = TRUE))  # % escaped
-  expect_true(grepl("\\{", entry, fixed = TRUE))  # { escaped
-  expect_true(grepl("\\}", entry, fixed = TRUE))  # } escaped
-  expect_true(grepl("\\$", entry, fixed = TRUE))  # $ escaped
+  expect_true(grepl("\\&", entry, fixed = TRUE)) # & escaped
+  expect_true(grepl("\\%", entry, fixed = TRUE)) # % escaped
+  expect_true(grepl("\\{", entry, fixed = TRUE)) # { escaped
+  expect_true(grepl("\\}", entry, fixed = TRUE)) # } escaped
+  expect_true(grepl("\\$", entry, fixed = TRUE)) # $ escaped
 })
 
 test_that("format_bibtex_entry includes DOI when present", {
@@ -171,7 +171,7 @@ test_that("format_bibtex_entry includes DOI when present", {
   entry <- format_bibtex_entry(paper, "smith2023")
 
   expect_true(grepl("doi = \\{10.1234/test\\}", entry))
-  expect_false(grepl("url = ", entry))  # URL should NOT be included when DOI is present
+  expect_false(grepl("url = ", entry)) # URL should NOT be included when DOI is present
 })
 
 test_that("format_bibtex_entry includes URL when DOI is absent", {
@@ -189,8 +189,8 @@ test_that("format_bibtex_entry includes URL when DOI is absent", {
 
   entry <- format_bibtex_entry(paper, "smith2023")
 
-  expect_false(grepl("doi = ", entry))  # DOI should NOT be included
-  expect_true(grepl("url = \\{http://example.com/paper.pdf\\}", entry))  # URL should be included
+  expect_false(grepl("doi = ", entry)) # DOI should NOT be included
+  expect_true(grepl("url = \\{http://example.com/paper.pdf\\}", entry)) # URL should be included
 })
 
 test_that("format_bibtex_entry omits URL when both DOI and pdf_url are absent", {
@@ -216,8 +216,8 @@ test_that("format_bibtex_entry omits URL when both DOI and pdf_url are absent", 
 test_that("generate_bibtex_batch creates unique keys", {
   papers <- data.frame(
     title = c("Paper 1", "Paper 2"),
-    authors = c('["John Smith"]', '["John Smith"]'),  # Same author
-    year = c(2023, 2023),  # Same year
+    authors = c('["John Smith"]', '["John Smith"]'), # Same author
+    year = c(2023, 2023), # Same year
     venue = c("J Test", "J Test"),
     doi = c("10.1234/test1", "10.1234/test2"),
     abstract = c("Abstract 1", "Abstract 2"),
@@ -239,7 +239,7 @@ test_that("generate_bibtex_batch handles papers without DOI", {
     authors = c('["John Smith"]', '["Jane Doe"]'),
     year = c(2023, 2024),
     venue = c("J Test", "J Test"),
-    doi = c(NA, NA),  # No DOIs
+    doi = c(NA, NA), # No DOIs
     abstract = c("Abstract 1", "Abstract 2"),
     pdf_url = c("http://example.com/1.pdf", "http://example.com/2.pdf"),
     work_type = c("article", "article"),
@@ -290,9 +290,21 @@ test_that("format_csv_export returns expected columns", {
 
   export <- format_csv_export(papers)
 
-  expected_cols <- c("citation_key", "title", "authors", "year", "venue", "doi",
-                     "abstract", "work_type", "oa_status", "cited_by_count",
-                     "fwci", "referenced_works_count", "pdf_url")
+  expected_cols <- c(
+    "citation_key",
+    "title",
+    "authors",
+    "year",
+    "venue",
+    "doi",
+    "abstract",
+    "work_type",
+    "oa_status",
+    "cited_by_count",
+    "fwci",
+    "referenced_works_count",
+    "pdf_url"
+  )
 
   expect_equal(colnames(export), expected_cols)
   expect_equal(nrow(export), 1)

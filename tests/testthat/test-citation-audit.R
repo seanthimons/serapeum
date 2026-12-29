@@ -170,8 +170,7 @@ test_that("citation audit DB CRUD works end-to-end", {
 
   # Create a test notebook
   nb_id <- uuid::UUIDgenerate()
-  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)",
-            list(nb_id, "Test Notebook", "search"))
+  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)", list(nb_id, "Test Notebook", "search"))
 
   # Test create_audit_run
   run_id <- create_audit_run(con, nb_id)
@@ -184,9 +183,15 @@ test_that("citation audit DB CRUD works end-to-end", {
   expect_equal(latest$status, "running")
 
   # Test update_audit_run
-  update_audit_run(con, run_id, status = "completed",
-                   backward_count = 100, forward_count = 50,
-                   missing_found = 25, total_papers = 10)
+  update_audit_run(
+    con,
+    run_id,
+    status = "completed",
+    backward_count = 100,
+    forward_count = 50,
+    missing_found = 25,
+    total_papers = 10
+  )
   updated <- get_latest_audit_run(con, nb_id)
   expect_equal(updated$status, "completed")
   expect_equal(updated$backward_count, 100L)
@@ -213,7 +218,7 @@ test_that("citation audit DB CRUD works end-to-end", {
   # Test get_audit_results
   results <- get_audit_results(con, run_id)
   expect_equal(nrow(results), 3)
-  expect_equal(results$work_id[1], "W100")  # Highest collection_frequency first
+  expect_equal(results$work_id[1], "W100") # Highest collection_frequency first
   expect_equal(results$collection_frequency[1], 7L)
 
   # Test mark_audit_result_imported
@@ -223,8 +228,11 @@ test_that("citation audit DB CRUD works end-to-end", {
   expect_true(results2$imported[results2$id == first_id])
 
   # Test check_audit_imports - add an abstract matching W200
-  dbExecute(con, "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
-            list(uuid::UUIDgenerate(), nb_id, "W200", "Paper B"))
+  dbExecute(
+    con,
+    "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
+    list(uuid::UUIDgenerate(), nb_id, "W200", "Paper B")
+  )
   check_audit_imports(con, run_id, nb_id)
   results3 <- get_audit_results(con, run_id)
   expect_true(results3$imported[results3$work_id == "W200"])
@@ -273,14 +281,19 @@ test_that("import_audit_papers returns correct skipped_count when all are duplic
   init_schema(con)
 
   nb_id <- uuid::UUIDgenerate()
-  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)",
-            list(nb_id, "Test Notebook", "search"))
+  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)", list(nb_id, "Test Notebook", "search"))
 
   # Add both papers as existing
-  dbExecute(con, "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
-            list(uuid::UUIDgenerate(), nb_id, "W100", "Paper A"))
-  dbExecute(con, "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
-            list(uuid::UUIDgenerate(), nb_id, "W200", "Paper B"))
+  dbExecute(
+    con,
+    "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
+    list(uuid::UUIDgenerate(), nb_id, "W100", "Paper A")
+  )
+  dbExecute(
+    con,
+    "INSERT INTO abstracts (id, notebook_id, paper_id, title) VALUES (?, ?, ?, ?)",
+    list(uuid::UUIDgenerate(), nb_id, "W200", "Paper B")
+  )
 
   result <- import_audit_papers(
     work_ids = c("W100", "W200"),
@@ -291,7 +304,7 @@ test_that("import_audit_papers returns correct skipped_count when all are duplic
   )
 
   expect_equal(result$imported_count, 0L)
-  expect_equal(result$skipped_count, 2L)  # Both already exist
+  expect_equal(result$skipped_count, 2L) # Both already exist
   expect_equal(result$failed_count, 0L)
 })
 
@@ -301,8 +314,7 @@ test_that("import_audit_papers with empty work_ids returns all counts as 0", {
   init_schema(con)
 
   nb_id <- uuid::UUIDgenerate()
-  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)",
-            list(nb_id, "Test Notebook", "search"))
+  dbExecute(con, "INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)", list(nb_id, "Test Notebook", "search"))
 
   result <- import_audit_papers(
     work_ids = character(0),

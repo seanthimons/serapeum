@@ -4,8 +4,16 @@
 #' `options(serapeum.async_observability_enabled = TRUE)`.
 
 ASYNC_TASK_EVENT_COLUMNS <- c(
-  "timestamp", "event", "task_id", "task_type", "session_id", "notebook_id",
-  "pid", "status", "stage", "message"
+  "timestamp",
+  "event",
+  "task_id",
+  "task_type",
+  "session_id",
+  "notebook_id",
+  "pid",
+  "status",
+  "stage",
+  "message"
 )
 
 async_task_coalesce <- function(x, y) {
@@ -52,9 +60,14 @@ async_task_id <- function(task_type) {
   paste(prefix, Sys.getpid(), stamp, suffix, sep = "-")
 }
 
-async_task_context <- function(task_id = NULL, task_type = NULL,
-                               session_id = NULL, notebook_id = NULL,
-                               enabled = NULL, log_path = NULL) {
+async_task_context <- function(
+  task_id = NULL,
+  task_type = NULL,
+  session_id = NULL,
+  notebook_id = NULL,
+  enabled = NULL,
+  log_path = NULL
+) {
   if (is.null(enabled)) {
     enabled <- async_task_enabled()
   }
@@ -72,10 +85,15 @@ async_task_context <- function(task_id = NULL, task_type = NULL,
   )
 }
 
-async_task_set_context <- function(context = NULL, task_id = NULL,
-                                   task_type = NULL, session_id = NULL,
-                                   notebook_id = NULL, enabled = NULL,
-                                   log_path = NULL) {
+async_task_set_context <- function(
+  context = NULL,
+  task_id = NULL,
+  task_type = NULL,
+  session_id = NULL,
+  notebook_id = NULL,
+  enabled = NULL,
+  log_path = NULL
+) {
   if (is.list(context)) {
     task_id <- context$task_id
     task_type <- context$task_type
@@ -86,12 +104,24 @@ async_task_set_context <- function(context = NULL, task_id = NULL,
   }
 
   opts <- list()
-  if (!is.null(task_id)) opts$serapeum.async_task_id <- task_id
-  if (!is.null(task_type)) opts$serapeum.async_task_type <- task_type
-  if (!is.null(session_id)) opts$serapeum.async_session_id <- session_id
-  if (!is.null(notebook_id)) opts$serapeum.async_notebook_id <- notebook_id
-  if (!is.null(enabled)) opts$serapeum.async_observability_enabled <- isTRUE(enabled)
-  if (!is.null(log_path)) opts$serapeum.async_task_log_path <- log_path
+  if (!is.null(task_id)) {
+    opts$serapeum.async_task_id <- task_id
+  }
+  if (!is.null(task_type)) {
+    opts$serapeum.async_task_type <- task_type
+  }
+  if (!is.null(session_id)) {
+    opts$serapeum.async_session_id <- session_id
+  }
+  if (!is.null(notebook_id)) {
+    opts$serapeum.async_notebook_id <- notebook_id
+  }
+  if (!is.null(enabled)) {
+    opts$serapeum.async_observability_enabled <- isTRUE(enabled)
+  }
+  if (!is.null(log_path)) {
+    opts$serapeum.async_task_log_path <- log_path
+  }
 
   if (length(opts) > 0) {
     do.call(options, opts)
@@ -107,8 +137,7 @@ async_task_set_context <- function(context = NULL, task_id = NULL,
   ))
 }
 
-async_task_context_value <- function(metadata, key, option_name = NULL,
-                                     default = NULL) {
+async_task_context_value <- function(metadata, key, option_name = NULL, default = NULL) {
   if (is.list(metadata) && key %in% names(metadata) && !is.null(metadata[[key]])) {
     return(metadata[[key]])
   }
@@ -139,40 +168,44 @@ async_task_redact_string <- function(value, key = "") {
 
   is_url_key <- grepl("(url|uri|link)", key, ignore.case = TRUE)
 
-  vapply(value, function(x) {
-    if (is.na(x)) {
-      return(NA_character_)
-    }
+  vapply(
+    value,
+    function(x) {
+      if (is.na(x)) {
+        return(NA_character_)
+      }
 
-    if (redact_all && !is_url_key) {
-      return("[REDACTED]")
-    }
+      if (redact_all && !is_url_key) {
+        return("[REDACTED]")
+      }
 
-    out <- x
-    if (is_url_key || grepl("^https?://", out, ignore.case = TRUE)) {
-      out <- sub("([?&]).*$", "", out)
-    }
+      out <- x
+      if (is_url_key || grepl("^https?://", out, ignore.case = TRUE)) {
+        out <- sub("([?&]).*$", "", out)
+      }
 
-    out <- gsub(
-      "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
-      "[REDACTED_EMAIL]",
-      out,
-      perl = TRUE
-    )
-    out <- gsub(
-      "(sk-[A-Za-z0-9_-]{10,}|sk-or-[A-Za-z0-9_-]{10,}|openalex[_-]api[_-]key[_-]?[A-Za-z0-9_-]*)",
-      "[REDACTED_SECRET]",
-      out,
-      ignore.case = TRUE,
-      perl = TRUE
-    )
+      out <- gsub(
+        "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+        "[REDACTED_EMAIL]",
+        out,
+        perl = TRUE
+      )
+      out <- gsub(
+        "(sk-[A-Za-z0-9_-]{10,}|sk-or-[A-Za-z0-9_-]{10,}|openalex[_-]api[_-]key[_-]?[A-Za-z0-9_-]*)",
+        "[REDACTED_SECRET]",
+        out,
+        ignore.case = TRUE,
+        perl = TRUE
+      )
 
-    if (nchar(out) > 500) {
-      out <- paste0(substr(out, 1, 500), "...[truncated]")
-    }
+      if (nchar(out) > 500) {
+        out <- paste0(substr(out, 1, 500), "...[truncated]")
+      }
 
-    out
-  }, character(1))
+      out
+    },
+    character(1)
+  )
 }
 
 async_task_sanitize_metadata <- function(value, key = "") {
@@ -271,16 +304,23 @@ async_task_timestamp <- function() {
   format(Sys.time(), "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
 }
 
-async_task_write_event <- function(event, task_id, task_type = NULL,
-                                   status = NULL, stage = NULL,
-                                   message = NULL, metadata = list()) {
+async_task_write_event <- function(
+  event,
+  task_id,
+  task_type = NULL,
+  status = NULL,
+  stage = NULL,
+  message = NULL,
+  metadata = list()
+) {
   if (!async_task_enabled()) {
     return(invisible(FALSE))
   }
 
   metadata <- if (is.list(metadata)) metadata else list(value = metadata)
 
-  task_type <- async_task_coalesce(task_type,
+  task_type <- async_task_coalesce(
+    task_type,
     async_task_context_value(metadata, "task_type", "serapeum.async_task_type")
   )
   session_id <- async_task_context_value(
@@ -312,19 +352,22 @@ async_task_write_event <- function(event, task_id, task_type = NULL,
   )
 
   log_path <- async_task_log_path()
-  tryCatch({
-    dir.create(dirname(log_path), showWarnings = FALSE, recursive = TRUE)
-    json <- jsonlite::toJSON(
-      event_record,
-      auto_unbox = TRUE,
-      null = "null",
-      na = "null"
-    )
-    cat(json, "\n", file = log_path, append = TRUE)
-    TRUE
-  }, error = function(e) {
-    FALSE
-  }) |>
+  tryCatch(
+    {
+      dir.create(dirname(log_path), showWarnings = FALSE, recursive = TRUE)
+      json <- jsonlite::toJSON(
+        event_record,
+        auto_unbox = TRUE,
+        null = "null",
+        na = "null"
+      )
+      cat(json, "\n", file = log_path, append = TRUE)
+      TRUE
+    },
+    error = function(e) {
+      FALSE
+    }
+  ) |>
     invisible()
 }
 
@@ -347,8 +390,7 @@ async_task_worker_started <- function(task_id, metadata = list()) {
   )
 }
 
-async_task_progress <- function(task_id, stage, message = NULL,
-                                metadata = list()) {
+async_task_progress <- function(task_id, stage, message = NULL, metadata = list()) {
   async_task_write_event(
     event = "progress",
     task_id = task_id,
@@ -359,8 +401,7 @@ async_task_progress <- function(task_id, stage, message = NULL,
   )
 }
 
-async_task_completed <- function(task_id, status, error = NULL,
-                                 metadata = list()) {
+async_task_completed <- function(task_id, status, error = NULL, metadata = list()) {
   if (!is.null(error)) {
     error_message <- if (inherits(error, "condition")) {
       conditionMessage(error)
@@ -538,11 +579,13 @@ summarize_async_task_events <- function(events) {
       task_events$timestamp[task_events$event == "progress"]
     ))
     completed_values <- task_events$timestamp[task_events$event == "completed"]
-    completed <- async_task_parse_time(if (length(completed_values) == 0) {
-      NA_character_
-    } else {
-      completed_values[length(completed_values)]
-    })
+    completed <- async_task_parse_time(
+      if (length(completed_values) == 0) {
+        NA_character_
+      } else {
+        completed_values[length(completed_values)]
+      }
+    )
 
     statuses <- task_events$status[!is.na(task_events$status) & nchar(task_events$status) > 0]
     status <- if (length(statuses) > 0) {

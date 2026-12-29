@@ -28,9 +28,9 @@ test_that("rrf_merge produces correct scores for two ranked lists", {
   expect_equal(result$hash[1], "h2")
 
   # Verify exact scores
-  h1_score <- 1/61 + 1/63  # rank 1 in A, rank 3 in B
-  h2_score <- 1/62 + 1/61  # rank 2 in A, rank 1 in B
-  h3_score <- 1/63 + 1/62  # rank 3 in A, rank 2 in B
+  h1_score <- 1 / 61 + 1 / 63 # rank 1 in A, rank 3 in B
+  h2_score <- 1 / 62 + 1 / 61 # rank 2 in A, rank 1 in B
+  h3_score <- 1 / 63 + 1 / 62 # rank 3 in A, rank 2 in B
 
   expect_equal(result$rrf_score[result$hash == "h1"], h1_score, tolerance = 1e-10)
   expect_equal(result$rrf_score[result$hash == "h2"], h2_score, tolerance = 1e-10)
@@ -39,11 +39,15 @@ test_that("rrf_merge produces correct scores for two ranked lists", {
 
 test_that("rrf_merge handles chunks appearing in only one list", {
   list_a <- data.frame(
-    text = c("c1", "c2"), origin = c("a", "b"), hash = c("h1", "h2"),
+    text = c("c1", "c2"),
+    origin = c("a", "b"),
+    hash = c("h1", "h2"),
     stringsAsFactors = FALSE
   )
   list_b <- data.frame(
-    text = c("c3", "c4"), origin = c("c", "d"), hash = c("h3", "h4"),
+    text = c("c3", "c4"),
+    origin = c("c", "d"),
+    hash = c("h3", "h4"),
     stringsAsFactors = FALSE
   )
 
@@ -51,17 +55,21 @@ test_that("rrf_merge handles chunks appearing in only one list", {
 
   expect_equal(nrow(result), 4)
   # Single-list chunks should have score = 1/(k+rank)
-  expect_equal(result$rrf_score[result$hash == "h1"], 1/61, tolerance = 1e-10)
-  expect_equal(result$rrf_score[result$hash == "h3"], 1/61, tolerance = 1e-10)
+  expect_equal(result$rrf_score[result$hash == "h1"], 1 / 61, tolerance = 1e-10)
+  expect_equal(result$rrf_score[result$hash == "h3"], 1 / 61, tolerance = 1e-10)
 })
 
 test_that("rrf_merge deduplicates by chunk hash", {
   list_a <- data.frame(
-    text = c("chunk1", "chunk2"), origin = c("a", "b"), hash = c("same_hash", "h2"),
+    text = c("chunk1", "chunk2"),
+    origin = c("a", "b"),
+    hash = c("same_hash", "h2"),
     stringsAsFactors = FALSE
   )
   list_b <- data.frame(
-    text = c("chunk1_copy", "chunk3"), origin = c("a", "c"), hash = c("same_hash", "h3"),
+    text = c("chunk1_copy", "chunk3"),
+    origin = c("a", "c"),
+    hash = c("same_hash", "h3"),
     stringsAsFactors = FALSE
   )
 
@@ -70,13 +78,15 @@ test_that("rrf_merge deduplicates by chunk hash", {
   # same_hash should appear only once
   expect_equal(sum(result$hash == "same_hash"), 1)
   # Its score should be accumulated
-  expect_equal(result$rrf_score[result$hash == "same_hash"], 1/61 + 1/61, tolerance = 1e-10)
+  expect_equal(result$rrf_score[result$hash == "same_hash"], 1 / 61 + 1 / 61, tolerance = 1e-10)
 })
 
 test_that("rrf_merge returns results sorted by score descending", {
   list_a <- data.frame(
-    text = c("top", "mid", "low"), origin = c("a", "b", "c"),
-    hash = c("h1", "h2", "h3"), stringsAsFactors = FALSE
+    text = c("top", "mid", "low"),
+    origin = c("a", "b", "c"),
+    hash = c("h1", "h2", "h3"),
+    stringsAsFactors = FALSE
   )
 
   result <- rrf_merge(list(list_a), k = 60)
@@ -86,10 +96,11 @@ test_that("rrf_merge returns results sorted by score descending", {
 })
 
 test_that("rrf_merge handles empty lists gracefully", {
-  empty <- data.frame(text = character(), origin = character(), hash = character(),
-                      stringsAsFactors = FALSE)
+  empty <- data.frame(text = character(), origin = character(), hash = character(), stringsAsFactors = FALSE)
   populated <- data.frame(
-    text = c("chunk1"), origin = c("a"), hash = c("h1"),
+    text = c("chunk1"),
+    origin = c("a"),
+    hash = c("h1"),
     stringsAsFactors = FALSE
   )
 
@@ -112,5 +123,5 @@ test_that("rrf_merge with many lists accumulates scores correctly", {
   result <- rrf_merge(lists, k = 60)
 
   # Score should be 5 * 1/(60+1) = 5/61
-  expect_equal(result$rrf_score[1], 5/61, tolerance = 1e-10)
+  expect_equal(result$rrf_score[1], 5 / 61, tolerance = 1e-10)
 })

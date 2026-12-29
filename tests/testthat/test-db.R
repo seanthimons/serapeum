@@ -3,15 +3,18 @@ library(testthat)
 source_app("config.R", "db_migrations.R", "db.R", "pdf_images.R", "_ragnar.R")
 
 expect_columns_present <- function(con, table_name, expected_columns) {
-  columns <- DBI::dbGetQuery(con, "
+  columns <- DBI::dbGetQuery(
+    con,
+    "
     SELECT column_name
     FROM information_schema.columns
     WHERE table_name = ?
-  ", list(table_name))
+  ",
+    list(table_name)
+  )
 
   for (col in expected_columns) {
-    expect_true(col %in% columns$column_name,
-                info = paste("Column", col, "should exist in", table_name))
+    expect_true(col %in% columns$column_name, info = paste("Column", col, "should exist in", table_name))
   }
 }
 
@@ -58,7 +61,7 @@ test_that("get_db_connection applies migrations on fresh install and rerun", {
   expect_columns_present(con, "refiner_embedding_cache", c("paper_id", "embed_model", "abstract_hash", "embedding"))
 
   close_db_connection(con)
-  gc()  # ensure DuckDB releases file lock on Windows
+  gc() # ensure DuckDB releases file lock on Windows
   Sys.sleep(0.5)
 
   con_rerun <- get_db_connection(db_path)
@@ -84,11 +87,14 @@ test_that("init_schema creates required tables", {
   init_schema(con)
 
   # Query tables using information_schema (works with both connection types)
-  tables_result <- DBI::dbGetQuery(con, "
+  tables_result <- DBI::dbGetQuery(
+    con,
+    "
     SELECT table_name
     FROM information_schema.tables
     WHERE table_schema = 'main'
-  ")
+  "
+  )
   tables <- tables_result$table_name
 
   expect_true("notebooks" %in% tables)
@@ -236,8 +242,15 @@ test_that("create_abstract stores keywords", {
   # Create abstract with keywords
   keywords <- c("machine learning", "neural networks", "deep learning")
   create_abstract(
-    con, nb_id, "paper123", "Test Paper", list("Author One"),
-    "This is an abstract.", 2024, "Nature", "https://example.com/pdf",
+    con,
+    nb_id,
+    "paper123",
+    "Test Paper",
+    list("Author One"),
+    "This is an abstract.",
+    2024,
+    "Nature",
+    "https://example.com/pdf",
     keywords = keywords
   )
 
@@ -259,8 +272,15 @@ test_that("create_abstract works without keywords (backward compatible)", {
 
   # Create abstract without keywords parameter
   create_abstract(
-    con, nb_id, "paper456", "Test Paper 2", list("Author Two"),
-    "Another abstract.", 2023, "Science", NULL
+    con,
+    nb_id,
+    "paper456",
+    "Test Paper 2",
+    list("Author Two"),
+    "Another abstract.",
+    2023,
+    "Science",
+    NULL
   )
 
   abstracts <- list_abstracts(con, nb_id)
@@ -307,8 +327,15 @@ test_that("delete_abstract removes paper and its chunks", {
 
   # Create an abstract
   abstract_id <- create_abstract(
-    con, nb_id, "W12345", "Test Paper", list("Author"),
-    "This is the abstract text.", 2024, "Nature", NULL
+    con,
+    nb_id,
+    "W12345",
+    "Test Paper",
+    list("Author"),
+    "This is the abstract text.",
+    2024,
+    "Nature",
+    NULL
   )
 
   # Create a chunk for it

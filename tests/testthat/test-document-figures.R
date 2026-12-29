@@ -10,15 +10,23 @@ setup_test_db <- function() {
   init_schema(con)
 
   nb_id <- uuid::UUIDgenerate()
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO notebooks (id, name, type) VALUES (?, ?, ?)
-  ", list(nb_id, "Test Notebook", "document"))
+  ",
+    list(nb_id, "Test Notebook", "document")
+  )
 
   doc_id <- uuid::UUIDgenerate()
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO documents (id, notebook_id, filename, filepath, full_text, page_count)
     VALUES (?, ?, ?, ?, ?, ?)
-  ", list(doc_id, nb_id, "paper.pdf", "/tmp/paper.pdf", "Full text here", 10L))
+  ",
+    list(doc_id, nb_id, "paper.pdf", "/tmp/paper.pdf", "Full text here", 10L)
+  )
 
   list(con = con, db_path = db_path, nb_id = nb_id, doc_id = doc_id)
 }
@@ -26,10 +34,14 @@ setup_test_db <- function() {
 # Helper: create a second document in an existing test DB
 create_test_document <- function(con, nb_id, filename) {
   doc_id <- uuid::UUIDgenerate()
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO documents (id, notebook_id, filename, filepath, full_text, page_count)
     VALUES (?, ?, ?, ?, ?, ?)
-  ", list(doc_id, nb_id, filename, paste0("/tmp/", filename), "Text", 5L))
+  ",
+    list(doc_id, nb_id, filename, paste0("/tmp/", filename), "Text", 5L)
+  )
   doc_id
 }
 
@@ -46,10 +58,13 @@ test_that("document_figures table is created by init_schema", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  tables <- DBI::dbGetQuery(env$con, "
+  tables <- DBI::dbGetQuery(
+    env$con,
+    "
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = 'main'
-  ")$table_name
+  "
+  )$table_name
 
   expect_true("document_figures" %in% tables)
 })
@@ -62,25 +77,27 @@ test_that("db_insert_figure inserts and returns ID", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  fig_id <- db_insert_figure(env$con, list(
-    document_id = env$doc_id,
-    notebook_id = env$nb_id,
-    page_number = 3,
-    file_path = "data/figures/nb/doc/fig_003_1.png",
-    extracted_caption = "Figure 1: A chart",
-    figure_label = "Figure 1",
-    width = 800,
-    height = 600,
-    file_size = 12345,
-    image_type = "chart"
-  ))
+  fig_id <- db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 3,
+      file_path = "data/figures/nb/doc/fig_003_1.png",
+      extracted_caption = "Figure 1: A chart",
+      figure_label = "Figure 1",
+      width = 800,
+      height = 600,
+      file_size = 12345,
+      image_type = "chart"
+    )
+  )
 
   expect_type(fig_id, "character")
   expect_true(nchar(fig_id) > 0)
 
   # Verify it's in the DB
-  row <- DBI::dbGetQuery(env$con,
-    "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
+  row <- DBI::dbGetQuery(env$con, "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
   expect_equal(nrow(row), 1)
   expect_equal(row$page_number, 3L)
   expect_equal(row$extracted_caption, "Figure 1: A chart")
@@ -92,15 +109,17 @@ test_that("db_insert_figure handles NULL optional fields", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  fig_id <- db_insert_figure(env$con, list(
-    document_id = env$doc_id,
-    notebook_id = env$nb_id,
-    page_number = 1,
-    file_path = "data/figures/nb/doc/fig_001_1.png"
-  ))
+  fig_id <- db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "data/figures/nb/doc/fig_001_1.png"
+    )
+  )
 
-  row <- DBI::dbGetQuery(env$con,
-    "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
+  row <- DBI::dbGetQuery(env$con, "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
   expect_equal(nrow(row), 1)
   expect_true(is.na(row$extracted_caption))
   expect_true(is.na(row$width))
@@ -123,9 +142,11 @@ test_that("db_insert_figures_batch inserts multiple rows", {
   ids <- db_insert_figures_batch(env$con, df)
   expect_length(ids, 3)
 
-  count <- DBI::dbGetQuery(env$con,
+  count <- DBI::dbGetQuery(
+    env$con,
     "SELECT COUNT(*) as n FROM document_figures WHERE document_id = ?",
-    list(env$doc_id))$n
+    list(env$doc_id)
+  )$n
   expect_equal(count, 3)
 })
 
@@ -133,14 +154,26 @@ test_that("db_get_figures_for_document returns correct figures", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 2, file_path = "fig1.png", figure_label = "Figure 1"
-  ))
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 5, file_path = "fig2.png", figure_label = "Figure 2"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 2,
+      file_path = "fig1.png",
+      figure_label = "Figure 1"
+    )
+  )
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 5,
+      file_path = "fig2.png",
+      figure_label = "Figure 2"
+    )
+  )
 
   figs <- db_get_figures_for_document(env$con, env$doc_id)
   expect_equal(nrow(figs), 2)
@@ -151,10 +184,15 @@ test_that("db_get_figures_for_notebook joins with document filename", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig.png"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig.png"
+    )
+  )
 
   figs <- db_get_figures_for_notebook(env$con, env$nb_id)
   expect_equal(nrow(figs), 1)
@@ -166,14 +204,26 @@ test_that("db_get_slide_figures excludes excluded figures", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig1.png", is_excluded = FALSE
-  ))
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 2, file_path = "fig2.png", is_excluded = TRUE
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig1.png",
+      is_excluded = FALSE
+    )
+  )
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 2,
+      file_path = "fig2.png",
+      is_excluded = TRUE
+    )
+  )
 
   figs <- db_get_slide_figures(env$con, env$nb_id)
   expect_equal(nrow(figs), 1)
@@ -186,14 +236,24 @@ test_that("db_get_slide_figures filters by document_ids", {
 
   doc_id2 <- create_test_document(env$con, env$nb_id, "other.pdf")
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig1.png"
-  ))
-  db_insert_figure(env$con, list(
-    document_id = doc_id2, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig2.png"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig1.png"
+    )
+  )
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = doc_id2,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig2.png"
+    )
+  )
 
   figs <- db_get_slide_figures(env$con, env$nb_id, document_ids = env$doc_id)
   expect_equal(nrow(figs), 1)
@@ -204,19 +264,19 @@ test_that("db_update_figure updates specified fields", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  fig_id <- db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig.png"
-  ))
-
-  db_update_figure(env$con, fig_id,
-    extracted_caption = "Updated caption",
-    quality_score = 0.85,
-    is_excluded = TRUE
+  fig_id <- db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig.png"
+    )
   )
 
-  row <- DBI::dbGetQuery(env$con,
-    "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
+  db_update_figure(env$con, fig_id, extracted_caption = "Updated caption", quality_score = 0.85, is_excluded = TRUE)
+
+  row <- DBI::dbGetQuery(env$con, "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
   expect_equal(row$extracted_caption, "Updated caption")
   expect_equal(row$quality_score, 0.85, tolerance = 0.001)
   expect_equal(row$is_excluded, TRUE)
@@ -226,16 +286,20 @@ test_that("db_update_figure ignores disallowed fields", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  fig_id <- db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig.png"
-  ))
+  fig_id <- db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig.png"
+    )
+  )
 
   # Attempt to update id and document_id (not allowed)
   db_update_figure(env$con, fig_id, id = "hacked", document_id = "other")
 
-  row <- DBI::dbGetQuery(env$con,
-    "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
+  row <- DBI::dbGetQuery(env$con, "SELECT * FROM document_figures WHERE id = ?", list(fig_id))
   expect_equal(row$id, fig_id)
   expect_equal(row$document_id, env$doc_id)
 })
@@ -244,20 +308,32 @@ test_that("db_delete_figures_for_document removes rows", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig1.png"
-  ))
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 2, file_path = "fig2.png"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig1.png"
+    )
+  )
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 2,
+      file_path = "fig2.png"
+    )
+  )
 
   db_delete_figures_for_document(env$con, env$doc_id)
 
-  count <- DBI::dbGetQuery(env$con,
+  count <- DBI::dbGetQuery(
+    env$con,
     "SELECT COUNT(*) as n FROM document_figures WHERE document_id = ?",
-    list(env$doc_id))$n
+    list(env$doc_id)
+  )$n
   expect_equal(count, 0)
 })
 
@@ -265,16 +341,23 @@ test_that("delete_document cascades to figures", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig.png"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig.png"
+    )
+  )
 
   delete_document(env$con, env$doc_id)
 
-  count <- DBI::dbGetQuery(env$con,
+  count <- DBI::dbGetQuery(
+    env$con,
     "SELECT COUNT(*) as n FROM document_figures WHERE document_id = ?",
-    list(env$doc_id))$n
+    list(env$doc_id)
+  )$n
   expect_equal(count, 0)
 })
 
@@ -287,15 +370,19 @@ test_that("delete_notebook cascades to figures", {
   env <- setup_test_db()
   on.exit(teardown_test_db(env))
 
-  db_insert_figure(env$con, list(
-    document_id = env$doc_id, notebook_id = env$nb_id,
-    page_number = 1, file_path = "fig.png"
-  ))
+  db_insert_figure(
+    env$con,
+    list(
+      document_id = env$doc_id,
+      notebook_id = env$nb_id,
+      page_number = 1,
+      file_path = "fig.png"
+    )
+  )
 
   delete_notebook(env$con, env$nb_id)
 
-  count <- DBI::dbGetQuery(env$con,
-    "SELECT COUNT(*) as n FROM document_figures")$n
+  count <- DBI::dbGetQuery(env$con, "SELECT COUNT(*) as n FROM document_figures")$n
   expect_equal(count, 0)
 })
 
@@ -330,15 +417,75 @@ test_that("save_figure writes from raw bytes", {
 
   # Minimal valid PNG (1x1 pixel)
   png_bytes <- as.raw(c(
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-    0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
-    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
-    0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
-    0x00, 0x00, 0x02, 0x00, 0x01, 0xe2, 0x21, 0xbc,
-    0x33, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-    0x44, 0xae, 0x42, 0x60, 0x82
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+    0x00,
+    0x00,
+    0x00,
+    0x0d,
+    0x49,
+    0x48,
+    0x44,
+    0x52,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x08,
+    0x02,
+    0x00,
+    0x00,
+    0x00,
+    0x90,
+    0x77,
+    0x53,
+    0xde,
+    0x00,
+    0x00,
+    0x00,
+    0x0c,
+    0x49,
+    0x44,
+    0x41,
+    0x54,
+    0x08,
+    0xd7,
+    0x63,
+    0xf8,
+    0xcf,
+    0xc0,
+    0x00,
+    0x00,
+    0x00,
+    0x02,
+    0x00,
+    0x01,
+    0xe2,
+    0x21,
+    0xbc,
+    0x33,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x49,
+    0x45,
+    0x4e,
+    0x44,
+    0xae,
+    0x42,
+    0x60,
+    0x82
   ))
 
   path <- save_figure(png_bytes, "nb1", "doc1", page = 3, index = 1)

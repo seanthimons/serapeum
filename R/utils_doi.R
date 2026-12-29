@@ -12,7 +12,9 @@
 #' normalize_doi_bare("invalid") # NA_character_
 #' normalize_doi_bare(NULL) # NA_character_
 normalize_doi_bare <- function(doi) {
-  if (is.null(doi) || is.na(doi) || doi == "") return(NA_character_)
+  if (is.null(doi) || is.na(doi) || doi == "") {
+    return(NA_character_)
+  }
 
   # Decode URL encoding first (e.g., %2F -> /)
   doi <- utils::URLdecode(doi)
@@ -45,7 +47,9 @@ normalize_doi_bare <- function(doi) {
 #' @return TRUE if valid, FALSE otherwise
 #' @source https://www.crossref.org/blog/dois-and-matching-regular-expressions/
 is_valid_doi <- function(doi) {
-  if (is.null(doi) || is.na(doi)) return(FALSE)
+  if (is.null(doi) || is.na(doi)) {
+    return(FALSE)
+  }
 
   # Crossref pattern: matches 74.4M out of 74.9M DOIs
   grepl("^10\\.\\d{4,9}/[-._;()/:a-z0-9]+$", doi, ignore.case = TRUE)
@@ -153,16 +157,18 @@ parse_doi_list <- function(input) {
   # Empty structure for early returns
   empty_result <- list(
     valid = character(0),
-    invalid = data.frame(original = character(0), reason = character(0),
-                         stringsAsFactors = FALSE),
-    duplicates = data.frame(doi = character(0), count = integer(0),
-                            stringsAsFactors = FALSE)
+    invalid = data.frame(original = character(0), reason = character(0), stringsAsFactors = FALSE),
+    duplicates = data.frame(doi = character(0), count = integer(0), stringsAsFactors = FALSE)
   )
 
   # Handle NULL/NA/empty
 
-  if (is.null(input) || length(input) == 0) return(empty_result)
-  if (length(input) == 1 && (is.na(input) || input == "")) return(empty_result)
+  if (is.null(input) || length(input) == 0) {
+    return(empty_result)
+  }
+  if (length(input) == 1 && (is.na(input) || input == "")) {
+    return(empty_result)
+  }
 
   # Auto-detect: single string with delimiters vs character vector
   if (length(input) == 1) {
@@ -179,7 +185,9 @@ parse_doi_list <- function(input) {
 
   # If nothing left after cleaning
 
-  if (length(input) == 0) return(empty_result)
+  if (length(input) == 0) {
+    return(empty_result)
+  }
 
   # Track original input for error reporting
   original_input <- input
@@ -199,9 +207,11 @@ parse_doi_list <- function(input) {
   # Invalid = failed normalization OR failed structural validation
   invalid_input <- original_input[!structurally_valid]
   # For categorization, use the normalized form if available, otherwise the original
-  invalid_for_categorize <- ifelse(!is.na(normalized[!structurally_valid]),
-                                    normalized[!structurally_valid],
-                                    original_input[!structurally_valid])
+  invalid_for_categorize <- ifelse(
+    !is.na(normalized[!structurally_valid]),
+    normalized[!structurally_valid],
+    original_input[!structurally_valid]
+  )
 
   # Categorize errors for invalid entries
   if (length(invalid_input) > 0) {

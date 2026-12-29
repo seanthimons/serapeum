@@ -138,8 +138,12 @@ if (!checks$correct_footnotes) {
   inline_matches <- regmatches(slide_content, gregexpr("\\^\\[[^]]+\\]", slide_content))[[1]]
   bracket_caret_matches <- regmatches(slide_content, gregexpr("\\[\\^[0-9]+\\]", slide_content))[[1]]
   bare_caret_matches <- regmatches(slide_content, gregexpr("\\^[0-9]+", slide_content))[[1]]
-  if (length(inline_matches) > 0) cat("  ^[text] (correct):", length(inline_matches), "instances\n")
-  if (length(bracket_caret_matches) > 0) cat("  [^N] (wrong):", paste(bracket_caret_matches, collapse = ", "), "\n")
+  if (length(inline_matches) > 0) {
+    cat("  ^[text] (correct):", length(inline_matches), "instances\n")
+  }
+  if (length(bracket_caret_matches) > 0) {
+    cat("  [^N] (wrong):", paste(bracket_caret_matches, collapse = ", "), "\n")
+  }
   if (length(bare_caret_matches) > 0) cat("  ^N (wrong):", paste(bare_caret_matches, collapse = ", "), "\n")
 }
 

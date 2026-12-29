@@ -9,9 +9,13 @@ test_that("no raw icon() calls remain outside wrapper definitions", {
 
   for (f in r_files) {
     # Skip theme_catppuccin.R (contains wrapper definitions)
-    if (basename(f) == "theme_catppuccin.R") next
+    if (basename(f) == "theme_catppuccin.R") {
+      next
+    }
 
-    if (!file.exists(f)) next
+    if (!file.exists(f)) {
+      next
+    }
     lines <- readLines(f, warn = FALSE)
     # Find bare icon(" calls, excluding shiny::icon(...) and function names
     # such as render_status_icon(...).
@@ -22,8 +26,7 @@ test_that("no raw icon() calls remain outside wrapper definitions", {
     }
   }
 
-  expect_equal(length(raw_calls), 0,
-    info = paste("Raw icon() calls found:\n", paste(raw_calls, collapse = "\n")))
+  expect_equal(length(raw_calls), 0, info = paste("Raw icon() calls found:\n", paste(raw_calls, collapse = "\n")))
 })
 
 test_that("all icon wrapper functions exist and are callable", {

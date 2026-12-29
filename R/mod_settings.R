@@ -532,9 +532,7 @@ mod_settings_server <- function(id, con, config_rv) {
       choices <- setNames(models$id, models$name)
 
       # Preserve current selection if it exists in new choices
-      selected <- if (
-        !is.null(current_selection) && current_selection %in% choices
-      ) {
+      selected <- if (!is.null(current_selection) && current_selection %in% choices) {
         current_selection
       } else if (length(choices) > 0) {
         choices[[1]]
@@ -568,9 +566,7 @@ mod_settings_server <- function(id, con, config_rv) {
 
       choices <- setNames(models$id, models$name)
 
-      selected <- if (
-        !is.null(current_selection) && current_selection %in% choices
-      ) {
+      selected <- if (!is.null(current_selection) && current_selection %in% choices) {
         current_selection
       } else if (length(choices) > 0) {
         choices[[1]]
@@ -621,9 +617,7 @@ mod_settings_server <- function(id, con, config_rv) {
       choices <- format_chat_model_choices(models)
 
       # Preserve current selection if it exists in new choices
-      selected <- if (
-        !is.null(current_selection) && current_selection %in% choices
-      ) {
+      selected <- if (!is.null(current_selection) && current_selection %in% choices) {
         current_selection
       } else if (length(choices) > 0) {
         choices[[1]]
@@ -660,9 +654,7 @@ mod_settings_server <- function(id, con, config_rv) {
         format_chat_model_choices(models)
       )
 
-      selected <- if (
-        !is.null(current_selection) && current_selection %in% choices
-      ) {
+      selected <- if (!is.null(current_selection) && current_selection %in% choices) {
         current_selection
       } else {
         "" # default to empty = use quality model
@@ -769,7 +761,8 @@ mod_settings_server <- function(id, con, config_rv) {
           cfg,
           "app",
           "async_observability_enabled"
-        ) %||% FALSE
+        ) %||%
+          FALSE
       }
       bslib::update_switch(
         "async_observability_enabled",
@@ -1204,9 +1197,7 @@ mod_settings_server <- function(id, con, config_rv) {
       }
 
       choices <- format_chat_model_choices(models)
-      selected <- if (
-        !is.null(current_selection) && current_selection %in% choices
-      ) {
+      selected <- if (!is.null(current_selection) && current_selection %in% choices) {
         current_selection
       } else if (length(choices) > 0) {
         choices[[1]]
