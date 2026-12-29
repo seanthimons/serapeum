@@ -23,49 +23,68 @@ test_that("migration 011 creates oa_usage_log table", {
   apply_migration(con, 17, "create oa usage log", sql)
 
   # Verify table exists
-  tables <- DBI::dbGetQuery(con, "
+  tables <- DBI::dbGetQuery(
+    con,
+    "
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = 'main'
-  ")
+  "
+  )
   expect_true("oa_usage_log" %in% tables$table_name)
 
   # Verify column structure
-  cols <- DBI::dbGetQuery(con, "
+  cols <- DBI::dbGetQuery(
+    con,
+    "
     SELECT column_name FROM information_schema.columns
     WHERE table_name = 'oa_usage_log'
-  ")
+  "
+  )
 
-  expected_cols <- c("id", "operation", "endpoint", "daily_limit",
-                     "remaining", "credits_used", "cost_usd",
-                     "reset_seconds", "created_at")
+  expected_cols <- c(
+    "id",
+    "operation",
+    "endpoint",
+    "daily_limit",
+    "remaining",
+    "credits_used",
+    "cost_usd",
+    "reset_seconds",
+    "created_at"
+  )
   for (col in expected_cols) {
-    expect_true(col %in% cols$column_name,
-                info = paste("Missing column:", col))
+    expect_true(col %in% cols$column_name, info = paste("Missing column:", col))
   }
 })
 
 test_that("effective config includes openalex api_key from env var", {
-  withr::with_envvar(c(
-    OPENALEX_API_KEY = "test-env-key",
-    OPENALEX_EMAIL = "test@example.com",
-    OPENROUTER_API_KEY = ""
-  ), {
-    cfg <- load_config(path = "nonexistent_config_for_testing.yml")
-    expect_equal(cfg$openalex$api_key, "test-env-key")
-    expect_equal(cfg$openalex$email, "test@example.com")
-  })
+  withr::with_envvar(
+    c(
+      OPENALEX_API_KEY = "test-env-key",
+      OPENALEX_EMAIL = "test@example.com",
+      OPENROUTER_API_KEY = ""
+    ),
+    {
+      cfg <- load_config(path = "nonexistent_config_for_testing.yml")
+      expect_equal(cfg$openalex$api_key, "test-env-key")
+      expect_equal(cfg$openalex$email, "test@example.com")
+    }
+  )
 })
 
 test_that("effective config excludes openalex api_key when env var empty", {
-  withr::with_envvar(c(
-    OPENALEX_API_KEY = "",
-    OPENALEX_EMAIL = "test@example.com",
-    OPENROUTER_API_KEY = ""
-  ), {
-    cfg <- load_config(path = "nonexistent_config_for_testing.yml")
-    expect_null(cfg$openalex$api_key)
-    expect_equal(cfg$openalex$email, "test@example.com")
-  })
+  withr::with_envvar(
+    c(
+      OPENALEX_API_KEY = "",
+      OPENALEX_EMAIL = "test@example.com",
+      OPENROUTER_API_KEY = ""
+    ),
+    {
+      cfg <- load_config(path = "nonexistent_config_for_testing.yml")
+      expect_null(cfg$openalex$api_key)
+      expect_equal(cfg$openalex$email, "test@example.com")
+    }
+  )
 })
 
 test_that("migration nudge shown when email set but no api_key", {

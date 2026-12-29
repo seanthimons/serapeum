@@ -97,11 +97,11 @@ cleanup_figure_files <- function(notebook_id, document_id = NULL) {
 #' @return Named list of vision config values
 figure_vision_config <- function() {
   list(
-    primary_model  = "openai/gpt-4.1-nano",
+    primary_model = "openai/gpt-4.1-nano",
     fallback_model = "google/gemini-2.5-flash-lite",
-    max_tokens     = 500,
-    temperature    = 0.2,
-    timeout        = 60
+    max_tokens = 500,
+    temperature = 0.2,
+    timeout = 60
   )
 }
 
@@ -134,8 +134,7 @@ build_figure_system_prompt <- function() {
 #' @param extracted_caption Optional existing caption text
 #' @return List of message objects for chat_completion()
 #' @keywords internal
-build_vision_messages <- function(image_data, figure_label = NULL,
-                                  extracted_caption = NULL) {
+build_vision_messages <- function(image_data, figure_label = NULL, extracted_caption = NULL) {
   system_msg <- list(role = "system", content = build_figure_system_prompt())
 
   # Encode image to base64 data URL
@@ -179,30 +178,33 @@ build_vision_messages <- function(image_data, figure_label = NULL,
 #' @return Named list with type, summary, details, suggested_caption
 #' @keywords internal
 parse_vision_response <- function(raw_content) {
-  tryCatch({
-    cleaned <- raw_content
-    cleaned <- gsub("^```json\\s*\n?", "", cleaned)
-    cleaned <- gsub("^```\\s*\n?", "", cleaned)
-    cleaned <- gsub("\n?\\s*```\\s*$", "", cleaned)
-    cleaned <- trimws(cleaned)
-    parsed <- jsonlite::fromJSON(cleaned)
-    list(
-      type = parsed$type %||% "unknown",
-      summary = parsed$summary %||% NA_character_,
-      details = parsed$details %||% NA_character_,
-      suggested_caption = parsed$suggested_caption %||% NA_character_,
-      presentation_hint = parsed$presentation_hint %||% "supporting"
-    )
-  }, error = function(e) {
-    message("[vision] Warning: could not parse JSON, using raw text as summary")
-    list(
-      type = "unknown",
-      summary = raw_content,
-      details = NA_character_,
-      suggested_caption = NA_character_,
-      presentation_hint = "supporting"
-    )
-  })
+  tryCatch(
+    {
+      cleaned <- raw_content
+      cleaned <- gsub("^```json\\s*\n?", "", cleaned)
+      cleaned <- gsub("^```\\s*\n?", "", cleaned)
+      cleaned <- gsub("\n?\\s*```\\s*$", "", cleaned)
+      cleaned <- trimws(cleaned)
+      parsed <- jsonlite::fromJSON(cleaned)
+      list(
+        type = parsed$type %||% "unknown",
+        summary = parsed$summary %||% NA_character_,
+        details = parsed$details %||% NA_character_,
+        suggested_caption = parsed$suggested_caption %||% NA_character_,
+        presentation_hint = parsed$presentation_hint %||% "supporting"
+      )
+    },
+    error = function(e) {
+      message("[vision] Warning: could not parse JSON, using raw text as summary")
+      list(
+        type = "unknown",
+        summary = raw_content,
+        details = NA_character_,
+        suggested_caption = NA_character_,
+        presentation_hint = "supporting"
+      )
+    }
+  )
 }
 
 #' Describe a single figure using the vision API
@@ -217,48 +219,69 @@ parse_vision_response <- function(raw_content) {
 #' @param vision_config Config list from figure_vision_config()
 #' @return Named list: success, type, summary, details, suggested_caption,
 #'   model_used, prompt_tokens, completion_tokens
-describe_figure <- function(api_key, image_data, figure_label = NULL,
-                            extracted_caption = NULL,
-                            vision_config = figure_vision_config()) {
+describe_figure <- function(
+  api_key,
+  image_data,
+  figure_label = NULL,
+  extracted_caption = NULL,
+  vision_config = figure_vision_config()
+) {
   messages <- build_vision_messages(image_data, figure_label, extracted_caption)
 
   # Try primary model
-  result <- tryCatch({
-    r <- chat_completion(api_key, vision_config$primary_model, messages,
-                         max_tokens = vision_config$max_tokens,
-                         temperature = vision_config$temperature,
-                         timeout = vision_config$timeout)
-    r$model_used <- vision_config$primary_model
-    r
-  }, error = function(e) {
-    message(sprintf("[vision] Primary model failed: %s", conditionMessage(e)))
-    NULL
-  })
+  result <- tryCatch(
+    {
+      r <- chat_completion(
+        api_key,
+        vision_config$primary_model,
+        messages,
+        max_tokens = vision_config$max_tokens,
+        temperature = vision_config$temperature,
+        timeout = vision_config$timeout
+      )
+      r$model_used <- vision_config$primary_model
+      r
+    },
+    error = function(e) {
+      message(sprintf("[vision] Primary model failed: %s", conditionMessage(e)))
+      NULL
+    }
+  )
 
   # Fallback
   if (is.null(result) && !is.null(vision_config$fallback_model)) {
-    result <- tryCatch({
-      message(sprintf("[vision] Retrying with %s", vision_config$fallback_model))
-      r <- chat_completion(api_key, vision_config$fallback_model, messages,
-                           max_tokens = vision_config$max_tokens,
-                           temperature = vision_config$temperature,
-                           timeout = vision_config$timeout)
-      r$model_used <- vision_config$fallback_model
-      r
-    }, error = function(e) {
-      message(sprintf("[vision] Fallback model failed: %s", conditionMessage(e)))
-      NULL
-    })
+    result <- tryCatch(
+      {
+        message(sprintf("[vision] Retrying with %s", vision_config$fallback_model))
+        r <- chat_completion(
+          api_key,
+          vision_config$fallback_model,
+          messages,
+          max_tokens = vision_config$max_tokens,
+          temperature = vision_config$temperature,
+          timeout = vision_config$timeout
+        )
+        r$model_used <- vision_config$fallback_model
+        r
+      },
+      error = function(e) {
+        message(sprintf("[vision] Fallback model failed: %s", conditionMessage(e)))
+        NULL
+      }
+    )
   }
 
   if (is.null(result)) {
     return(list(
       success = FALSE,
-      type = NA_character_, summary = NA_character_,
-      details = NA_character_, suggested_caption = NA_character_,
+      type = NA_character_,
+      summary = NA_character_,
+      details = NA_character_,
+      suggested_caption = NA_character_,
       presentation_hint = NA_character_,
       model_used = NA_character_,
-      prompt_tokens = 0L, completion_tokens = 0L
+      prompt_tokens = 0L,
+      completion_tokens = 0L
     ))
   }
 
@@ -302,17 +325,28 @@ describe_figure <- function(api_key, image_data, figure_label = NULL,
 #' @param progress Optional progress callback: function(value, detail) where
 #'   value is 0-1 fraction
 #' @return Named list: n_extracted, n_described, n_failed, figures (data.frame)
-extract_and_describe_figures <- function(con, api_key = NULL,
-                                         document_id, notebook_id, pdf_path,
-                                         session_id = NULL,
-                                         ext_config = NULL,
-                                         vis_config = NULL,
-                                         progress = NULL) {
+extract_and_describe_figures <- function(
+  con,
+  api_key = NULL,
+  document_id,
+  notebook_id,
+  pdf_path,
+  session_id = NULL,
+  ext_config = NULL,
+  vis_config = NULL,
+  progress = NULL
+) {
   # Resolve defaults outside the signature to avoid recursive default reference
-  if (is.null(ext_config)) ext_config <- extraction_config()
-  if (is.null(vis_config)) vis_config <- figure_vision_config()
+  if (is.null(ext_config)) {
+    ext_config <- extraction_config()
+  }
+  if (is.null(vis_config)) {
+    vis_config <- figure_vision_config()
+  }
   # Step 1: Extract figures from PDF
-  if (!is.null(progress)) progress(0.1, "Extracting figures from PDF...")
+  if (!is.null(progress)) {
+    progress(0.1, "Extracting figures from PDF...")
+  }
 
   figures_df <- tryCatch(
     extract_figures_from_pdf(pdf_path, ext_config),
@@ -323,15 +357,16 @@ extract_and_describe_figures <- function(con, api_key = NULL,
   )
 
   if (nrow(figures_df) == 0) {
-    return(list(n_extracted = 0L, n_described = 0L, n_failed = 0L,
-                figures = data.frame()))
+    return(list(n_extracted = 0L, n_described = 0L, n_failed = 0L, figures = data.frame()))
   }
 
   # Step 2: Clean up existing figures now that extraction succeeded
   db_delete_figures_for_document(con, document_id)
 
   # Step 3: Save PNGs and insert DB rows
-  if (!is.null(progress)) progress(0.3, sprintf("Saving %d figures...", nrow(figures_df)))
+  if (!is.null(progress)) {
+    progress(0.3, sprintf("Saving %d figures...", nrow(figures_df)))
+  }
 
   figure_ids <- character(nrow(figures_df))
   save_failures <- 0L
@@ -339,33 +374,38 @@ extract_and_describe_figures <- function(con, api_key = NULL,
   for (i in seq_len(nrow(figures_df))) {
     fig <- figures_df[i, ]
 
-    tryCatch({
-      file_path <- save_figure(
-        image_data  = fig$image_data[[1]],
-        notebook_id = notebook_id,
-        document_id = document_id,
-        page        = fig$page,
-        index       = fig$figure_index
-      )
+    tryCatch(
+      {
+        file_path <- save_figure(
+          image_data = fig$image_data[[1]],
+          notebook_id = notebook_id,
+          document_id = document_id,
+          page = fig$page,
+          index = fig$figure_index
+        )
 
-      figure_ids[i] <- db_insert_figure(con, list(
-        document_id       = document_id,
-        notebook_id       = notebook_id,
-        page_number       = fig$page,
-        file_path         = file_path,
-        extracted_caption = if ("caption" %in% names(fig)) fig$caption else NA_character_,
-        figure_label      = if ("figure_label" %in% names(fig)) fig$figure_label else NA_character_,
-        width             = fig$width,
-        height            = fig$height,
-        file_size         = fig$file_size,
-        extraction_method = fig$method,
-        caption_quality   = if ("caption_quality" %in% names(fig)) fig$caption_quality else NA_character_
-      ))
-    }, error = function(e) {
-      warning(sprintf("[pipeline] Failed to save/insert figure %d (page %d): %s",
-                      i, fig$page, e$message))
-      save_failures <<- save_failures + 1L
-    })
+        figure_ids[i] <- db_insert_figure(
+          con,
+          list(
+            document_id = document_id,
+            notebook_id = notebook_id,
+            page_number = fig$page,
+            file_path = file_path,
+            extracted_caption = if ("caption" %in% names(fig)) fig$caption else NA_character_,
+            figure_label = if ("figure_label" %in% names(fig)) fig$figure_label else NA_character_,
+            width = fig$width,
+            height = fig$height,
+            file_size = fig$file_size,
+            extraction_method = fig$method,
+            caption_quality = if ("caption_quality" %in% names(fig)) fig$caption_quality else NA_character_
+          )
+        )
+      },
+      error = function(e) {
+        warning(sprintf("[pipeline] Failed to save/insert figure %d (page %d): %s", i, fig$page, e$message))
+        save_failures <<- save_failures + 1L
+      }
+    )
   }
 
   successful_idx <- which(nchar(figure_ids) > 0)
@@ -375,7 +415,9 @@ extract_and_describe_figures <- function(con, api_key = NULL,
 
   # Step 4: Describe via vision API (skip if no API key)
   if (!is.null(api_key) && nchar(api_key) > 0) {
-    if (!is.null(progress)) progress(0.5, "Describing figures with vision model...")
+    if (!is.null(progress)) {
+      progress(0.5, "Describing figures with vision model...")
+    }
 
     for (j in seq_along(successful_idx)) {
       i <- successful_idx[j]
@@ -383,16 +425,15 @@ extract_and_describe_figures <- function(con, api_key = NULL,
       fig_id <- figure_ids[i]
 
       if (!is.null(progress)) {
-        progress(0.5 + 0.4 * (j / n_extracted),
-                 sprintf("Describing figure %d of %d...", j, n_extracted))
+        progress(0.5 + 0.4 * (j / n_extracted), sprintf("Describing figure %d of %d...", j, n_extracted))
       }
 
       desc <- describe_figure(
-        api_key            = api_key,
-        image_data         = fig$image_data[[1]],
-        figure_label       = if ("figure_label" %in% names(fig)) fig$figure_label else NULL,
-        extracted_caption  = if ("caption" %in% names(fig)) fig$caption else NULL,
-        vision_config      = vis_config
+        api_key = api_key,
+        image_data = fig$image_data[[1]],
+        figure_label = if ("figure_label" %in% names(fig)) fig$figure_label else NULL,
+        extracted_caption = if ("caption" %in% names(fig)) fig$caption else NULL,
+        vision_config = vis_config
       )
 
       if (desc$success) {
@@ -402,7 +443,9 @@ extract_and_describe_figures <- function(con, api_key = NULL,
           description_text <- paste0(description_text, "\n\n", desc$details)
         }
 
-        db_update_figure(con, fig_id,
+        db_update_figure(
+          con,
+          fig_id,
           llm_description = description_text,
           image_type = desc$type,
           presentation_hint = desc$presentation_hint
@@ -411,20 +454,28 @@ extract_and_describe_figures <- function(con, api_key = NULL,
 
         # Log cost (guarded so failures don't crash the description loop)
         if (!is.null(session_id) && (desc$prompt_tokens > 0 || desc$completion_tokens > 0)) {
-          tryCatch({
-            cost <- estimate_cost(desc$model_used, desc$prompt_tokens, desc$completion_tokens)
-            log_cost(con, "figure_description", desc$model_used,
-                     desc$prompt_tokens, desc$completion_tokens,
-                     desc$prompt_tokens + desc$completion_tokens,
-                     cost, session_id)
-          }, error = function(e) {
-            warning(sprintf("[pipeline] Cost logging failed for figure %d: %s", i, e$message))
-          })
+          tryCatch(
+            {
+              cost <- estimate_cost(desc$model_used, desc$prompt_tokens, desc$completion_tokens)
+              log_cost(
+                con,
+                "figure_description",
+                desc$model_used,
+                desc$prompt_tokens,
+                desc$completion_tokens,
+                desc$prompt_tokens + desc$completion_tokens,
+                cost,
+                session_id
+              )
+            },
+            error = function(e) {
+              warning(sprintf("[pipeline] Cost logging failed for figure %d: %s", i, e$message))
+            }
+          )
         }
       } else {
         n_failed <- n_failed + 1L
-        warning(sprintf("[pipeline] Figure %d (page %d) description failed",
-                        i, fig$page_number))
+        warning(sprintf("[pipeline] Figure %d (page %d) description failed", i, fig$page_number))
       }
 
       # Rate limiting pause between API calls
@@ -432,15 +483,16 @@ extract_and_describe_figures <- function(con, api_key = NULL,
     }
   }
 
-  if (!is.null(progress)) progress(1.0, "Done")
+  if (!is.null(progress)) {
+    progress(1.0, "Done")
+  }
 
-  message(sprintf("[pipeline] Complete: %d extracted, %d described, %d failed",
-                  n_extracted, n_described, n_failed))
+  message(sprintf("[pipeline] Complete: %d extracted, %d described, %d failed", n_extracted, n_described, n_failed))
 
   list(
     n_extracted = n_extracted,
     n_described = n_described,
-    n_failed    = n_failed,
-    figures     = db_get_figures_for_document(con, document_id)
+    n_failed = n_failed,
+    figures = db_get_figures_for_document(con, document_id)
   )
 }

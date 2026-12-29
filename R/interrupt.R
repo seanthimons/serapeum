@@ -25,11 +25,14 @@ check_interrupt <- function(flag_file) {
     return(FALSE)
   }
 
-  status <- tryCatch({
-    readLines(flag_file, n = 1, warn = FALSE)
-  }, error = function(e) {
-    "running"
-  })
+  status <- tryCatch(
+    {
+      readLines(flag_file, n = 1, warn = FALSE)
+    },
+    error = function(e) {
+      "running"
+    }
+  )
 
   identical(status, "interrupt")
 }
@@ -42,11 +45,14 @@ check_interrupt <- function(flag_file) {
 #' @return NULL (called for side effect)
 #' @export
 signal_interrupt <- function(flag_file) {
-  tryCatch({
-    writeLines("interrupt", flag_file)
-  }, error = function(e) {
-    # Silently handle errors (file may be deleted, etc.)
-  })
+  tryCatch(
+    {
+      writeLines("interrupt", flag_file)
+    },
+    error = function(e) {
+      # Silently handle errors (file may be deleted, etc.)
+    }
+  )
   invisible(NULL)
 }
 
@@ -94,12 +100,17 @@ create_progress_file <- function(session_id) {
 #' @return NULL (called for side effect)
 #' @export
 write_progress <- function(progress_file, hop, total_hops, paper_idx, frontier_size, message) {
-  if (is.null(progress_file)) return(invisible(NULL))
-  tryCatch({
-    writeLines(paste(hop, total_hops, paper_idx, frontier_size, message, sep = "|"), progress_file)
-  }, error = function(e) {
-    # Silently handle errors (file may be deleted)
-  })
+  if (is.null(progress_file)) {
+    return(invisible(NULL))
+  }
+  tryCatch(
+    {
+      writeLines(paste(hop, total_hops, paper_idx, frontier_size, message, sep = "|"), progress_file)
+    },
+    error = function(e) {
+      # Silently handle errors (file may be deleted)
+    }
+  )
   if (exists("async_task_emit_progress", mode = "function")) {
     safe_total_hops <- max(as.integer(total_hops), 1L)
     safe_frontier_size <- max(as.integer(frontier_size), 1L)
@@ -142,12 +153,18 @@ read_progress <- function(progress_file) {
   message <- paste(parts[5:length(parts)], collapse = "|")
 
   # Calculate overall percentage: each hop is an equal slice, paper progress within hop
-  hop_pct <- (hop - 1) / total_hops  # completed hops
-  within_hop_pct <- paper_idx / frontier_size / total_hops  # progress within current hop
+  hop_pct <- (hop - 1) / total_hops # completed hops
+  within_hop_pct <- paper_idx / frontier_size / total_hops # progress within current hop
   pct <- round(min((hop_pct + within_hop_pct) * 100, 99))
 
-  list(hop = hop, total_hops = total_hops, paper_idx = paper_idx,
-       frontier_size = frontier_size, message = message, pct = pct)
+  list(
+    hop = hop,
+    total_hops = total_hops,
+    paper_idx = paper_idx,
+    frontier_size = frontier_size,
+    message = message,
+    pct = pct
+  )
 }
 
 #' Clear progress file

@@ -46,17 +46,21 @@ test_that("extract_message_content handles multi-element character vector", {
 })
 
 test_that("extract_message_content concatenates list-of-parts content", {
-  msg <- list(content = list(
-    list(text = "Part one"),
-    list(text = "Part two")
-  ))
+  msg <- list(
+    content = list(
+      list(text = "Part one"),
+      list(text = "Part two")
+    )
+  )
   expect_equal(extract_message_content(msg), "Part one\nPart two")
 })
 
 test_that("extract_message_content handles mixed list parts", {
-  msg <- list(content = list(
-    list(text = "Structured"),
-    "plain string"
-  ))
+  msg <- list(
+    content = list(
+      list(text = "Structured"),
+      "plain string"
+    )
+  )
   expect_equal(extract_message_content(msg), "Structured\nplain string")
 })

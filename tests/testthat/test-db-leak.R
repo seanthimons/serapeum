@@ -7,7 +7,13 @@ library(testthat)
 source_app("config.R", "db_migrations.R", "db.R", "_ragnar.R")
 
 # Ragnar availability check using safe pattern
-ragnar_loadable <- tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE)
+ragnar_loadable <- tryCatch(
+  {
+    library(ragnar)
+    TRUE
+  },
+  error = function(e) FALSE
+)
 
 # Mock embed function for offline testing
 mock_embed <- function(texts) {
@@ -30,10 +36,13 @@ test_that("search_chunks_hybrid closes self-opened stores", {
   # Setup: temp notebook DB
   tmp_db <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(tmp_db)
-  on.exit({
-    close_db_connection(con)
-    unlink(tmp_db)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      unlink(tmp_db)
+    },
+    add = TRUE
+  )
 
   init_schema(con)
   nb_id <- create_notebook(con, "Leak Test", "document")
@@ -73,10 +82,13 @@ test_that("search_chunks_hybrid closes self-opened stores", {
   # to connect to the same file again. If the previous connection was properly
   # closed with shutdown = TRUE, this should succeed. If leaked, DuckDB will
   # error with "database is locked" or similar.
-  expect_no_error({
-    store_reconnect <- ragnar::ragnar_store_connect(store_path)
-    DBI::dbDisconnect(store_reconnect@con, shutdown = TRUE)
-  }, message = "search_chunks_hybrid should close self-opened ragnar stores")
+  expect_no_error(
+    {
+      store_reconnect <- ragnar::ragnar_store_connect(store_path)
+      DBI::dbDisconnect(store_reconnect@con, shutdown = TRUE)
+    },
+    message = "search_chunks_hybrid should close self-opened ragnar stores"
+  )
 })
 
 # ============================================================================
@@ -89,10 +101,13 @@ test_that("search_chunks_hybrid does NOT close caller-provided stores", {
   # Setup: temp notebook DB
   tmp_db <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(tmp_db)
-  on.exit({
-    close_db_connection(con)
-    unlink(tmp_db)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      unlink(tmp_db)
+    },
+    add = TRUE
+  )
 
   init_schema(con)
   nb_id <- create_notebook(con, "Ownership Test", "document")
@@ -103,9 +118,12 @@ test_that("search_chunks_hybrid does NOT close caller-provided stores", {
   store <- ragnar::ragnar_store_create(store_path, embed = mock_embed, embedding_size = 16L, version = 1)
 
   # Ensure cleanup happens at the end
-  on.exit({
-    tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
-  }, add = TRUE)
+  on.exit(
+    {
+      tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
+    },
+    add = TRUE
+  )
 
   # Insert one dummy chunk
   dummy_chunk <- data.frame(
@@ -131,12 +149,15 @@ test_that("search_chunks_hybrid does NOT close caller-provided stores", {
 
   # After the call returns, verify the store connection is STILL open
   # (caller retains ownership)
-  expect_no_error({
-    # Try a simple query on the store connection
-    # If the connection was closed, this would error
-    chunk_count <- DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
-    expect_equal(chunk_count, 1L)
-  }, message = "search_chunks_hybrid should NOT close caller-provided stores")
+  expect_no_error(
+    {
+      # Try a simple query on the store connection
+      # If the connection was closed, this would error
+      chunk_count <- DBI::dbGetQuery(store@con, "SELECT COUNT(*) as n FROM chunks")$n[1]
+      expect_equal(chunk_count, 1L)
+    },
+    message = "search_chunks_hybrid should NOT close caller-provided stores"
+  )
 
   # The caller then closes it explicitly in on.exit
 })
@@ -201,11 +222,14 @@ test_that("search_chunks_hybrid normalizes NA and empty section_filter without e
 
   tmp_db <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(tmp_db)
-  on.exit({
-    close_db_connection(con)
-    gc()
-    unlink(tmp_db)
-  }, add = TRUE)
+  on.exit(
+    {
+      close_db_connection(con)
+      gc()
+      unlink(tmp_db)
+    },
+    add = TRUE
+  )
 
   init_schema(con)
   nb_id <- create_notebook(con, "Filter Test", "document")
@@ -226,25 +250,37 @@ test_that("search_chunks_hybrid normalizes NA and empty section_filter without e
 
   # NA-only section_filter should be normalized to NULL (no filtering)
   expect_no_error(
-    search_chunks_hybrid(con, "test", notebook_id = nb_id,
-                         ragnar_store_path = store_path,
-                         section_filter = c(NA_character_),
-                         embed_model = "mock")
+    search_chunks_hybrid(
+      con,
+      "test",
+      notebook_id = nb_id,
+      ragnar_store_path = store_path,
+      section_filter = c(NA_character_),
+      embed_model = "mock"
+    )
   )
 
   # Empty string section_filter should be normalized to NULL
   expect_no_error(
-    search_chunks_hybrid(con, "test", notebook_id = nb_id,
-                         ragnar_store_path = store_path,
-                         section_filter = c(""),
-                         embed_model = "mock")
+    search_chunks_hybrid(
+      con,
+      "test",
+      notebook_id = nb_id,
+      ragnar_store_path = store_path,
+      section_filter = c(""),
+      embed_model = "mock"
+    )
   )
 
   # Mixed NA + empty + valid should keep only the valid value
   expect_no_error(
-    search_chunks_hybrid(con, "test", notebook_id = nb_id,
-                         ragnar_store_path = store_path,
-                         section_filter = c(NA, "", "introduction"),
-                         embed_model = "mock")
+    search_chunks_hybrid(
+      con,
+      "test",
+      notebook_id = nb_id,
+      ragnar_store_path = store_path,
+      section_filter = c(NA, "", "introduction"),
+      embed_model = "mock"
+    )
   )
 })

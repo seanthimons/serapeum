@@ -151,15 +151,19 @@ mod_async_observability_server <- function(id) {
       }
 
       idx <- rev(seq_len(nrow(events)))
-      labels <- vapply(idx, function(i) {
-        paste(
-          events$timestamp[i],
-          events$event[i],
-          events$task_type[i],
-          events$stage[i],
-          events$status[i]
-        )
-      }, character(1))
+      labels <- vapply(
+        idx,
+        function(i) {
+          paste(
+            events$timestamp[i],
+            events$event[i],
+            events$task_type[i],
+            events$stage[i],
+            events$status[i]
+          )
+        },
+        character(1)
+      )
 
       selectInput(
         ns("async_event_index"),

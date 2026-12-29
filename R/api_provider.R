@@ -272,9 +272,7 @@ provider_check_health <- function(provider, timeout = 3) {
       model_ids <- vapply(models, function(m) m$id %||% "", character(1))
 
       # Detect server type from model ID patterns
-      server_type <- if (
-        any(grepl("\\.gguf$", model_ids, ignore.case = TRUE))
-      ) {
+      server_type <- if (any(grepl("\\.gguf$", model_ids, ignore.case = TRUE))) {
         "lmstudio"
       } else if (any(grepl(":", model_ids))) {
         "ollama"

@@ -115,25 +115,31 @@ test_that("latency queries work after migration with data", {
   DBI::dbExecute(con, "ALTER TABLE cost_log ADD COLUMN IF NOT EXISTS duration_ms INTEGER")
 
   # Insert rows with duration
-  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50,
-           estimated_cost = 0.001, session_id = "s1", duration_ms = 1500L)
-  log_cost(con, "chat", "openai/gpt-4o-mini", 80, 40,
-           estimated_cost = 0.0008, session_id = "s1", duration_ms = 1200L)
-  log_cost(con, "embedding", "openai/text-embedding-3-small", 200, 0,
-           estimated_cost = 0.0001, session_id = "s1", duration_ms = 300L)
+  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50, estimated_cost = 0.001, session_id = "s1", duration_ms = 1500L)
+  log_cost(con, "chat", "openai/gpt-4o-mini", 80, 40, estimated_cost = 0.0008, session_id = "s1", duration_ms = 1200L)
+  log_cost(
+    con,
+    "embedding",
+    "openai/text-embedding-3-small",
+    200,
+    0,
+    estimated_cost = 0.0001,
+    session_id = "s1",
+    duration_ms = 300L
+  )
 
   # Summary
   summary <- get_latency_summary(con, days = 7)
   expect_false(is.null(summary))
   expect_equal(summary$total_calls, 3)
-  expect_equal(summary$avg_latency_ms, 1000L)  # (1500+1200+300)/3 = 1000
+  expect_equal(summary$avg_latency_ms, 1000L) # (1500+1200+300)/3 = 1000
 
   # By model
   by_model <- get_latency_by_model(con, days = 7)
   expect_equal(nrow(by_model), 2)
   gpt_row <- by_model[by_model$model == "openai/gpt-4o-mini", ]
   expect_equal(gpt_row$call_count, 2)
-  expect_equal(gpt_row$avg_latency_ms, 1350L)  # (1500+1200)/2
+  expect_equal(gpt_row$avg_latency_ms, 1350L) # (1500+1200)/2
 
   # By operation
   by_op <- get_latency_by_operation(con, days = 7)
@@ -143,7 +149,7 @@ test_that("latency queries work after migration with data", {
 
   # Trend
   trend <- get_latency_trend(con, days = 30)
-  expect_equal(nrow(trend), 1)  # all in one day
+  expect_equal(nrow(trend), 1) # all in one day
   expect_equal(trend$call_count, 3)
 })
 
@@ -156,10 +162,8 @@ test_that("latency queries exclude NULL duration rows", {
 
   # One with duration, one without
 
-  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50,
-           estimated_cost = 0.001, session_id = "s1", duration_ms = 2000L)
-  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50,
-           estimated_cost = 0.001, session_id = "s1", duration_ms = NULL)
+  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50, estimated_cost = 0.001, session_id = "s1", duration_ms = 2000L)
+  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50, estimated_cost = 0.001, session_id = "s1", duration_ms = NULL)
 
   summary <- get_latency_summary(con, days = 7)
   expect_equal(summary$total_calls, 1)
@@ -174,17 +178,22 @@ test_that("latency queries respect day window", {
   DBI::dbExecute(con, "ALTER TABLE cost_log ADD COLUMN IF NOT EXISTS duration_ms INTEGER")
 
   # Insert a row with today's date
-  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50,
-           estimated_cost = 0.001, session_id = "s1", duration_ms = 1000L)
+  log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50, estimated_cost = 0.001, session_id = "s1", duration_ms = 1000L)
 
   # Insert an old row by direct SQL (10 days ago)
   old_date <- as.character(Sys.Date() - 10)
-  DBI::dbExecute(con, sprintf("
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "
     INSERT INTO cost_log (id, session_id, operation, model, prompt_tokens,
                           completion_tokens, total_tokens, estimated_cost, duration_ms, created_at)
     VALUES ('old-1', 's1', 'chat', 'openai/gpt-4o-mini', 100, 50, 150, 0.001, 5000,
             TIMESTAMP '%s 12:00:00')
-  ", old_date))
+  ",
+      old_date
+    )
+  )
 
   # 7-day window should only see today's row
   summary <- get_latency_summary(con, days = 7)
@@ -259,8 +268,7 @@ test_that("log_cost returns NULL and warns on INSERT failure", {
   close_db_connection(con)
 
   expect_warning(
-    result <- log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50,
-                       estimated_cost = 0.001, session_id = "s1"),
+    result <- log_cost(con, "chat", "openai/gpt-4o-mini", 100, 50, estimated_cost = 0.001, session_id = "s1"),
     "Failed to log cost"
   )
 

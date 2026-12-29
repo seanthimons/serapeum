@@ -146,16 +146,16 @@ test_that("build_slides_prompt includes Quarto syntax reference", {
 
   # Check for syntax reference section with correct Quarto footnote syntax
   expect_true(grepl("Syntax Reference", prompt$system))
-  expect_true(grepl("\\^\\[", prompt$system))  # Inline footnote syntax ^[text]
-  expect_true(grepl("do NOT use", prompt$system, ignore.case = TRUE))  # Negative instruction
-  expect_true(grepl("::: \\{.notes\\}", prompt$system))  # Speaker notes syntax
-  expect_true(grepl("\\| Method \\|", prompt$system))  # Table syntax
+  expect_true(grepl("\\^\\[", prompt$system)) # Inline footnote syntax ^[text]
+  expect_true(grepl("do NOT use", prompt$system, ignore.case = TRUE)) # Negative instruction
+  expect_true(grepl("::: \\{.notes\\}", prompt$system)) # Speaker notes syntax
+  expect_true(grepl("\\| Method \\|", prompt$system)) # Table syntax
   # LLM should not output YAML
   expect_true(grepl("Do NOT output YAML frontmatter", prompt$system))
 
   # Check citation instructions use inline footnote syntax
-  expect_true(grepl("\\^\\[", prompt$user))  # Shows ^[text] example
-  expect_false(grepl("\\^1 superscript", prompt$user))  # Old syntax gone
+  expect_true(grepl("\\^\\[", prompt$user)) # Shows ^[text] example
+  expect_false(grepl("\\^1 superscript", prompt$user)) # Old syntax gone
 })
 
 test_that("build_healing_prompt includes Quarto syntax reference", {
@@ -167,10 +167,10 @@ test_that("build_healing_prompt includes Quarto syntax reference", {
 
   # Check for syntax reference with correct Quarto footnote syntax
   expect_true(grepl("Syntax Reference", prompt$system))
-  expect_true(grepl("\\^\\[", prompt$system))  # Inline footnote syntax ^[text]
-  expect_true(grepl("do NOT use", prompt$system, ignore.case = TRUE))  # Negative instruction
-  expect_true(grepl("::: \\{.notes\\}", prompt$system))  # Speaker notes syntax
-  expect_true(grepl("\\| Method \\|", prompt$system))  # Table syntax
+  expect_true(grepl("\\^\\[", prompt$system)) # Inline footnote syntax ^[text]
+  expect_true(grepl("do NOT use", prompt$system, ignore.case = TRUE)) # Negative instruction
+  expect_true(grepl("::: \\{.notes\\}", prompt$system)) # Speaker notes syntax
+  expect_true(grepl("\\| Method \\|", prompt$system)) # Table syntax
   # Should preserve existing YAML
   expect_true(grepl("Preserve the existing YAML", prompt$system))
 })

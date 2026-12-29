@@ -8,7 +8,13 @@ source_app("config.R", "db_migrations.R", "db.R", "rag.R", "_ragnar.R")
 
 # Ragnar availability check using safe pattern
 # requireNamespace() is unreliable on this machine due to broken renv DESCRIPTION files
-ragnar_loadable <- tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE)
+ragnar_loadable <- tryCatch(
+  {
+    library(ragnar)
+    TRUE
+  },
+  error = function(e) FALSE
+)
 
 # Mock embed function for offline testing
 # Returns deterministic small-dimensional embeddings using nchar-based seed
@@ -33,10 +39,13 @@ test_that("ragnar workflow: chunk -> insert -> build_index -> retrieve works end
   # Setup: temp notebook DB
   tmp_db <- tempfile(fileext = ".duckdb")
   con <- get_db_connection(tmp_db)
-  on.exit({
-    DBI::dbDisconnect(con, shutdown = TRUE)
-    unlink(tmp_db)
-  }, add = TRUE)
+  on.exit(
+    {
+      DBI::dbDisconnect(con, shutdown = TRUE)
+      unlink(tmp_db)
+    },
+    add = TRUE
+  )
 
   init_schema(con)
   nb_id <- create_notebook(con, "Integration Test", "document")

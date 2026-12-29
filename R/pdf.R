@@ -20,7 +20,9 @@ sanitize_filename <- function(name, max_length = 100) {
 #' @param url URL to validate
 #' @return TRUE if URL is safe, FALSE otherwise
 is_safe_url <- function(url) {
-  if (is.na(url) || is.null(url) || nchar(url) == 0) return(FALSE)
+  if (is.na(url) || is.null(url) || nchar(url) == 0) {
+    return(FALSE)
+  }
   grepl("^https?://", url, ignore.case = TRUE)
 }
 
@@ -34,35 +36,40 @@ is_safe_url <- function(url) {
 #' @param timeout_seconds Download timeout (default 30)
 #' @return List with success (logical), path or reason
 download_pdf_from_url <- function(url, dest_path, timeout_seconds = 30) {
-  tryCatch({
-    resp <- httr2::request(url) |>
-      httr2::req_headers(
-        `User-Agent` = "Serapeum/1.0 (Research Assistant; mailto:serapeum@localhost)",
-        `Accept` = "application/pdf"
-      ) |>
-      httr2::req_timeout(timeout_seconds) |>
-      httr2::req_error(is_error = ~ FALSE) |>
-      httr2::req_perform()
+  tryCatch(
+    {
+      resp <- httr2::request(url) |>
+        httr2::req_headers(
+          `User-Agent` = "Serapeum/1.0 (Research Assistant; mailto:serapeum@localhost)",
+          `Accept` = "application/pdf"
+        ) |>
+        httr2::req_timeout(timeout_seconds) |>
+        httr2::req_error(is_error = ~FALSE) |>
+        httr2::req_perform()
 
-    if (httr2::resp_status(resp) >= 400) {
-      return(list(success = FALSE, reason = paste("HTTP", httr2::resp_status(resp), httr2::resp_status_desc(resp))))
+      if (httr2::resp_status(resp) >= 400) {
+        return(list(success = FALSE, reason = paste("HTTP", httr2::resp_status(resp), httr2::resp_status_desc(resp))))
+      }
+
+      writeBin(httr2::resp_body_raw(resp), dest_path)
+
+      # Verify PDF magic bytes
+      raw_bytes <- readBin(dest_path, "raw", n = 5)
+      magic <- rawToChar(raw_bytes)
+      if (magic != "%PDF-") {
+        unlink(dest_path)
+        return(list(success = FALSE, reason = "Not a valid PDF (wrong magic bytes)"))
+      }
+
+      list(success = TRUE, path = dest_path)
+    },
+    error = function(e) {
+      if (file.exists(dest_path)) {
+        unlink(dest_path)
+      }
+      list(success = FALSE, reason = e$message)
     }
-
-    writeBin(httr2::resp_body_raw(resp), dest_path)
-
-    # Verify PDF magic bytes
-    raw_bytes <- readBin(dest_path, "raw", n = 5)
-    magic <- rawToChar(raw_bytes)
-    if (magic != "%PDF-") {
-      unlink(dest_path)
-      return(list(success = FALSE, reason = "Not a valid PDF (wrong magic bytes)"))
-    }
-
-    list(success = TRUE, path = dest_path)
-  }, error = function(e) {
-    if (file.exists(dest_path)) unlink(dest_path)
-    list(success = FALSE, reason = e$message)
-  })
+  )
 }
 
 #' Download a PDF via the OpenAlex Content API
@@ -78,43 +85,49 @@ download_pdf_from_url <- function(url, dest_path, timeout_seconds = 30) {
 download_pdf_from_openalex <- function(work_id, api_key, dest_path, timeout_seconds = 60) {
   url <- paste0("https://content.openalex.org/works/", work_id, ".pdf")
 
-  tryCatch({
-    resp <- httr2::request(url) |>
-      httr2::req_url_query(api_key = api_key) |>
-      httr2::req_timeout(timeout_seconds) |>
-      httr2::req_error(is_error = ~ FALSE) |>
-      httr2::req_perform()
+  tryCatch(
+    {
+      resp <- httr2::request(url) |>
+        httr2::req_url_query(api_key = api_key) |>
+        httr2::req_timeout(timeout_seconds) |>
+        httr2::req_error(is_error = ~FALSE) |>
+        httr2::req_perform()
 
-    # Parse rate-limit headers for cost tracking
-    usage <- list(
-      daily_limit = as.numeric(httr2::resp_header(resp, "X-RateLimit-Limit-Day") %||% NA),
-      remaining = as.numeric(httr2::resp_header(resp, "X-RateLimit-Remaining-Day") %||% NA),
-      credits_used = as.numeric(httr2::resp_header(resp, "X-Cost") %||% 0.01),
-      reset_seconds = as.numeric(httr2::resp_header(resp, "X-RateLimit-Reset") %||% NA)
-    )
+      # Parse rate-limit headers for cost tracking
+      usage <- list(
+        daily_limit = as.numeric(httr2::resp_header(resp, "X-RateLimit-Limit-Day") %||% NA),
+        remaining = as.numeric(httr2::resp_header(resp, "X-RateLimit-Remaining-Day") %||% NA),
+        credits_used = as.numeric(httr2::resp_header(resp, "X-Cost") %||% 0.01),
+        reset_seconds = as.numeric(httr2::resp_header(resp, "X-RateLimit-Reset") %||% NA)
+      )
 
-    if (httr2::resp_status(resp) >= 400) {
-      return(list(success = FALSE,
-                  reason = paste("OpenAlex content API:", httr2::resp_status(resp), httr2::resp_status_desc(resp)),
-                  usage = usage))
+      if (httr2::resp_status(resp) >= 400) {
+        return(list(
+          success = FALSE,
+          reason = paste("OpenAlex content API:", httr2::resp_status(resp), httr2::resp_status_desc(resp)),
+          usage = usage
+        ))
+      }
+
+      writeBin(httr2::resp_body_raw(resp), dest_path)
+
+      # Verify PDF magic bytes
+      raw_bytes <- readBin(dest_path, "raw", n = 5)
+      magic <- rawToChar(raw_bytes)
+      if (magic != "%PDF-") {
+        unlink(dest_path)
+        return(list(success = FALSE, reason = "OpenAlex content API returned non-PDF response", usage = usage))
+      }
+
+      list(success = TRUE, path = dest_path, usage = usage)
+    },
+    error = function(e) {
+      if (file.exists(dest_path)) {
+        unlink(dest_path)
+      }
+      list(success = FALSE, reason = e$message, usage = NULL)
     }
-
-    writeBin(httr2::resp_body_raw(resp), dest_path)
-
-    # Verify PDF magic bytes
-    raw_bytes <- readBin(dest_path, "raw", n = 5)
-    magic <- rawToChar(raw_bytes)
-    if (magic != "%PDF-") {
-      unlink(dest_path)
-      return(list(success = FALSE, reason = "OpenAlex content API returned non-PDF response",
-                  usage = usage))
-    }
-
-    list(success = TRUE, path = dest_path, usage = usage)
-  }, error = function(e) {
-    if (file.exists(dest_path)) unlink(dest_path)
-    list(success = FALSE, reason = e$message, usage = NULL)
-  })
+  )
 }
 
 #' Extract text from PDF file
@@ -125,11 +138,14 @@ extract_pdf_text <- function(path) {
     stop("PDF file not found: ", path)
   }
 
-  text <- tryCatch({
-    pdf_text(path)
-  }, error = function(e) {
-    stop("Failed to extract text from PDF: ", e$message)
-  })
+  text <- tryCatch(
+    {
+      pdf_text(path)
+    },
+    error = function(e) {
+      stop("Failed to extract text from PDF: ", e$message)
+    }
+  )
 
   list(
     text = text,
@@ -162,7 +178,12 @@ detect_section_hint <- function(text, page_number, total_pages) {
     return("limitations")
   }
 
-  if (grepl("\\b(future work|future research|future direction|further research|open question|open problem)\\b", text_lower)) {
+  if (
+    grepl(
+      "\\b(future work|future research|future direction|further research|open question|open problem)\\b",
+      text_lower
+    )
+  ) {
     return("future_work")
   }
 
@@ -209,17 +230,20 @@ process_pdf <- function(path, chunk_size = 2500, overlap = 0.1, origin = NULL) {
     origin <- basename(path)
   }
 
-  all_chunks <- tryCatch({
-    chunk_with_ragnar(
-      pages = extracted$text,
-      origin = origin,
-      target_size = chunk_size,
-      target_overlap = min(overlap, 0.5)
-    )
-  }, error = function(e) {
-    message("Ragnar chunking failed: ", e$message)
-    NULL
-  })
+  all_chunks <- tryCatch(
+    {
+      chunk_with_ragnar(
+        pages = extracted$text,
+        origin = origin,
+        target_size = chunk_size,
+        target_overlap = min(overlap, 0.5)
+      )
+    },
+    error = function(e) {
+      message("Ragnar chunking failed: ", e$message)
+      NULL
+    }
+  )
 
   if (is.null(all_chunks) || nrow(all_chunks) == 0) {
     all_chunks <- data.frame(
@@ -235,13 +259,17 @@ process_pdf <- function(path, chunk_size = 2500, overlap = 0.1, origin = NULL) {
   # The shared ragnar chunker assigns section hints when this detector is
   # available. Keep this fallback for stale or externally supplied chunk frames.
   if (!"section_hint" %in% names(all_chunks)) {
-    all_chunks$section_hint <- vapply(seq_len(nrow(all_chunks)), function(i) {
-      detect_section_hint(
-        all_chunks$content[i],
-        all_chunks$page_number[i],
-        extracted$page_count
-      )
-    }, FUN.VALUE = character(1))
+    all_chunks$section_hint <- vapply(
+      seq_len(nrow(all_chunks)),
+      function(i) {
+        detect_section_hint(
+          all_chunks$content[i],
+          all_chunks$page_number[i],
+          extracted$page_count
+        )
+      },
+      FUN.VALUE = character(1)
+    )
   }
 
   list(

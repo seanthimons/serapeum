@@ -1,0 +1,24 @@
+# Scan staged changes for secrets before every commit, so a credential never enters history.
+# Setup, once per clone: pip install pre-commit (or pipx / brew), then `pre-commit install`.
+# Refresh the pin with `pre-commit autoupdate --freeze` (keeps a full SHA and writes the tag comment).
+# The hook reads the repo-root .gitleaks.toml. `git commit --no-verify` skips it, so the Gitleaks
+# workflow in CI stays the backstop.
+#
+# R repos: air formats staged R files and jarl lints them, matching baseline's r-format-lint.yaml,
+# which stays the backstop. They only run on R, Rmd and qmd files, so other repos pay a one-time
+# install. Add them in the same PR as the repo's one-time `air format .` cleanup, never before,
+# or the first commit to each file reformats all of it. Keep these versions equal to the
+# r-format-lint.yaml input defaults of the baseline release the repo pins.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 2ca41cc1372d1e939a6a879f18cdc19fc1cac1ce  # frozen: v8.30.0
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/posit-dev/air-pre-commit
+    rev: 7e9a6b82338f07434f4e6e7aad84bac71dffe021  # frozen: 0.13.0
+    hooks:
+      - id: air-format
+  - repo: https://github.com/etiennebacher/jarl-pre-commit
+    rev: c557320c8c54b0a41b30f1fed5bba5f656e8eb5f  # frozen: 0.7.1
+    hooks:
+      - id: jarl-check

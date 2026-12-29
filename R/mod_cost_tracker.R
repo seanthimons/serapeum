@@ -75,10 +75,7 @@ build_cost_history_chart_data <- function(segments) {
 }
 
 locate_cost_history_segment <- function(chart_data, hover, tolerance = 0.45) {
-  if (
-    is.null(hover$x) || is.null(hover$y) ||
-    nrow(chart_data) == 0
-  ) {
+  if (is.null(hover$x) || is.null(hover$y) || nrow(chart_data) == 0) {
     return(NULL)
   }
 
@@ -280,8 +277,12 @@ build_cost_tooltip_panel_style <- function(theme_mode) {
 }
 
 format_latency_ms <- function(ms) {
-  if (is.null(ms) || is.na(ms)) return("--")
-  if (ms < 1000) return(sprintf("%dms", as.integer(ms)))
+  if (is.null(ms) || is.na(ms)) {
+    return("--")
+  }
+  if (ms < 1000) {
+    return(sprintf("%dms", as.integer(ms)))
+  }
   sprintf("%.1fs", ms / 1000)
 }
 
@@ -311,10 +312,14 @@ build_latency_table <- function(df, key_col, label_fn) {
 }
 
 build_latency_sparkline <- function(trend) {
-  if (nrow(trend) < 2) return(NULL)
+  if (nrow(trend) < 2) {
+    return(NULL)
+  }
 
   max_ms <- max(trend$avg_latency_ms, na.rm = TRUE)
-  if (!is.finite(max_ms) || max_ms <= 0) return(NULL)
+  if (!is.finite(max_ms) || max_ms <= 0) {
+    return(NULL)
+  }
 
   bar_heights <- (trend$avg_latency_ms / max_ms) * 40
   bar_heights[is.na(bar_heights)] <- 0
@@ -328,10 +333,12 @@ build_latency_sparkline <- function(trend) {
           "width: 6px; height: %dpx; background: var(--bs-secondary); border-radius: 2px 2px 0 0; opacity: 0.7;",
           max(as.integer(bar_heights[i]), 2)
         ),
-        title = sprintf("%s: %s (%d calls)",
-                        format(trend$date[i], "%b %d"),
-                        format_latency_ms(trend$avg_latency_ms[i]),
-                        trend$call_count[i])
+        title = sprintf(
+          "%s: %s (%d calls)",
+          format(trend$date[i], "%b %d"),
+          format_latency_ms(trend$avg_latency_ms[i]),
+          trend$call_count[i]
+        )
       )
     })
   )
@@ -410,7 +417,6 @@ mod_cost_tracker_ui <- function(id) {
 #' @param theme_mode_r Reactive theme mode value
 mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, theme_mode_r = NULL) {
   moduleServer(id, function(input, output, session) {
-
     session_timer <- reactiveTimer(10000)
     history_timer <- reactiveTimer(60000)
 
@@ -425,10 +431,18 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
 
     output$openrouter_balance <- renderUI({
       creds <- credits_data()
-      if (is.null(creds)) return(NULL)
+      if (is.null(creds)) {
+        return(NULL)
+      }
 
       remaining <- creds$remaining
-      theme <- if (remaining > 10) "success" else if (remaining > 2) "warning" else "danger"
+      theme <- if (remaining > 10) {
+        "success"
+      } else if (remaining > 2) {
+        "warning"
+      } else {
+        "danger"
+      }
 
       tagList(
         value_box(
@@ -437,8 +451,7 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
           showcase = icon_wallet(),
           showcase_layout = "left center",
           theme = theme,
-          p(class = "small mb-0",
-            sprintf("$%.2f used of $%.2f", creds$total_usage, creds$total_credits))
+          p(class = "small mb-0", sprintf("$%.2f used of $%.2f", creds$total_usage, creds$total_credits))
         ),
         hr()
       )
@@ -502,82 +515,101 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
       format_cost_currency(total)
     })
 
-    output$recent_requests <- renderTable({
-      df <- recent_requests()
+    output$recent_requests <- renderTable(
+      {
+        df <- recent_requests()
 
-      if (nrow(df) == 0) {
-        return(data.frame(Message = "No requests yet"))
-      }
+        if (nrow(df) == 0) {
+          return(data.frame(Message = "No requests yet"))
+        }
 
-      data.frame(
-        Time = vapply(df$created_at, function(t) {
-          diff <- as.numeric(difftime(Sys.time(), t, units = "mins"))
-          if (diff < 1) "Just now"
-          else if (diff < 60) sprintf("%dm ago", round(diff))
-          else if (diff < 1440) sprintf("%dh ago", round(diff / 60))
-          else sprintf("%dd ago", round(diff / 1440))
-        }, character(1)),
-        Operation = vapply(df$operation, format_cost_operation_name, character(1)),
-        Model = vapply(df$model, format_cost_model_name, character(1)),
-        Tokens = df$total_tokens,
-        Cost = format_cost_currency(df$estimated_cost),
-        stringsAsFactors = FALSE
-      )
-    }, striped = TRUE, hover = TRUE, bordered = FALSE, spacing = "xs", width = "100%")
-
-    output$cost_history_plot <- renderPlot({
-      chart <- cost_history_chart()
-
-      if (nrow(chart) == 0) {
-        plot.new()
-        text(0.5, 0.5, "No cost data yet", cex = 1.2, col = "gray")
-        return()
-      }
-
-      present_ops <- unique(as.character(chart$operation))
-      op_levels <- c(
-        intersect(names(COST_OPERATION_COLORS), present_ops),
-        setdiff(sort(present_ops), names(COST_OPERATION_COLORS))
-      )
-      label_levels <- vapply(op_levels, format_cost_operation_name, character(1))
-      chart$operation_label <- factor(as.character(chart$operation_label), levels = label_levels)
-
-      palette <- setNames(
-        vapply(op_levels, get_cost_operation_color, character(1)),
-        label_levels
-      )
-
-      dark_mode <- identical(theme_mode(), "dark")
-      axis_color <- if (dark_mode) MOCHA$text else LATTE$text
-      grid_color <- if (dark_mode) MOCHA$surface1 else LATTE$surface1
-      legend_text_color <- if (dark_mode) MOCHA$text else LATTE$text
-      plot_bg <- if (dark_mode) MOCHA$base else LATTE$base
-
-      ggplot2::ggplot(
-        chart,
-        ggplot2::aes(x = date_label, y = total_cost, fill = operation_label)
-      ) +
-        ggplot2::geom_col(width = 0.72, color = NA) +
-        ggplot2::scale_fill_manual(values = palette, drop = FALSE) +
-        ggplot2::scale_y_continuous(labels = function(values) sprintf("$%.3f", values)) +
-        ggplot2::labs(x = NULL, y = NULL, fill = NULL) +
-        ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2, byrow = TRUE)) +
-        ggplot2::theme_minimal(base_size = 13) +
-        ggplot2::theme(
-          plot.background = ggplot2::element_rect(fill = plot_bg, color = NA),
-          panel.background = ggplot2::element_rect(fill = plot_bg, color = NA),
-          panel.grid.minor = ggplot2::element_blank(),
-          panel.grid.major.x = ggplot2::element_blank(),
-          panel.grid.major.y = ggplot2::element_line(color = grid_color, linewidth = 0.35),
-          axis.text.x = ggplot2::element_text(color = axis_color, angle = 35, hjust = 1, size = 12),
-          axis.text.y = ggplot2::element_text(color = axis_color, size = 12),
-          legend.position = "bottom",
-          legend.title = ggplot2::element_blank(),
-          legend.text = ggplot2::element_text(color = legend_text_color, size = 12),
-          legend.key.size = grid::unit(14, "pt"),
-          plot.margin = ggplot2::margin(8, 8, 8, 8)
+        data.frame(
+          Time = vapply(
+            df$created_at,
+            function(t) {
+              diff <- as.numeric(difftime(Sys.time(), t, units = "mins"))
+              if (diff < 1) {
+                "Just now"
+              } else if (diff < 60) {
+                sprintf("%dm ago", round(diff))
+              } else if (diff < 1440) {
+                sprintf("%dh ago", round(diff / 60))
+              } else {
+                sprintf("%dd ago", round(diff / 1440))
+              }
+            },
+            character(1)
+          ),
+          Operation = vapply(df$operation, format_cost_operation_name, character(1)),
+          Model = vapply(df$model, format_cost_model_name, character(1)),
+          Tokens = df$total_tokens,
+          Cost = format_cost_currency(df$estimated_cost),
+          stringsAsFactors = FALSE
         )
-    }, bg = "transparent")
+      },
+      striped = TRUE,
+      hover = TRUE,
+      bordered = FALSE,
+      spacing = "xs",
+      width = "100%"
+    )
+
+    output$cost_history_plot <- renderPlot(
+      {
+        chart <- cost_history_chart()
+
+        if (nrow(chart) == 0) {
+          plot.new()
+          text(0.5, 0.5, "No cost data yet", cex = 1.2, col = "gray")
+          return()
+        }
+
+        present_ops <- unique(as.character(chart$operation))
+        op_levels <- c(
+          intersect(names(COST_OPERATION_COLORS), present_ops),
+          setdiff(sort(present_ops), names(COST_OPERATION_COLORS))
+        )
+        label_levels <- vapply(op_levels, format_cost_operation_name, character(1))
+        chart$operation_label <- factor(as.character(chart$operation_label), levels = label_levels)
+
+        palette <- setNames(
+          vapply(op_levels, get_cost_operation_color, character(1)),
+          label_levels
+        )
+
+        dark_mode <- identical(theme_mode(), "dark")
+        axis_color <- if (dark_mode) MOCHA$text else LATTE$text
+        grid_color <- if (dark_mode) MOCHA$surface1 else LATTE$surface1
+        legend_text_color <- if (dark_mode) MOCHA$text else LATTE$text
+        plot_bg <- if (dark_mode) MOCHA$base else LATTE$base
+
+        ggplot2::ggplot(
+          chart,
+          ggplot2::aes(x = date_label, y = total_cost, fill = operation_label)
+        ) +
+          ggplot2::geom_col(width = 0.72, color = NA) +
+          ggplot2::scale_fill_manual(values = palette, drop = FALSE) +
+          ggplot2::scale_y_continuous(labels = function(values) sprintf("$%.3f", values)) +
+          ggplot2::labs(x = NULL, y = NULL, fill = NULL) +
+          ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2, byrow = TRUE)) +
+          ggplot2::theme_minimal(base_size = 13) +
+          ggplot2::theme(
+            plot.background = ggplot2::element_rect(fill = plot_bg, color = NA),
+            panel.background = ggplot2::element_rect(fill = plot_bg, color = NA),
+            panel.grid.minor = ggplot2::element_blank(),
+            panel.grid.major.x = ggplot2::element_blank(),
+            panel.grid.major.y = ggplot2::element_line(color = grid_color, linewidth = 0.35),
+            axis.text.x = ggplot2::element_text(color = axis_color, angle = 35, hjust = 1, size = 12),
+            axis.text.y = ggplot2::element_text(color = axis_color, size = 12),
+            legend.position = "bottom",
+            legend.title = ggplot2::element_blank(),
+            legend.text = ggplot2::element_text(color = legend_text_color, size = 12),
+            legend.key.size = grid::unit(14, "pt"),
+            plot.margin = ggplot2::margin(8, 8, 8, 8)
+          )
+      },
+      bg = "transparent"
+    )
 
     observeEvent(input$cost_history_click, {
       click <- input$cost_history_click
@@ -589,9 +621,13 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
       # Determine which date was clicked (segment or day)
       segment_row <- locate_cost_history_segment(chart, click)
       day_row <- locate_cost_history_day(chart, click)
-      clicked_date <- if (!is.null(segment_row)) segment_row$date[1]
-                      else if (!is.null(day_row)) day_row$date[1]
-                      else NULL
+      clicked_date <- if (!is.null(segment_row)) {
+        segment_row$date[1]
+      } else if (!is.null(day_row)) {
+        day_row$date[1]
+      } else {
+        NULL
+      }
 
       if (is.null(clicked_date)) {
         selected_cost_segment(NULL)
@@ -699,7 +735,9 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
 
       # Only show for users with an OA API key
       oa_key <- cfg$openalex$api_key
-      if (is.null(oa_key) || !nzchar(trimws(oa_key))) return(NULL)
+      if (is.null(oa_key) || !nzchar(trimws(oa_key))) {
+        return(NULL)
+      }
 
       usage <- oa_usage_data()
       pct <- oa_budget_percentage(usage$remaining, usage$daily_limit)
@@ -722,13 +760,17 @@ mod_cost_tracker_server <- function(id, con_r, session_id_r, config_r = NULL, th
           showcase = icon_search(),
           showcase_layout = "left center",
           theme = color,
-          p(class = "small mb-0",
-            sprintf("%s used of %s (%s) \u2022 %d requests today",
-                    sprintf("$%.4f", usage$total_credits_used),
-                    limit_display, pct_display,
-                    usage$request_count)),
-          p(class = "small text-muted mb-0",
-            sprintf("as of %s", last_updated_display))
+          p(
+            class = "small mb-0",
+            sprintf(
+              "%s used of %s (%s) \u2022 %d requests today",
+              sprintf("$%.4f", usage$total_credits_used),
+              limit_display,
+              pct_display,
+              usage$request_count
+            )
+          ),
+          p(class = "small text-muted mb-0", sprintf("as of %s", last_updated_display))
         ),
         hr()
       )

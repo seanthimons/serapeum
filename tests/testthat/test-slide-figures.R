@@ -7,31 +7,31 @@ source_app("slides.R")
 # =============================================================================
 
 test_that("classify_aspect_ratio identifies wide figures", {
-  expect_equal(classify_aspect_ratio(1200, 400), "wide")   # ratio = 3.0
-  expect_equal(classify_aspect_ratio(1800, 900), "wide")   # ratio = 2.0
-  expect_equal(classify_aspect_ratio(1240, 190), "wide")   # ratio = 6.5
+  expect_equal(classify_aspect_ratio(1200, 400), "wide") # ratio = 3.0
+  expect_equal(classify_aspect_ratio(1800, 900), "wide") # ratio = 2.0
+  expect_equal(classify_aspect_ratio(1240, 190), "wide") # ratio = 6.5
 })
 
 test_that("classify_aspect_ratio identifies landscape figures", {
-  expect_equal(classify_aspect_ratio(800, 600), "landscape")  # ratio = 1.33
-  expect_equal(classify_aspect_ratio(150, 100), "landscape")  # ratio = 1.5
+  expect_equal(classify_aspect_ratio(800, 600), "landscape") # ratio = 1.33
+  expect_equal(classify_aspect_ratio(150, 100), "landscape") # ratio = 1.5
 })
 
 test_that("classify_aspect_ratio identifies square figures", {
-  expect_equal(classify_aspect_ratio(500, 500), "square")  # ratio = 1.0
-  expect_equal(classify_aspect_ratio(900, 800), "square")  # ratio = 1.125
-  expect_equal(classify_aspect_ratio(800, 900), "square")  # ratio = 0.89
+  expect_equal(classify_aspect_ratio(500, 500), "square") # ratio = 1.0
+  expect_equal(classify_aspect_ratio(900, 800), "square") # ratio = 1.125
+  expect_equal(classify_aspect_ratio(800, 900), "square") # ratio = 0.89
 })
 
 test_that("classify_aspect_ratio identifies portrait figures", {
-  expect_equal(classify_aspect_ratio(1240, 1630), "portrait")  # ratio = 0.76
-  expect_equal(classify_aspect_ratio(600, 800), "portrait")    # ratio = 0.75
-  expect_equal(classify_aspect_ratio(1240, 1648), "portrait")  # ratio = 0.75
+  expect_equal(classify_aspect_ratio(1240, 1630), "portrait") # ratio = 0.76
+  expect_equal(classify_aspect_ratio(600, 800), "portrait") # ratio = 0.75
+  expect_equal(classify_aspect_ratio(1240, 1648), "portrait") # ratio = 0.75
 })
 
 test_that("classify_aspect_ratio identifies tall figures", {
-  expect_equal(classify_aspect_ratio(300, 800), "tall")   # ratio = 0.375
-  expect_equal(classify_aspect_ratio(100, 500), "tall")   # ratio = 0.2
+  expect_equal(classify_aspect_ratio(300, 800), "tall") # ratio = 0.375
+  expect_equal(classify_aspect_ratio(100, 500), "tall") # ratio = 0.2
 })
 
 test_that("classify_aspect_ratio handles boundary values", {
@@ -234,9 +234,9 @@ test_that("build_figure_manifest includes recommended layout", {
   figs$presentation_hint <- c("hero", "supporting", "reference")
   manifest <- build_figure_manifest(figs)
   expect_true(grepl(">>> Recommended:", manifest))
-  expect_true(grepl("Pattern 1", manifest))  # hero override
-  expect_true(grepl("Pattern 4", manifest))  # landscape + supporting
-  expect_true(grepl("SKIP", manifest))       # reference
+  expect_true(grepl("Pattern 1", manifest)) # hero override
+  expect_true(grepl("Pattern 4", manifest)) # landscape + supporting
+  expect_true(grepl("SKIP", manifest)) # reference
 })
 
 # =============================================================================
@@ -472,8 +472,13 @@ test_that("build_slides_prompt without figures matches original behavior", {
     page_number = c(1L, 2L),
     stringsAsFactors = FALSE
   )
-  options <- list(length = "medium", audience = "general", citation_style = "footnotes",
-                  include_notes = TRUE, custom_instructions = "")
+  options <- list(
+    length = "medium",
+    audience = "general",
+    citation_style = "footnotes",
+    include_notes = TRUE,
+    custom_instructions = ""
+  )
 
   # Without figures
   prompt_no_figs <- build_slides_prompt(chunks, options, figures = NULL)
@@ -489,8 +494,13 @@ test_that("build_slides_prompt with figures adds layout patterns to system promp
     page_number = 1L,
     stringsAsFactors = FALSE
   )
-  options <- list(length = "medium", audience = "general", citation_style = "footnotes",
-                  include_notes = TRUE, custom_instructions = "")
+  options <- list(
+    length = "medium",
+    audience = "general",
+    citation_style = "footnotes",
+    include_notes = TRUE,
+    custom_instructions = ""
+  )
   figs <- make_test_figures(1)
 
   prompt <- build_slides_prompt(chunks, options, figures = figs)
@@ -515,8 +525,13 @@ test_that("build_slides_prompt with figures adds manifest to user prompt", {
     page_number = 1L,
     stringsAsFactors = FALSE
   )
-  options <- list(length = "medium", audience = "general", citation_style = "footnotes",
-                  include_notes = TRUE, custom_instructions = "")
+  options <- list(
+    length = "medium",
+    audience = "general",
+    citation_style = "footnotes",
+    include_notes = TRUE,
+    custom_instructions = ""
+  )
   figs <- make_test_figures(2)
 
   prompt <- build_slides_prompt(chunks, options, figures = figs)

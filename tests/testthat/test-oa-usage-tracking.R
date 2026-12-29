@@ -58,7 +58,9 @@ setup_oa_db <- function() {
     clean <- paste(lines, collapse = "\n")
     stmts <- trimws(strsplit(clean, ";")[[1]])
     stmts <- stmts[nchar(stmts) > 0]
-    for (stmt in stmts) DBI::dbExecute(con, stmt)
+    for (stmt in stmts) {
+      DBI::dbExecute(con, stmt)
+    }
   }
   con
 }
@@ -88,8 +90,7 @@ test_that("log_oa_usage handles NA values gracefully (polite pool)", {
   con <- setup_oa_db()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 
-  usage <- list(daily_limit = NA_real_, remaining = NA_real_,
-                credits_used = NA_real_, reset_seconds = NA_integer_)
+  usage <- list(daily_limit = NA_real_, remaining = NA_real_, credits_used = NA_real_, reset_seconds = NA_integer_)
 
   id <- log_oa_usage(con, "search", "/works", usage)
 

@@ -4,28 +4,34 @@ library(processx)
 #' Check if Quarto CLI is installed
 #' @return TRUE if quarto command exists, FALSE otherwise
 check_quarto_installed <- function() {
-  result <- tryCatch({
-    run("quarto", "--version", error_on_status = FALSE)
-    TRUE
-  }, error = function(e) {
-    FALSE
-  })
+  result <- tryCatch(
+    {
+      run("quarto", "--version", error_on_status = FALSE)
+      TRUE
+    },
+    error = function(e) {
+      FALSE
+    }
+  )
   result
 }
 
 #' Get Quarto version string
 #' @return Version string like "1.4.550" or NULL if not installed
 get_quarto_version <- function() {
-  tryCatch({
-    result <- run("quarto", "--version", error_on_status = FALSE)
-    if (result$status == 0) {
-      trimws(result$stdout)
-    } else {
+  tryCatch(
+    {
+      result <- run("quarto", "--version", error_on_status = FALSE)
+      if (result$status == 0) {
+        trimws(result$stdout)
+      } else {
+        NULL
+      }
+    },
+    error = function(e) {
       NULL
     }
-  }, error = function(e) {
-    NULL
-  })
+  )
 }
 
 # Null coalescing operator (if not already defined)
@@ -54,15 +60,19 @@ build_slides_prompt <- function(chunks, options, con = NULL, figures = NULL) {
   slide_count <- slide_counts[[length_val]] %||% "10-15 slides"
 
   # Build context from chunks
-  context_parts <- vapply(seq_len(nrow(chunks)), function(i) {
-    doc_label <- if (!isTRUE(is.na(chunks$doc_name[i]))) chunks$doc_name[i] else "unknown"
-    page_ref <- if (!isTRUE(is.na(chunks$page_number[i]))) {
-      sprintf(", p.%d", chunks$page_number[i])
-    } else {
-      ""
-    }
-    sprintf("[%s%s]:\n%s", doc_label, page_ref, chunks$content[i])
-  }, character(1))
+  context_parts <- vapply(
+    seq_len(nrow(chunks)),
+    function(i) {
+      doc_label <- if (!isTRUE(is.na(chunks$doc_name[i]))) chunks$doc_name[i] else "unknown"
+      page_ref <- if (!isTRUE(is.na(chunks$page_number[i]))) {
+        sprintf(", p.%d", chunks$page_number[i])
+      } else {
+        ""
+      }
+      sprintf("[%s%s]:\n%s", doc_label, page_ref, chunks$content[i])
+    },
+    character(1)
+  )
   context <- paste(context_parts, collapse = "\n\n---\n\n")
 
   # System prompt — LLM generates slide CONTENT only, no YAML frontmatter
@@ -106,59 +116,64 @@ build_slides_prompt <- function(chunks, options, con = NULL, figures = NULL) {
     "\n",
     if (include_notes) "- Include speaker notes using ::: {.notes} blocks\n" else "",
     # Figure integration instructions (only when figures provided)
-    if (!is.null(figures) && nrow(figures) > 0) paste0(
-      "\n\nFigure Integration:\n",
-      "- Figures are listed in the user prompt with IDs, shapes, and a >>> Recommended layout.\n",
-      "- Reference figures using: ![caption](uuid.png){attributes}\n",
-      "- Use the bare UUID with .png extension. Do NOT add prefixes.\n",
-      "- Do NOT reference figure IDs not in the Available Figures list.\n\n",
-      "CRITICAL: Each figure has a '>>> Recommended:' line. You MUST follow it.\n\n",
-      "LAYOUT PATTERNS:\n\n",
-      "Pattern 1 — Hero Image Slide (figure IS the slide, title + image only):\n",
-      "## Title\n\n",
-      "![Caption](uuid.png){width=\"90%\" fig-align=\"center\"}\n\n",
-      "::: {.notes}\n",
-      "Explanation goes here, not on the slide.\n",
-      ":::\n\n",
-      "Pattern 2 — Two-Column (figure beside bullets, 50/50 split):\n",
-      "## Title\n\n",
-      ":::: {.columns}\n",
-      "::: {.column width=\"50%\"}\n\n",
-      "- Bullet point one\n",
-      "- Bullet point two\n\n",
-      ":::\n",
-      "::: {.column width=\"50%\"}\n\n",
-      "![Caption](uuid.png){width=\"100%\"}\n\n",
-      ":::\n",
-      "::::\n\n",
-      "Pattern 3 — Height-Constrained Column (for tall/portrait figures):\n",
-      "## Title\n\n",
-      ":::: {.columns}\n",
-      "::: {.column width=\"55%\"}\n\n",
-      "- Bullet point one\n",
-      "- Bullet point two\n\n",
-      ":::\n",
-      "::: {.column width=\"45%\"}\n\n",
-      "![Caption](uuid.png){height=\"500px\"}\n\n",
-      ":::\n",
-      "::::\n\n",
-      "Pattern 4 — Full-Width Below Heading (figure + bullets on same slide):\n",
-      "## Title\n\n",
-      "![Caption](uuid.png){width=\"85%\" fig-align=\"center\"}\n\n",
-      "- Key takeaway one\n",
-      "- Key takeaway two\n\n",
-      "HARD RULES:\n",
-      "- ALWAYS follow the >>> Recommended layout for each figure.\n",
-      "- NEVER put wide or landscape figures inside a column layout.\n",
-      "- NEVER use {width=\"90%\"} on portrait or tall figures — use {height=\"500px\"} in a column.\n",
-      "- Vary your layouts across slides — do not repeat the same pattern for every figure.\n",
-      "- Not every slide needs a figure. Only include figures that reinforce key points.\n",
-      "- Use the figure's caption or description for the ![caption] alt text."
-    ) else ""
+    if (!is.null(figures) && nrow(figures) > 0) {
+      paste0(
+        "\n\nFigure Integration:\n",
+        "- Figures are listed in the user prompt with IDs, shapes, and a >>> Recommended layout.\n",
+        "- Reference figures using: ![caption](uuid.png){attributes}\n",
+        "- Use the bare UUID with .png extension. Do NOT add prefixes.\n",
+        "- Do NOT reference figure IDs not in the Available Figures list.\n\n",
+        "CRITICAL: Each figure has a '>>> Recommended:' line. You MUST follow it.\n\n",
+        "LAYOUT PATTERNS:\n\n",
+        "Pattern 1 — Hero Image Slide (figure IS the slide, title + image only):\n",
+        "## Title\n\n",
+        "![Caption](uuid.png){width=\"90%\" fig-align=\"center\"}\n\n",
+        "::: {.notes}\n",
+        "Explanation goes here, not on the slide.\n",
+        ":::\n\n",
+        "Pattern 2 — Two-Column (figure beside bullets, 50/50 split):\n",
+        "## Title\n\n",
+        ":::: {.columns}\n",
+        "::: {.column width=\"50%\"}\n\n",
+        "- Bullet point one\n",
+        "- Bullet point two\n\n",
+        ":::\n",
+        "::: {.column width=\"50%\"}\n\n",
+        "![Caption](uuid.png){width=\"100%\"}\n\n",
+        ":::\n",
+        "::::\n\n",
+        "Pattern 3 — Height-Constrained Column (for tall/portrait figures):\n",
+        "## Title\n\n",
+        ":::: {.columns}\n",
+        "::: {.column width=\"55%\"}\n\n",
+        "- Bullet point one\n",
+        "- Bullet point two\n\n",
+        ":::\n",
+        "::: {.column width=\"45%\"}\n\n",
+        "![Caption](uuid.png){height=\"500px\"}\n\n",
+        ":::\n",
+        "::::\n\n",
+        "Pattern 4 — Full-Width Below Heading (figure + bullets on same slide):\n",
+        "## Title\n\n",
+        "![Caption](uuid.png){width=\"85%\" fig-align=\"center\"}\n\n",
+        "- Key takeaway one\n",
+        "- Key takeaway two\n\n",
+        "HARD RULES:\n",
+        "- ALWAYS follow the >>> Recommended layout for each figure.\n",
+        "- NEVER put wide or landscape figures inside a column layout.\n",
+        "- NEVER use {width=\"90%\"} on portrait or tall figures — use {height=\"500px\"} in a column.\n",
+        "- Vary your layouts across slides — do not repeat the same pattern for every figure.\n",
+        "- Not every slide needs a figure. Only include figures that reinforce key points.\n",
+        "- Use the figure's caption or description for the ![caption] alt text."
+      )
+    } else {
+      ""
+    }
   )
 
   # Citation instructions
-  citation_instructions <- switch(citation_style,
+  citation_instructions <- switch(
+    citation_style,
     "footnotes" = "Use Quarto inline footnotes: add ^[source info] after ALL substantive claims (e.g., 'key finding.^[Author et al., 2023, p.5]'). Always include the page number from the source data. Do NOT use [^1] reference-style or bare ^1. Quarto renders these as numbered footnotes automatically.",
     "inline" = "Use inline parenthetical citations like (Author, Year, p.X) after ALL substantive claims. Always include the page number from the source data.",
     "notes_only" = "Put all citations in speaker notes only, keeping slides clean.",
@@ -225,7 +240,9 @@ build_qmd_frontmatter <- function(title, theme = "default", custom_scss = NULL) 
 
   paste0(
     "---\n",
-    "title: \"", gsub('"', '\\\\"', title), "\"\n",
+    "title: \"",
+    gsub('"', '\\\\"', title),
+    "\"\n",
     "format:\n",
     "  revealjs:\n",
     "    embed-resources: true\n",
@@ -276,17 +293,20 @@ render_qmd_to_html <- function(qmd_path, timeout = 120) {
 
   # Run Quarto from the QMD's directory so embed-resources resolves
   # relative image paths (e.g., figure PNGs staged alongside the QMD)
-  result <- tryCatch({
-    processx::run(
-      "quarto",
-      c("render", qmd_path, "--to", "html"),
-      wd = dirname(qmd_path),
-      timeout = timeout,
-      error_on_status = FALSE
-    )
-  }, error = function(e) {
-    return(list(status = -1, stderr = e$message))
-  })
+  result <- tryCatch(
+    {
+      processx::run(
+        "quarto",
+        c("render", qmd_path, "--to", "html"),
+        wd = dirname(qmd_path),
+        timeout = timeout,
+        error_on_status = FALSE
+      )
+    },
+    error = function(e) {
+      return(list(status = -1, stderr = e$message))
+    }
+  )
 
   if (result$status != 0) {
     return(list(path = NULL, error = paste("Render failed:", result$stderr)))
@@ -311,17 +331,20 @@ render_qmd_to_pdf <- function(qmd_path, timeout = 180) {
   output_path <- sub("\\.qmd$", ".pdf", qmd_path)
 
   # Run Quarto from the QMD's directory for consistent resource resolution
-  result <- tryCatch({
-    processx::run(
-      "quarto",
-      c("render", qmd_path, "--to", "pdf"),
-      wd = dirname(qmd_path),
-      timeout = timeout,
-      error_on_status = FALSE
-    )
-  }, error = function(e) {
-    return(list(status = -1, stderr = e$message))
-  })
+  result <- tryCatch(
+    {
+      processx::run(
+        "quarto",
+        c("render", qmd_path, "--to", "pdf"),
+        wd = dirname(qmd_path),
+        timeout = timeout,
+        error_on_status = FALSE
+      )
+    },
+    error = function(e) {
+      return(list(status = -1, stderr = e$message))
+    }
+  )
 
   if (result$status != 0) {
     return(list(path = NULL, error = paste("PDF render failed:", result$stderr)))
@@ -345,34 +368,48 @@ render_qmd_to_pdf <- function(qmd_path, timeout = 180) {
 #' @param figures Optional data frame from db_get_slide_figures() with doc_name column.
 #'   When non-NULL, figure manifest is included in prompt and PNGs are staged for Quarto.
 #' @return List with qmd (content string), qmd_path (temp file), or error
-generate_slides <- function(provider, model, chunks, options, notebook_name = "Presentation",
-                             con = NULL, session_id = NULL, figures = NULL) {
+generate_slides <- function(
+  provider,
+  model,
+  chunks,
+  options,
+  notebook_name = "Presentation",
+  con = NULL,
+  session_id = NULL,
+  figures = NULL
+) {
   # Build prompt (with optional figure manifest and DB-stored prompt overrides)
   prompt <- build_slides_prompt(chunks, options, con = con, figures = figures)
 
   # Call LLM
   messages <- format_chat_messages(prompt$system, prompt$user)
 
-  qmd_content <- tryCatch({
-    result <- provider_chat_completion(provider, model, messages)
+  qmd_content <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, model, messages)
 
-    # Log cost if con and session_id provided
-    if (!is.null(con) && !is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(model,
-                          result$usage$prompt_tokens %||% 0,
-                          result$usage$completion_tokens %||% 0)
-      log_cost(con, "slide_generation", model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if con and session_id provided
+      if (!is.null(con) && !is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(model, result$usage$prompt_tokens %||% 0, result$usage$completion_tokens %||% 0)
+        log_cost(
+          con,
+          "slide_generation",
+          model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(list(qmd = NULL, error = paste("LLM error:", e$message)))
     }
-
-    result$content
-  }, error = function(e) {
-    return(list(qmd = NULL, error = paste("LLM error:", e$message)))
-  })
+  )
 
   if (is.list(qmd_content) && !is.null(qmd_content$error)) {
     return(qmd_content)
@@ -460,12 +497,15 @@ validate_qmd_yaml <- function(qmd_content) {
   }
 
   # Parse with yaml package
-  tryCatch({
-    parsed <- yaml::yaml.load(yaml_text)
-    list(valid = TRUE, errors = character(0), parsed = parsed)
-  }, error = function(e) {
-    list(valid = FALSE, errors = e$message, parsed = NULL)
-  })
+  tryCatch(
+    {
+      parsed <- yaml::yaml.load(yaml_text)
+      list(valid = TRUE, errors = character(0), parsed = parsed)
+    },
+    error = function(e) {
+      list(valid = FALSE, errors = e$message, parsed = NULL)
+    }
+  )
 }
 
 #' Build prompt for targeted slide healing
@@ -524,34 +564,39 @@ build_healing_prompt <- function(previous_qmd, errors, instructions) {
 #' @param con Optional database connection for cost logging
 #' @param session_id Optional Shiny session ID for cost logging
 #' @return List with qmd (content string), qmd_path (temp file), or error
-heal_slides <- function(provider, model, previous_qmd, errors, instructions,
-                        con = NULL, session_id = NULL) {
+heal_slides <- function(provider, model, previous_qmd, errors, instructions, con = NULL, session_id = NULL) {
   # Build healing prompt
   prompt <- build_healing_prompt(previous_qmd, errors, instructions)
 
   # Call LLM
   messages <- format_chat_messages(prompt$system, prompt$user)
 
-  qmd_content <- tryCatch({
-    result <- provider_chat_completion(provider, model, messages)
+  qmd_content <- tryCatch(
+    {
+      result <- provider_chat_completion(provider, model, messages)
 
-    # Log cost if con and session_id provided
-    if (!is.null(con) && !is.null(session_id) && !is.null(result$usage)) {
-      cost <- estimate_cost(model,
-                            result$usage$prompt_tokens %||% 0,
-                            result$usage$completion_tokens %||% 0)
-      log_cost(con, "slide_healing", model,
-               result$usage$prompt_tokens %||% 0,
-               result$usage$completion_tokens %||% 0,
-               result$usage$total_tokens %||% 0,
-               cost, session_id,
-               duration_ms = result$duration_ms)
+      # Log cost if con and session_id provided
+      if (!is.null(con) && !is.null(session_id) && !is.null(result$usage)) {
+        cost <- estimate_cost(model, result$usage$prompt_tokens %||% 0, result$usage$completion_tokens %||% 0)
+        log_cost(
+          con,
+          "slide_healing",
+          model,
+          result$usage$prompt_tokens %||% 0,
+          result$usage$completion_tokens %||% 0,
+          result$usage$total_tokens %||% 0,
+          cost,
+          session_id,
+          duration_ms = result$duration_ms
+        )
+      }
+
+      result$content
+    },
+    error = function(e) {
+      return(list(qmd = NULL, error = paste("LLM error:", e$message)))
     }
-
-    result$content
-  }, error = function(e) {
-    return(list(qmd = NULL, error = paste("LLM error:", e$message)))
-  })
+  )
 
   if (is.list(qmd_content) && !is.null(qmd_content$error)) {
     return(qmd_content)
@@ -580,13 +625,17 @@ build_fallback_qmd <- function(chunks, notebook_name = "Presentation") {
   # Build minimal valid QMD
   qmd <- paste0(
     "---\n",
-    "title: \"", notebook_name, "\"\n",
+    "title: \"",
+    notebook_name,
+    "\"\n",
     "format:\n",
     "  revealjs:\n",
     "    theme: default\n",
     "---\n\n",
     "## Overview\n\n",
-    "- Presentation generated from ", length(sections), " source document(s)\n\n"
+    "- Presentation generated from ",
+    length(sections),
+    " source document(s)\n\n"
   )
 
   # Add section slides from document names
@@ -611,8 +660,7 @@ build_fallback_qmd <- function(chunks, notebook_name = "Presentation") {
 get_healing_chips <- function(errors, is_success) {
   if (is_success) {
     # Cosmetic chips for successful generation
-    return(c("Fewer bullet points", "Make text bigger", "Add more detail",
-             "Shorten content", "Simplify slides"))
+    return(c("Fewer bullet points", "Make text bigger", "Add more detail", "Shorten content", "Simplify slides"))
   }
 
   # Start with error-specific chips
@@ -644,13 +692,21 @@ get_healing_chips <- function(errors, is_success) {
 #' @param height Image height in pixels
 #' @return Character: "wide", "landscape", "square", "portrait", or "tall"
 classify_aspect_ratio <- function(width, height) {
-  if (is.na(width) || is.na(height) || height == 0) return("square")
+  if (is.na(width) || is.na(height) || height == 0) {
+    return("square")
+  }
   ratio <- width / height
-  if (ratio > 1.8) "wide"
-  else if (ratio >= 1.2) "landscape"
-  else if (ratio >= 0.8) "square"
-  else if (ratio >= 0.6) "portrait"
-  else "tall"
+  if (ratio > 1.8) {
+    "wide"
+  } else if (ratio >= 1.2) {
+    "landscape"
+  } else if (ratio >= 0.8) {
+    "square"
+  } else if (ratio >= 0.6) {
+    "portrait"
+  } else {
+    "tall"
+  }
 }
 
 #' Extract summary line from llm_description
@@ -673,7 +729,9 @@ recommend_layout <- function(aspect_class, hint = NULL) {
 
   # Reference figures should always be skipped
 
-  if (hint == "reference") return("SKIP — do not embed this figure")
+  if (hint == "reference") {
+    return("SKIP — do not embed this figure")
+  }
 
   # Hero hint overrides shape-based defaults
   if (hint == "hero") {
@@ -681,12 +739,13 @@ recommend_layout <- function(aspect_class, hint = NULL) {
   }
 
   # Shape-based recommendations for "supporting" hint
-  switch(aspect_class,
-    "wide"      = "Pattern 1 or 4 (full-width — do NOT put in a column)",
-    "landscape"  = "Pattern 4 (full-width below heading with bullets underneath)",
-    "square"     = "Pattern 2 (two-column — figure beside bullet points)",
-    "portrait"   = "Pattern 3 (height-constrained in column — use {height=\"500px\"})",
-    "tall"       = "Pattern 3 (height-constrained in column — use {height=\"400px\"})",
+  switch(
+    aspect_class,
+    "wide" = "Pattern 1 or 4 (full-width — do NOT put in a column)",
+    "landscape" = "Pattern 4 (full-width below heading with bullets underneath)",
+    "square" = "Pattern 2 (two-column — figure beside bullet points)",
+    "portrait" = "Pattern 3 (height-constrained in column — use {height=\"500px\"})",
+    "tall" = "Pattern 3 (height-constrained in column — use {height=\"400px\"})",
     "Pattern 2 (two-column)"
   )
 }
@@ -696,51 +755,66 @@ recommend_layout <- function(aspect_class, hint = NULL) {
 #' @param max_figures Maximum figures to include in manifest (default 15)
 #' @return Formatted manifest string, or NULL if no figures
 build_figure_manifest <- function(figures, max_figures = 15L) {
-  if (is.null(figures) || nrow(figures) == 0) return(NULL)
+  if (is.null(figures) || nrow(figures) == 0) {
+    return(NULL)
+  }
 
   # Truncate if too many figures
   if (nrow(figures) > max_figures) {
     figures <- figures[seq_len(max_figures), , drop = FALSE]
   }
 
-  entries <- vapply(seq_len(nrow(figures)), function(i) {
-    fig <- figures[i, ]
-    aspect_class <- classify_aspect_ratio(fig$width, fig$height)
-    summary <- extract_description_summary(fig$llm_description)
+  entries <- vapply(
+    seq_len(nrow(figures)),
+    function(i) {
+      fig <- figures[i, ]
+      aspect_class <- classify_aspect_ratio(fig$width, fig$height)
+      summary <- extract_description_summary(fig$llm_description)
 
-    # Build manifest entry
-    header <- sprintf('[ID: %s | "%s" from %s, p.%d | %s (%dx%d)]',
-                      fig$id,
-                      fig$figure_label %||% "Untitled",
-                      fig$doc_name %||% "unknown",
-                      fig$page_number,
-                      aspect_class,
-                      if (is.na(fig$width)) 0L else fig$width,
-                      if (is.na(fig$height)) 0L else fig$height)
+      # Build manifest entry
+      header <- sprintf(
+        '[ID: %s | "%s" from %s, p.%d | %s (%dx%d)]',
+        fig$id,
+        fig$figure_label %||% "Untitled",
+        fig$doc_name %||% "unknown",
+        fig$page_number,
+        aspect_class,
+        if (is.na(fig$width)) 0L else fig$width,
+        if (is.na(fig$height)) 0L else fig$height
+      )
 
-    parts <- header
-    # Add presentation hint (hero/supporting/reference) if available
-    hint <- if ("presentation_hint" %in% names(fig) &&
-                !is.null(fig$presentation_hint) &&
-                !is.na(fig$presentation_hint) &&
-                nchar(fig$presentation_hint) > 0) fig$presentation_hint else NULL
-    if (!is.null(hint)) {
-      parts <- paste0(parts, "\nHint: ", hint)
-    }
-    # Add recommended layout based on shape + hint
-    layout_rec <- recommend_layout(aspect_class, hint)
-    parts <- paste0(parts, "\n>>> Recommended: ", layout_rec)
-    if (!is.null(fig$image_type) && !is.na(fig$image_type) && nchar(fig$image_type) > 0) {
-      parts <- paste0(parts, "\nType: ", fig$image_type)
-    }
-    if (!is.null(fig$extracted_caption) && !is.na(fig$extracted_caption) && nchar(fig$extracted_caption) > 0) {
-      parts <- paste0(parts, "\nCaption: \"", fig$extracted_caption, "\"")
-    }
-    if (nchar(summary) > 0) {
-      parts <- paste0(parts, "\nDescription: ", summary)
-    }
-    parts
-  }, character(1))
+      parts <- header
+      # Add presentation hint (hero/supporting/reference) if available
+      hint <- if (
+        "presentation_hint" %in%
+          names(fig) &&
+          !is.null(fig$presentation_hint) &&
+          !is.na(fig$presentation_hint) &&
+          nchar(fig$presentation_hint) > 0
+      ) {
+        fig$presentation_hint
+      } else {
+        NULL
+      }
+      if (!is.null(hint)) {
+        parts <- paste0(parts, "\nHint: ", hint)
+      }
+      # Add recommended layout based on shape + hint
+      layout_rec <- recommend_layout(aspect_class, hint)
+      parts <- paste0(parts, "\n>>> Recommended: ", layout_rec)
+      if (!is.null(fig$image_type) && !is.na(fig$image_type) && nchar(fig$image_type) > 0) {
+        parts <- paste0(parts, "\nType: ", fig$image_type)
+      }
+      if (!is.null(fig$extracted_caption) && !is.na(fig$extracted_caption) && nchar(fig$extracted_caption) > 0) {
+        parts <- paste0(parts, "\nCaption: \"", fig$extracted_caption, "\"")
+      }
+      if (nchar(summary) > 0) {
+        parts <- paste0(parts, "\nDescription: ", summary)
+      }
+      parts
+    },
+    character(1)
+  )
 
   paste(entries, collapse = "\n\n---\n\n")
 }
@@ -755,7 +829,9 @@ build_figure_manifest <- function(figures, max_figures = 15L) {
 #' @param figure_ids Character vector of figure UUIDs to look for
 #' @return Modified QMD content with .png extensions added where missing
 normalize_figure_refs <- function(qmd_content, figure_ids) {
-  if (length(figure_ids) == 0) return(qmd_content)
+  if (length(figure_ids) == 0) {
+    return(qmd_content)
+  }
 
   for (fid in figure_ids) {
     # Match ](uuid) or ](uuid){ but NOT ](uuid.png)
@@ -777,14 +853,18 @@ normalize_figure_refs <- function(qmd_content, figure_ids) {
 #' @param figures Data frame with id, width, height columns
 #' @return Modified QMD content with layout attributes injected
 post_process_figure_layouts <- function(qmd_content, figures) {
-  if (is.null(figures) || nrow(figures) == 0) return(qmd_content)
+  if (is.null(figures) || nrow(figures) == 0) {
+    return(qmd_content)
+  }
 
   for (i in seq_len(nrow(figures))) {
     fig_id <- figures$id[i]
     ref <- paste0(fig_id, ".png")
 
     # Skip if not referenced
-    if (!grepl(ref, qmd_content, fixed = TRUE)) next
+    if (!grepl(ref, qmd_content, fixed = TRUE)) {
+      next
+    }
 
     aspect <- classify_aspect_ratio(figures$width[i], figures$height[i])
 
@@ -809,12 +889,13 @@ post_process_figure_layouts <- function(qmd_content, figures) {
     }
 
     # No attributes — inject based on aspect class
-    attrs <- switch(aspect,
-      "wide"      = '{width="90%" fig-align="center"}',
-      "landscape"  = '{width="85%" fig-align="center"}',
-      "square"     = '{width="100%"}',
-      "portrait"   = '{height="500px"}',
-      "tall"       = '{height="400px"}',
+    attrs <- switch(
+      aspect,
+      "wide" = '{width="90%" fig-align="center"}',
+      "landscape" = '{width="85%" fig-align="center"}',
+      "square" = '{width="100%"}',
+      "portrait" = '{height="500px"}',
+      "tall" = '{height="400px"}',
       '{width="85%"}'
     )
 
@@ -834,7 +915,9 @@ post_process_figure_layouts <- function(qmd_content, figures) {
 #' @param figures Data frame with id and file_path columns
 #' @return Modified QMD content with data URIs inlined
 inline_figure_data_uris <- function(qmd_content, figures) {
-  if (is.null(figures) || nrow(figures) == 0) return(qmd_content)
+  if (is.null(figures) || nrow(figures) == 0) {
+    return(qmd_content)
+  }
 
   for (i in seq_len(nrow(figures))) {
     fig_id <- figures$id[i]
@@ -842,7 +925,9 @@ inline_figure_data_uris <- function(qmd_content, figures) {
     ref_pattern <- paste0(fig_id, ".png")
 
     # Skip if this figure isn't referenced in the QMD
-    if (!grepl(ref_pattern, qmd_content, fixed = TRUE)) next
+    if (!grepl(ref_pattern, qmd_content, fixed = TRUE)) {
+      next
+    }
 
     if (!file.exists(src_path)) {
       warning(sprintf("Figure file missing, cannot inline: %s", src_path))
@@ -862,7 +947,9 @@ inline_figure_data_uris <- function(qmd_content, figures) {
 #' @param qmd_dir Target directory (where the .qmd file lives)
 #' @return Named character vector: figure_id -> staged filename. Missing files are skipped with a warning.
 stage_figures_for_quarto <- function(figures, qmd_dir) {
-  if (is.null(figures) || nrow(figures) == 0) return(character(0))
+  if (is.null(figures) || nrow(figures) == 0) {
+    return(character(0))
+  }
 
   staged <- character(0)
   for (i in seq_len(nrow(figures))) {

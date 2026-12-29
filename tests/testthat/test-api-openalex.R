@@ -103,7 +103,7 @@ test_that("parse_openalex_work extracts is_retracted FALSE", {
 })
 
 test_that("parse_openalex_work defaults is_retracted to FALSE when NULL", {
-  work <- make_mock_work()  # no is_retracted field
+  work <- make_mock_work() # no is_retracted field
   result <- parse_openalex_work(work)
   expect_false(result$is_retracted)
 })
@@ -119,7 +119,7 @@ test_that("parse_openalex_work extracts cited_by_percentile from min", {
 })
 
 test_that("parse_openalex_work returns NA for missing cited_by_percentile_year", {
-  work <- make_mock_work()  # no cited_by_percentile_year
+  work <- make_mock_work() # no cited_by_percentile_year
   result <- parse_openalex_work(work)
   expect_true(is.na(result$cited_by_percentile))
 })
@@ -160,7 +160,7 @@ test_that("parse_openalex_work extracts topics with id, name, score", {
 })
 
 test_that("parse_openalex_work returns empty topics when NULL", {
-  work <- make_mock_work()  # no topics field
+  work <- make_mock_work() # no topics field
   result <- parse_openalex_work(work)
   expect_equal(length(result$topics), 0)
 })
@@ -183,11 +183,27 @@ test_that("parse_openalex_work returns all 21 fields including new ones", {
 
   # Check all expected fields exist
   expected_fields <- c(
-    "paper_id", "title", "authors", "abstract", "year", "venue",
-    "publisher", "doi", "cited_by_count", "pdf_url", "keywords",
-    "work_type", "work_type_crossref", "oa_status", "is_oa",
-    "referenced_works_count", "referenced_works", "fwci",
-    "is_retracted", "cited_by_percentile", "topics"
+    "paper_id",
+    "title",
+    "authors",
+    "abstract",
+    "year",
+    "venue",
+    "publisher",
+    "doi",
+    "cited_by_count",
+    "pdf_url",
+    "keywords",
+    "work_type",
+    "work_type_crossref",
+    "oa_status",
+    "is_oa",
+    "referenced_works_count",
+    "referenced_works",
+    "fwci",
+    "is_retracted",
+    "cited_by_percentile",
+    "topics"
   )
   for (field in expected_fields) {
     expect_true(field %in% names(result), info = paste("Missing field:", field))

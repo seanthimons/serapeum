@@ -11,7 +11,9 @@ show_error_toast <- function(message, details = NULL, severity = "error", durati
   # Build notification content with optional expandable details
   content <- if (!is.null(details) && nchar(details) > 0) {
     HTML(paste0(
-      '<div>', htmltools::htmlEscape(message), '</div>',
+      '<div>',
+      htmltools::htmlEscape(message),
+      '</div>',
       '<details class="mt-1"><summary class="small text-muted" style="cursor:pointer;">Show details</summary>',
       '<div class="small text-muted mt-1 font-monospace" style="word-break:break-all;">',
       htmltools::htmlEscape(details),

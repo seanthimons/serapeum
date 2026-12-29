@@ -5,7 +5,8 @@ mod_document_notebook_ui <- function(id) {
 
   tagList(
     # JavaScript: show spinner on send button while chat is processing
-    tags$script(HTML(sprintf("
+    tags$script(HTML(sprintf(
+      "
       $(document).on('click', '#%s', function() {
         var btn = $(this);
         btn.data('original-html', btn.html());
@@ -21,10 +22,13 @@ mod_document_notebook_ui <- function(id) {
           btn.prop('disabled', false);
         });
       }
-    ", ns("send")))),
+    ",
+      ns("send")
+    ))),
 
     # JavaScript handler for re-index progress updates
-    tags$script(HTML("
+    tags$script(HTML(
+      "
       Shiny.addCustomMessageHandler('updateReindexProgress', function(data) {
         var bar = document.getElementById(data.bar_id);
         var msg = document.getElementById(data.msg_id);
@@ -34,10 +38,12 @@ mod_document_notebook_ui <- function(id) {
         }
         if (msg) msg.textContent = data.message;
       });
-    ")),
+    "
+    )),
 
     # JavaScript handler for figure extraction progress updates
-    tags$script(HTML("
+    tags$script(HTML(
+      "
       Shiny.addCustomMessageHandler('updateExtractProgress', function(data) {
         var bar = document.getElementById('extract-bar');
         var msg = document.getElementById('extract-status');
@@ -47,9 +53,11 @@ mod_document_notebook_ui <- function(id) {
         }
         if (msg) msg.textContent = data.message;
       });
-    ")),
+    "
+    )),
 
-    div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+    div(
+      class = "text-muted mb-3 d-flex align-items-center gap-2",
       icon_circle_info(class = "text-primary"),
       "Upload PDFs and use AI to chat with your documents, generate summaries, and extract insights."
     ),
@@ -60,10 +68,13 @@ mod_document_notebook_ui <- function(id) {
       card(
         card_header("Documents"),
         card_body(
-          fileInput(ns("upload_pdf"), "Upload PDF",
-                    accept = ".pdf",
-                    buttonLabel = "Browse...",
-                    placeholder = "No file selected"),
+          fileInput(
+            ns("upload_pdf"),
+            "Upload PDF",
+            accept = ".pdf",
+            buttonLabel = "Browse...",
+            placeholder = "No file selected"
+          ),
           uiOutput(ns("index_action_ui")),
           hr(),
           div(
@@ -89,7 +100,8 @@ mod_document_notebook_ui <- function(id) {
                 class = "btn-group btn-group-sm",
                 popover(
                   trigger = actionButton(
-                    ns("btn_overview"), "Overview",
+                    ns("btn_overview"),
+                    "Overview",
                     class = "btn-sm btn-outline-primary",
                     icon = icon_layer_group()
                   ),
@@ -97,26 +109,26 @@ mod_document_notebook_ui <- function(id) {
                   id = ns("overview_popover"),
                   placement = "bottom",
                   radioButtons(
-                    ns("overview_depth"), "Summary Depth",
-                    choices = c("Concise (1-2 paragraphs)" = "concise",
-                                "Detailed (3-4 paragraphs)" = "detailed"),
+                    ns("overview_depth"),
+                    "Summary Depth",
+                    choices = c("Concise (1-2 paragraphs)" = "concise", "Detailed (3-4 paragraphs)" = "detailed"),
                     selected = "concise"
                   ),
                   radioButtons(
-                    ns("overview_mode"), "Quality Mode",
-                    choices = c("Quick (single call)" = "quick",
-                                "Thorough (two calls)" = "thorough"),
+                    ns("overview_mode"),
+                    "Quality Mode",
+                    choices = c("Quick (single call)" = "quick", "Thorough (two calls)" = "thorough"),
                     selected = "quick"
                   ),
-                  actionButton(ns("btn_overview_generate"), "Generate",
-                               class = "btn-primary btn-sm w-100")
+                  actionButton(ns("btn_overview_generate"), "Generate", class = "btn-primary btn-sm w-100")
                 ),
-                actionButton(ns("btn_studyguide"), "Study Guide",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_lightbulb()),
-                actionButton(ns("btn_outline"), "Outline",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_list_ol())
+                actionButton(
+                  ns("btn_studyguide"),
+                  "Study Guide",
+                  class = "btn-sm btn-outline-primary",
+                  icon = icon_lightbulb()
+                ),
+                actionButton(ns("btn_outline"), "Outline", class = "btn-sm btn-outline-primary", icon = icon_list_ol())
               )
             ),
             # Row 2: Deep presets + Export
@@ -124,33 +136,54 @@ mod_document_notebook_ui <- function(id) {
               class = "d-flex gap-1",
               div(
                 class = "btn-group btn-group-sm",
-                actionButton(ns("btn_conclusions"), "Conclusions",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_microscope()),
-                actionButton(ns("btn_lit_review"), "Lit Review",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_table()),
-                actionButton(ns("btn_methods"), "Methods",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_flask()),
-                actionButton(ns("btn_gaps"), "Research Gaps",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_search()),
-                actionButton(ns("btn_slides"), "Slides",
-                             class = "btn-sm btn-outline-primary",
-                             icon = icon_file_powerpoint())
+                actionButton(
+                  ns("btn_conclusions"),
+                  "Conclusions",
+                  class = "btn-sm btn-outline-primary",
+                  icon = icon_microscope()
+                ),
+                actionButton(
+                  ns("btn_lit_review"),
+                  "Lit Review",
+                  class = "btn-sm btn-outline-primary",
+                  icon = icon_table()
+                ),
+                actionButton(ns("btn_methods"), "Methods", class = "btn-sm btn-outline-primary", icon = icon_flask()),
+                actionButton(
+                  ns("btn_gaps"),
+                  "Research Gaps",
+                  class = "btn-sm btn-outline-primary",
+                  icon = icon_search()
+                ),
+                actionButton(
+                  ns("btn_slides"),
+                  "Slides",
+                  class = "btn-sm btn-outline-primary",
+                  icon = icon_file_powerpoint()
+                )
               ),
               div(
                 class = "btn-group btn-group-sm",
                 tags$button(
                   class = "btn btn-outline-secondary dropdown-toggle",
                   `data-bs-toggle` = "dropdown",
-                  icon_download(), " Export"
+                  icon_download(),
+                  " Export"
                 ),
                 tags$ul(
                   class = "dropdown-menu",
-                  tags$li(downloadLink(ns("download_chat_md"), class = "dropdown-item", icon_paper(), " Markdown (.md)")),
-                  tags$li(downloadLink(ns("download_chat_html"), class = "dropdown-item", icon_file_code(), " HTML (.html)"))
+                  tags$li(downloadLink(
+                    ns("download_chat_md"),
+                    class = "dropdown-item",
+                    icon_paper(),
+                    " Markdown (.md)"
+                  )),
+                  tags$li(downloadLink(
+                    ns("download_chat_html"),
+                    class = "dropdown-item",
+                    icon_file_code(),
+                    " HTML (.html)"
+                  ))
                 )
               )
             )
@@ -169,9 +202,7 @@ mod_document_notebook_ui <- function(id) {
             class = "d-flex gap-2",
             div(
               class = "flex-grow-1",
-              textInput(ns("user_input"), NULL,
-                        placeholder = "Ask a question about your documents...",
-                        width = "100%")
+              textInput(ns("user_input"), NULL, placeholder = "Ask a question about your documents...", width = "100%")
             ),
             uiOutput(ns("send_button_ui"))
           )
@@ -199,16 +230,16 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
     delete_doc_observers <- reactiveValues()
 
     # Figure gallery state
-    selected_fig_doc <- reactiveVal(NULL)  # Document ID whose figures are shown
-    fig_refresh <- reactiveVal(0)          # Trigger gallery re-render
-    gallery_view <- reactiveVal("list")    # "list" or "grid"
-    extract_observers <- reactiveValues()  # Track extract button observers
-    fig_action_observers <- reactiveValues()  # Track per-figure action observers
+    selected_fig_doc <- reactiveVal(NULL) # Document ID whose figures are shown
+    fig_refresh <- reactiveVal(0) # Trigger gallery re-render
+    gallery_view <- reactiveVal("list") # "list" or "grid"
+    extract_observers <- reactiveValues() # Track extract button observers
+    fig_action_observers <- reactiveValues() # Track per-figure action observers
 
     # LIFE-03: Cache list_documents() result — runs once per invalidation cycle
     # regardless of how many renderUI blocks depend on it.
     docs_reactive <- reactive({
-      doc_refresh()        # Invalidate on refresh counter
+      doc_refresh() # Invalidate on refresh counter
       nb_id <- notebook_id()
       req(nb_id)
       list_documents(con(), nb_id)
@@ -229,10 +260,10 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
     })
 
     # Reactive: store health (Phase 21)
-    store_healthy <- reactiveVal(NULL)  # NULL = unchecked, TRUE = ok, FALSE = corrupted/missing
+    store_healthy <- reactiveVal(NULL) # NULL = unchecked, TRUE = ok, FALSE = corrupted/missing
 
     # Reactive: rag_ready (Phase 22)
-    rag_ready <- reactiveVal(TRUE)  # FALSE = needs migration, greyed-out controls
+    rag_ready <- reactiveVal(TRUE) # FALSE = needs migration, greyed-out controls
 
     # Async re-index state (Phase 22)
     current_interrupt_flag <- reactiveVal(NULL)
@@ -242,47 +273,73 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
     # Async re-index task (Phase 22) — follows mod_citation_network.R ExtendedTask pattern
     # Data (documents/abstracts) is pre-fetched in main process to avoid cross-process DuckDB locks
-    reindex_task <- ExtendedTask$new(function(notebook_id, documents, abstracts, provider, embed_model, interrupt_flag, progress_file, app_dir, task_id, async_context) {
-      mirai::mirai({
-        source(file.path(app_dir, "R", "async_observability.R"))
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(
-          documents = nrow(documents),
-          abstracts = nrow(abstracts)
-        ))
-
-        tryCatch({
-          source(file.path(app_dir, "R", "interrupt.R"))
-          source(file.path(app_dir, "R", "config.R"))
-          source(file.path(app_dir, "R", "api_openalex.R"))
-          source(file.path(app_dir, "R", "api_openrouter.R"))
-          source(file.path(app_dir, "R", "api_provider.R"))
-          source(file.path(app_dir, "R", "_ragnar.R"))
-
-          result <- rebuild_notebook_store(
-            notebook_id = notebook_id,
-            provider = provider,
-            embed_model = embed_model,
-            documents = documents,
-            abstracts = abstracts,
-            interrupt_flag = interrupt_flag,
-            progress_file = progress_file,
-            progress_callback = NULL
-          )
-          async_task_completed(
+    reindex_task <- ExtendedTask$new(function(
+      notebook_id,
+      documents,
+      abstracts,
+      provider,
+      embed_model,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          source(file.path(app_dir, "R", "async_observability.R"))
+          async_task_set_context(async_context)
+          async_task_worker_started(
             task_id,
-            async_task_status_from_result(result),
-            metadata = list(count = result$count, success = result$success)
+            metadata = list(
+              documents = nrow(documents),
+              abstracts = nrow(abstracts)
+            )
           )
-          result
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-      }, notebook_id = notebook_id, documents = documents, abstracts = abstracts,
-         provider = provider, embed_model = embed_model, interrupt_flag = interrupt_flag,
-         progress_file = progress_file, app_dir = app_dir,
-         task_id = task_id, async_context = async_context)
+
+          tryCatch(
+            {
+              source(file.path(app_dir, "R", "interrupt.R"))
+              source(file.path(app_dir, "R", "config.R"))
+              source(file.path(app_dir, "R", "api_openalex.R"))
+              source(file.path(app_dir, "R", "api_openrouter.R"))
+              source(file.path(app_dir, "R", "api_provider.R"))
+              source(file.path(app_dir, "R", "_ragnar.R"))
+
+              result <- rebuild_notebook_store(
+                notebook_id = notebook_id,
+                provider = provider,
+                embed_model = embed_model,
+                documents = documents,
+                abstracts = abstracts,
+                interrupt_flag = interrupt_flag,
+                progress_file = progress_file,
+                progress_callback = NULL
+              )
+              async_task_completed(
+                task_id,
+                async_task_status_from_result(result),
+                metadata = list(count = result$count, success = result$success)
+              )
+              result
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
+          )
+        },
+        notebook_id = notebook_id,
+        documents = documents,
+        abstracts = abstracts,
+        provider = provider,
+        embed_model = embed_model,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        task_id = task_id,
+        async_context = async_context
+      )
     })
 
     # Phase 22: RAG operations check both store_healthy and rag_ready
@@ -342,7 +399,11 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           class = "mt-2 d-grid gap-2",
           tags$div(class = "text-muted small", current_status),
           repair_button,
-          actionButton(ns("check_index_status"), "Check Search Index Status", class = "btn btn-outline-secondary btn-sm w-100"),
+          actionButton(
+            ns("check_index_status"),
+            "Check Search Index Status",
+            class = "btn btn-outline-secondary btn-sm w-100"
+          ),
           {
             msg <- index_status_message()
             if (!is.null(msg) && nchar(msg) > 0) {
@@ -381,9 +442,13 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       }
 
       msg <- paste(
-        "Checked", sync_result$documents, "document(s):",
-        sync_result$marked, "confirmed in the search index,",
-        sync_result$cleared, "status marker(s) cleared."
+        "Checked",
+        sync_result$documents,
+        "document(s):",
+        sync_result$marked,
+        "confirmed in the search index,",
+        sync_result$cleared,
+        "status marker(s) cleared."
       )
 
       if (!integrity$ok) {
@@ -418,7 +483,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           store_healthy(FALSE)
           showModal(modalDialog(
             title = "Search Index Setup Required",
-            tags$p("This notebook has documents but no search index. Chat and synthesis will be unavailable until you re-index."),
+            tags$p(
+              "This notebook has documents but no search index. Chat and synthesis will be unavailable until you re-index."
+            ),
             tags$p(class = "text-muted small", paste(nrow(docs), "document(s) to index.")),
             footer = tagList(
               actionButton(ns("reindex_notebook"), "Re-index Now", class = "btn-primary"),
@@ -443,11 +510,12 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         # Persistent error: show modal with rebuild option (per user decision)
         showModal(modalDialog(
           title = "Search Index Needs Rebuild",
-          tags$p("The search index for this notebook appears to be corrupted or damaged.
-                  This can happen after crashes or disk errors."),
+          tags$p(
+            "The search index for this notebook appears to be corrupted or damaged.
+                  This can happen after crashes or disk errors."
+          ),
           tags$p("Your documents and notes are safe. Only the search index needs rebuilding."),
-          tags$p(class = "text-muted small",
-                 summarize_store_integrity_error(result$error)),
+          tags$p(class = "text-muted small", summarize_store_integrity_error(result$error)),
           footer = tagList(
             actionButton(ns("rebuild_index"), "Rebuild Index", class = "btn-primary"),
             modalButton("Later")
@@ -465,9 +533,14 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           # Surface rebuild button by marking index as incomplete
           rag_ready(FALSE)
           showNotification(
-            paste0(missing, " of ", sync$documents,
-                   " document(s) not in the search index. Use Rebuild Search Index to embed them."),
-            type = "warning", duration = 8
+            paste0(
+              missing,
+              " of ",
+              sync$documents,
+              " document(s) not in the search index. Use Rebuild Search Index to embed them."
+            ),
+            type = "warning",
+            duration = 8
           )
         }
         doc_refresh(doc_refresh() + 1)
@@ -505,11 +578,16 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         store_healthy(TRUE)
         rag_ready(TRUE)
         # Mark all documents as ragnar-indexed so brain icons show
-        tryCatch({
-          mark_as_ragnar_indexed(con(),
-            DBI::dbGetQuery(con(), "SELECT id FROM documents WHERE notebook_id = ?", list(nb_id))$id,
-            source_type = "document")
-        }, error = function(e) message("[ragnar] Sentinel update failed: ", e$message))
+        tryCatch(
+          {
+            mark_as_ragnar_indexed(
+              con(),
+              DBI::dbGetQuery(con(), "SELECT id FROM documents WHERE notebook_id = ?", list(nb_id))$id,
+              source_type = "document"
+            )
+          },
+          error = function(e) message("[ragnar] Sentinel update failed: ", e$message)
+        )
         doc_refresh(doc_refresh() + 1)
         showNotification(
           paste("Search index rebuilt successfully.", result$count, "items re-embedded."),
@@ -573,11 +651,17 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         title = "Re-indexing Notebook",
         div(
           div(id = ns("reindex_message"), "Initializing..."),
-          div(class = "progress mt-2",
-            div(class = "progress-bar progress-bar-striped progress-bar-animated",
-                id = ns("reindex_bar"), role = "progressbar",
-                style = "width: 0%", `aria-valuenow` = "0",
-                `aria-valuemin` = "0", `aria-valuemax` = "100")
+          div(
+            class = "progress mt-2",
+            div(
+              class = "progress-bar progress-bar-striped progress-bar-animated",
+              id = ns("reindex_bar"),
+              role = "progressbar",
+              style = "width: 0%",
+              `aria-valuenow` = "0",
+              `aria-valuemin` = "0",
+              `aria-valuemax` = "100"
+            )
           )
         ),
         footer = actionButton(ns("cancel_reindex"), "Stop", class = "btn-warning"),
@@ -588,23 +672,39 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       poller <- observe({
         invalidateLater(1000)
         prog <- read_reindex_progress(current_progress_file())
-        session$sendCustomMessage("updateReindexProgress", list(
-          bar_id = ns("reindex_bar"),
-          msg_id = ns("reindex_message"),
-          pct = prog$pct,
-          message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateReindexProgress",
+          list(
+            bar_id = ns("reindex_bar"),
+            msg_id = ns("reindex_message"),
+            pct = prog$pct,
+            message = prog$message
+          )
+        )
       })
       reindex_poller(poller)
 
       # Launch async task
-      reindex_task$invoke(nb_id, documents, abstracts, provider, embed_model, flag_file, progress_file, getwd(), task_id, async_context)
+      reindex_task$invoke(
+        nb_id,
+        documents,
+        abstracts,
+        provider,
+        embed_model,
+        flag_file,
+        progress_file,
+        getwd(),
+        task_id,
+        async_context
+      )
     })
 
     # Cancel re-index handler (Phase 22)
     observeEvent(input$cancel_reindex, {
       flag <- current_interrupt_flag()
-      if (!is.null(flag)) signal_interrupt(flag)
+      if (!is.null(flag)) {
+        signal_interrupt(flag)
+      }
       task_id <- current_reindex_task_id()
       if (!is.null(task_id)) {
         async_task_progress(task_id, "cancel_requested", "Cancel requested")
@@ -612,7 +712,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
       # Stop polling
       poller <- reindex_poller()
-      if (!is.null(poller)) poller$destroy()
+      if (!is.null(poller)) {
+        poller$destroy()
+      }
       reindex_poller(NULL)
 
       # Update modal to show stopping state
@@ -633,7 +735,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
       # Clean up poller
       poller <- isolate(reindex_poller())
-      if (!is.null(poller)) poller$destroy()
+      if (!is.null(poller)) {
+        poller$destroy()
+      }
       reindex_poller(NULL)
 
       # Clean up flag/progress files
@@ -655,11 +759,20 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         rag_ready(TRUE)
         store_healthy(TRUE)
         # Mark chunks as ragnar-indexed
-        tryCatch({
-          mark_as_ragnar_indexed(isolate(con()),
-            DBI::dbGetQuery(isolate(con()), "SELECT id FROM documents WHERE notebook_id = ?", list(isolate(notebook_id())))$id,
-            source_type = "document")
-        }, error = function(e) message("[ragnar] Sentinel update failed: ", e$message))
+        tryCatch(
+          {
+            mark_as_ragnar_indexed(
+              isolate(con()),
+              DBI::dbGetQuery(
+                isolate(con()),
+                "SELECT id FROM documents WHERE notebook_id = ?",
+                list(isolate(notebook_id()))
+              )$id,
+              source_type = "document"
+            )
+          },
+          error = function(e) message("[ragnar] Sentinel update failed: ", e$message)
+        )
         doc_refresh(isolate(doc_refresh()) + 1)
         showNotification(paste("Re-indexed", result$count, "items successfully."), type = "message", duration = 5)
       } else {
@@ -676,13 +789,17 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       req(nb_id)
 
-      result <- dbGetQuery(con(), "
+      result <- dbGetQuery(
+        con(),
+        "
         SELECT DISTINCT c.source_id
         FROM chunks c
         WHERE c.source_type = 'document'
           AND c.embedding IS NOT NULL
           AND c.source_id IN (SELECT id FROM documents WHERE notebook_id = ?)
-      ", list(nb_id))
+      ",
+        list(nb_id)
+      )
 
       result$source_id
     })
@@ -707,7 +824,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       # sanitize_filename() is defined in R/pdf.R (shared utility)
       text_docs <- which(
         (is.na(docs$filepath) | nchar(docs$filepath) == 0) &
-        !is.na(docs$full_text) & nchar(docs$full_text) > 0
+          !is.na(docs$full_text) &
+          nchar(docs$full_text) > 0
       )
       if (length(text_docs) > 0) {
         dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
@@ -716,14 +834,24 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           txt_path <- file.path(pdf_dir, safe_name)
           if (!file.exists(txt_path)) {
             header <- docs$filename[j]
-            if (!is.na(docs$title[j])) header <- docs$title[j]
+            if (!is.na(docs$title[j])) {
+              header <- docs$title[j]
+            }
             meta <- character(0)
-            if (!is.na(docs$authors[j])) meta <- c(meta, paste("Authors:", docs$authors[j]))
-            if (!is.na(docs$year[j])) meta <- c(meta, paste("Year:", docs$year[j]))
-            if (!is.na(docs$doi[j])) meta <- c(meta, paste("DOI:", docs$doi[j]))
+            if (!is.na(docs$authors[j])) {
+              meta <- c(meta, paste("Authors:", docs$authors[j]))
+            }
+            if (!is.na(docs$year[j])) {
+              meta <- c(meta, paste("Year:", docs$year[j]))
+            }
+            if (!is.na(docs$doi[j])) {
+              meta <- c(meta, paste("DOI:", docs$doi[j]))
+            }
             content <- paste0(
-              header, "\n",
-              paste(rep("=", nchar(header)), collapse = ""), "\n",
+              header,
+              "\n",
+              paste(rep("=", nchar(header)), collapse = ""),
+              "\n",
               if (length(meta) > 0) paste0(paste(meta, collapse = "\n"), "\n\n") else "\n",
               docs$full_text[j]
             )
@@ -768,21 +896,30 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
         # Register delete observer (once per document ID)
         if (is.null(delete_doc_observers[[doc$id]])) {
-          delete_doc_observers[[doc$id]] <- observeEvent(input[[delete_id]], {
-            delete_document(con(), doc$id)
-            delete_document_chunks_from_ragnar(nb_id, filename = doc$filename, document_id = doc$id)
-            disk_name <- if (grepl("\\.pdf$", doc$filename, ignore.case = TRUE)) {
-              doc$filename
-            } else {
-              sanitize_filename(doc$filename)
-            }
-            pdf_path <- file.path(".temp", "pdfs", nb_id, disk_name)
-            if (file.exists(pdf_path)) file.remove(pdf_path)
-            # Clear figure gallery if showing this doc
-            if (identical(selected_fig_doc(), doc$id)) selected_fig_doc(NULL)
-            doc_refresh(doc_refresh() + 1)
-            showNotification(paste("Removed", doc$filename), type = "message")
-          }, ignoreInit = TRUE, once = TRUE)
+          delete_doc_observers[[doc$id]] <- observeEvent(
+            input[[delete_id]],
+            {
+              delete_document(con(), doc$id)
+              delete_document_chunks_from_ragnar(nb_id, filename = doc$filename, document_id = doc$id)
+              disk_name <- if (grepl("\\.pdf$", doc$filename, ignore.case = TRUE)) {
+                doc$filename
+              } else {
+                sanitize_filename(doc$filename)
+              }
+              pdf_path <- file.path(".temp", "pdfs", nb_id, disk_name)
+              if (file.exists(pdf_path)) {
+                file.remove(pdf_path)
+              }
+              # Clear figure gallery if showing this doc
+              if (identical(selected_fig_doc(), doc$id)) {
+                selected_fig_doc(NULL)
+              }
+              doc_refresh(doc_refresh() + 1)
+              showNotification(paste("Removed", doc$filename), type = "message")
+            },
+            ignoreInit = TRUE,
+            once = TRUE
+          )
         }
 
         # Register extract figures observer (once per document ID)
@@ -792,37 +929,44 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
             d_filename <- doc$filename
             d_filepath <- doc$filepath
 
-            extract_observers[[d_id]] <- observeEvent(input[[extract_id]], {
-              # Check for existing figures -> confirmation
-              existing <- tryCatch(
-                nrow(db_get_figures_for_document(con(), d_id)),
-                error = function(e) 0L
-              )
-              if (existing > 0) {
-                showModal(modalDialog(
-                  title = "Replace existing figures?",
-                  tags$p(sprintf("This will replace %d existing figures for %s.",
-                                 existing, d_filename)),
-                  footer = tagList(
-                    actionButton(ns(paste0("confirm_reextract_", d_id)),
-                                 "Replace", class = "btn-warning"),
-                    modalButton("Cancel")
-                  ),
-                  easyClose = TRUE
-                ))
-                # Register one-time confirm observer (guarded to prevent accumulation)
-                confirm_key <- paste0("confirm_reextract_", d_id)
-                if (is.null(extract_observers[[confirm_key]])) {
-                  extract_observers[[confirm_key]] <- observeEvent(input[[confirm_key]], {
-                    removeModal()
-                    extract_observers[[confirm_key]] <- NULL
-                    run_figure_extraction(d_id, nb_id, d_filepath, d_filename)
-                  }, ignoreInit = TRUE, once = TRUE)
+            extract_observers[[d_id]] <- observeEvent(
+              input[[extract_id]],
+              {
+                # Check for existing figures -> confirmation
+                existing <- tryCatch(
+                  nrow(db_get_figures_for_document(con(), d_id)),
+                  error = function(e) 0L
+                )
+                if (existing > 0) {
+                  showModal(modalDialog(
+                    title = "Replace existing figures?",
+                    tags$p(sprintf("This will replace %d existing figures for %s.", existing, d_filename)),
+                    footer = tagList(
+                      actionButton(ns(paste0("confirm_reextract_", d_id)), "Replace", class = "btn-warning"),
+                      modalButton("Cancel")
+                    ),
+                    easyClose = TRUE
+                  ))
+                  # Register one-time confirm observer (guarded to prevent accumulation)
+                  confirm_key <- paste0("confirm_reextract_", d_id)
+                  if (is.null(extract_observers[[confirm_key]])) {
+                    extract_observers[[confirm_key]] <- observeEvent(
+                      input[[confirm_key]],
+                      {
+                        removeModal()
+                        extract_observers[[confirm_key]] <- NULL
+                        run_figure_extraction(d_id, nb_id, d_filepath, d_filename)
+                      },
+                      ignoreInit = TRUE,
+                      once = TRUE
+                    )
+                  }
+                  return()
                 }
-                return()
-              }
-              run_figure_extraction(d_id, nb_id, d_filepath, d_filename)
-            }, ignoreInit = TRUE)
+                run_figure_extraction(d_id, nb_id, d_filepath, d_filename)
+              },
+              ignoreInit = TRUE
+            )
           })
         }
 
@@ -830,14 +974,18 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         if (fig_count > 0 && is.null(extract_observers[[paste0("view_", doc$id)]])) {
           local({
             d_id <- doc$id
-            extract_observers[[paste0("view_", d_id)]] <- observeEvent(input[[view_figs_id]], {
-              if (identical(selected_fig_doc(), d_id)) {
-                selected_fig_doc(NULL)  # Toggle off
-              } else {
-                selected_fig_doc(d_id)  # Toggle on
-                fig_refresh(fig_refresh() + 1)
-              }
-            }, ignoreInit = TRUE)
+            extract_observers[[paste0("view_", d_id)]] <- observeEvent(
+              input[[view_figs_id]],
+              {
+                if (identical(selected_fig_doc(), d_id)) {
+                  selected_fig_doc(NULL) # Toggle off
+                } else {
+                  selected_fig_doc(d_id) # Toggle on
+                  fig_refresh(fig_refresh() + 1)
+                }
+              },
+              ignoreInit = TRUE
+            )
           })
         }
 
@@ -854,8 +1002,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
                 icon_brain()
               )
             },
-            span(doc$filename, class = "text-truncate", style = "max-width: 120px;",
-                 title = doc$filename)
+            span(doc$filename, class = "text-truncate", style = "max-width: 120px;", title = doc$filename)
           ),
           div(
             class = "d-flex align-items-center gap-2",
@@ -864,8 +1011,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
             if (is_pdf && fig_count > 0) {
               actionLink(
                 ns(view_figs_id),
-                span(paste0(fig_count, " fig", if (fig_count != 1) "s"),
-                     class = "badge bg-success"),
+                span(paste0(fig_count, " fig", if (fig_count != 1) "s"), class = "badge bg-success"),
                 title = "View/hide figures"
               )
             } else if (is_pdf) {
@@ -905,9 +1051,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       # Verify PDF exists
       if (!file.exists(pdf_path)) {
         showNotification(
-          paste0("PDF file not found: ", filename,
-                 ". Re-upload the document to extract figures."),
-          type = "error", duration = NULL
+          paste0("PDF file not found: ", filename, ". Re-upload the document to extract figures."),
+          type = "error",
+          duration = NULL
         )
         return()
       }
@@ -916,13 +1062,21 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         title = "Extracting Figures",
         tags$div(
           tags$p(id = "extract-status", "Starting extraction..."),
-          tags$div(class = "progress",
-            tags$div(id = "extract-bar", class = "progress-bar progress-bar-striped progress-bar-animated",
-                     role = "progressbar", style = "width: 0%",
-                     `aria-valuenow` = "0", `aria-valuemin` = "0", `aria-valuemax` = "100")
+          tags$div(
+            class = "progress",
+            tags$div(
+              id = "extract-bar",
+              class = "progress-bar progress-bar-striped progress-bar-animated",
+              role = "progressbar",
+              style = "width: 0%",
+              `aria-valuenow` = "0",
+              `aria-valuemin` = "0",
+              `aria-valuemax` = "100"
+            )
           )
         ),
-        footer = NULL, easyClose = FALSE
+        footer = NULL,
+        easyClose = FALSE
       ))
 
       cfg <- config()
@@ -930,20 +1084,25 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
       result <- tryCatch(
         extract_and_describe_figures(
-          con = con(), api_key = api_key,
-          document_id = doc_id, notebook_id = nb_id,
-          pdf_path = pdf_path, session_id = session$token,
+          con = con(),
+          api_key = api_key,
+          document_id = doc_id,
+          notebook_id = nb_id,
+          pdf_path = pdf_path,
+          session_id = session$token,
           progress = function(value, detail) {
-            session$sendCustomMessage("updateExtractProgress", list(
-              pct = round(value * 100),
-              message = detail
-            ))
+            session$sendCustomMessage(
+              "updateExtractProgress",
+              list(
+                pct = round(value * 100),
+                message = detail
+              )
+            )
           }
         ),
         error = function(e) {
           message(sprintf("[figure-ui] Extraction error: %s", conditionMessage(e)))
-          list(n_extracted = 0L, n_described = 0L, n_failed = 0L,
-               error = conditionMessage(e))
+          list(n_extracted = 0L, n_described = 0L, n_failed = 0L, error = conditionMessage(e))
         }
       )
 
@@ -952,16 +1111,17 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       if (!is.null(result$error)) {
         showNotification(
           paste0("Extraction failed: ", result$error),
-          type = "error", duration = NULL
+          type = "error",
+          duration = NULL
         )
         return()
       }
 
       if (result$n_extracted == 0) {
         showNotification(
-          paste0("No figures found in ", filename,
-                 ". This may be a text-only document."),
-          type = "warning", duration = 6
+          paste0("No figures found in ", filename, ". This may be a text-only document."),
+          type = "warning",
+          duration = 6
         )
       } else {
         desc_msg <- if (result$n_described > 0) {
@@ -972,8 +1132,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           ""
         }
         showNotification(
-          sprintf("Extracted %d figures%s from %s",
-                  result$n_extracted, desc_msg, filename),
+          sprintf("Extracted %d figures%s from %s", result$n_extracted, desc_msg, filename),
           type = "message"
         )
         # LIFE-02: Destroy all figure action observers before re-extraction.
@@ -991,7 +1150,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         selected_fig_doc(doc_id)
         fig_refresh(fig_refresh() + 1)
       }
-      doc_refresh(doc_refresh() + 1)  # Refresh doc list to show figure count badge
+      doc_refresh(doc_refresh() + 1) # Refresh doc list to show figure count badge
     }
 
     # Gallery view toggle
@@ -1021,8 +1180,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
       showModal(modalDialog(
         title = "Re-extract figures?",
-        tags$p(sprintf("This will replace %d existing figures for %s.",
-                       existing, doc$filename)),
+        tags$p(sprintf("This will replace %d existing figures for %s.", existing, doc$filename)),
         footer = tagList(
           actionButton(ns("confirm_gallery_reextract"), "Replace", class = "btn-warning"),
           modalButton("Cancel")
@@ -1031,19 +1189,25 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       ))
     })
 
-    observeEvent(input$confirm_gallery_reextract, {
-      removeModal()
-      doc_id <- selected_fig_doc()
-      nb_id <- notebook_id()
-      doc <- get_document(con(), doc_id)
-      run_figure_extraction(doc_id, nb_id, doc$filepath, doc$filename)
-    }, ignoreInit = TRUE)
+    observeEvent(
+      input$confirm_gallery_reextract,
+      {
+        removeModal()
+        doc_id <- selected_fig_doc()
+        nb_id <- notebook_id()
+        doc <- get_document(con(), doc_id)
+        run_figure_extraction(doc_id, nb_id, doc$filepath, doc$filename)
+      },
+      ignoreInit = TRUE
+    )
 
     # Figure gallery renderUI
     output$figure_gallery <- renderUI({
       fig_refresh()
       doc_id <- selected_fig_doc()
-      if (is.null(doc_id)) return(NULL)
+      if (is.null(doc_id)) {
+        return(NULL)
+      }
 
       nb_id <- notebook_id()
       req(nb_id)
@@ -1052,7 +1216,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         db_get_figures_for_document(con(), doc_id),
         error = function(e) data.frame()
       )
-      if (nrow(figures) == 0) return(NULL)
+      if (nrow(figures) == 0) {
+        return(NULL)
+      }
 
       fig_resource <- paste0("figures_", gsub("-", "", nb_id))
       view <- gallery_view()
@@ -1080,71 +1246,89 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
             f_caption <- fig$extracted_caption
 
             # Keep
-            obs_keep <- observeEvent(input[[paste0("keep_", f_id)]], {
-              db_update_figure(con(), f_id, is_excluded = FALSE)
-              fig_refresh(isolate(fig_refresh()) + 1)
-            }, ignoreInit = TRUE)
+            obs_keep <- observeEvent(
+              input[[paste0("keep_", f_id)]],
+              {
+                db_update_figure(con(), f_id, is_excluded = FALSE)
+                fig_refresh(isolate(fig_refresh()) + 1)
+              },
+              ignoreInit = TRUE
+            )
 
             # Ban
-            obs_ban <- observeEvent(input[[paste0("ban_", f_id)]], {
-              db_update_figure(con(), f_id, is_excluded = TRUE)
-              fig_refresh(isolate(fig_refresh()) + 1)
-            }, ignoreInit = TRUE)
+            obs_ban <- observeEvent(
+              input[[paste0("ban_", f_id)]],
+              {
+                db_update_figure(con(), f_id, is_excluded = TRUE)
+                fig_refresh(isolate(fig_refresh()) + 1)
+              },
+              ignoreInit = TRUE
+            )
 
             # Retry vision description
-            obs_retry <- observeEvent(input[[paste0("retry_", f_id)]], {
-              cfg <- config()
-              api_key <- cfg$openrouter$api_key
-              if (is.null(api_key) || nchar(api_key) == 0) {
-                showNotification(
-                  "Configure an API key in Settings to describe figures.",
-                  type = "warning"
+            obs_retry <- observeEvent(
+              input[[paste0("retry_", f_id)]],
+              {
+                cfg <- config()
+                api_key <- cfg$openrouter$api_key
+                if (is.null(api_key) || nchar(api_key) == 0) {
+                  showNotification(
+                    "Configure an API key in Settings to describe figures.",
+                    type = "warning"
+                  )
+                  return()
+                }
+
+                showNotification("Describing figure...", id = "retry_progress", duration = NULL, type = "message")
+
+                desc <- tryCatch(
+                  describe_figure(
+                    api_key = api_key,
+                    image_data = f_path,
+                    figure_label = f_label,
+                    extracted_caption = f_caption
+                  ),
+                  error = function(e) {
+                    list(success = FALSE, error = conditionMessage(e))
+                  }
                 )
-                return()
-              }
 
-              showNotification("Describing figure...", id = "retry_progress",
-                               duration = NULL, type = "message")
+                removeNotification("retry_progress")
 
-              desc <- tryCatch(
-                describe_figure(
-                  api_key = api_key,
-                  image_data = f_path,
-                  figure_label = f_label,
-                  extracted_caption = f_caption
-                ),
-                error = function(e) {
-                  list(success = FALSE, error = conditionMessage(e))
+                if (desc$success) {
+                  description_text <- desc$summary
+                  if (!is.na(desc$details) && nchar(desc$details) > 0) {
+                    description_text <- paste0(description_text, "\n\n", desc$details)
+                  }
+                  db_update_figure(
+                    con(),
+                    f_id,
+                    llm_description = description_text,
+                    image_type = desc$type,
+                    presentation_hint = desc$presentation_hint
+                  )
+                  # Log cost
+                  if (desc$prompt_tokens > 0 || desc$completion_tokens > 0) {
+                    cost <- estimate_cost(desc$model_used, desc$prompt_tokens, desc$completion_tokens)
+                    log_cost(
+                      con(),
+                      "figure_description",
+                      desc$model_used,
+                      desc$prompt_tokens,
+                      desc$completion_tokens,
+                      desc$prompt_tokens + desc$completion_tokens,
+                      cost,
+                      session$token
+                    )
+                  }
+                  showNotification("Description updated", type = "message", duration = 3)
+                } else {
+                  showNotification("Failed to describe figure", type = "error", duration = 5)
                 }
-              )
-
-              removeNotification("retry_progress")
-
-              if (desc$success) {
-                description_text <- desc$summary
-                if (!is.na(desc$details) && nchar(desc$details) > 0) {
-                  description_text <- paste0(description_text, "\n\n", desc$details)
-                }
-                db_update_figure(con(), f_id,
-                  llm_description = description_text,
-                  image_type = desc$type,
-                  presentation_hint = desc$presentation_hint
-                )
-                # Log cost
-                if (desc$prompt_tokens > 0 || desc$completion_tokens > 0) {
-                  cost <- estimate_cost(desc$model_used,
-                                        desc$prompt_tokens, desc$completion_tokens)
-                  log_cost(con(), "figure_description", desc$model_used,
-                           desc$prompt_tokens, desc$completion_tokens,
-                           desc$prompt_tokens + desc$completion_tokens,
-                           cost, session$token)
-                }
-                showNotification("Description updated", type = "message", duration = 3)
-              } else {
-                showNotification("Failed to describe figure", type = "error", duration = 5)
-              }
-              fig_refresh(isolate(fig_refresh()) + 1)
-            }, ignoreInit = TRUE)
+                fig_refresh(isolate(fig_refresh()) + 1)
+              },
+              ignoreInit = TRUE
+            )
             fig_action_observers[[f_id]] <- list(obs_keep, obs_ban, obs_retry)
           })
         }
@@ -1167,16 +1351,22 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           class = "d-flex gap-2",
           div(
             class = "btn-group btn-group-sm",
-            actionButton(ns("gallery_view_list"), icon_list(),
+            actionButton(
+              ns("gallery_view_list"),
+              icon_list(),
               class = if (view == "list") "btn-primary" else "btn-outline-secondary",
               title = "List view"
             ),
-            actionButton(ns("gallery_view_grid"), icon_grid(),
+            actionButton(
+              ns("gallery_view_grid"),
+              icon_grid(),
               class = if (view == "grid") "btn-primary" else "btn-outline-secondary",
               title = "Grid view"
             )
           ),
-          actionButton(ns("gallery_reextract"), icon_refresh(),
+          actionButton(
+            ns("gallery_reextract"),
+            icon_refresh(),
             class = "btn-outline-warning btn-sm",
             title = "Re-extract figures"
           )
@@ -1214,23 +1404,33 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       withProgress(message = "Processing PDF...", value = 0, {
         incProgress(0.1, detail = "Extracting text")
 
-        result <- tryCatch({
-          process_pdf(dest_path,
-                      chunk_size = get_setting(cfg, "app", "chunk_size") %||% 500,
-                      overlap = get_setting(cfg, "app", "chunk_overlap") %||% 50)
-        }, error = function(e) {
-          showNotification(paste("Error processing PDF:", e$message),
-                           type = "error", duration = 10)
-          return(NULL)
-        })
+        result <- tryCatch(
+          {
+            process_pdf(
+              dest_path,
+              chunk_size = get_setting(cfg, "app", "chunk_size") %||% 500,
+              overlap = get_setting(cfg, "app", "chunk_overlap") %||% 50
+            )
+          },
+          error = function(e) {
+            showNotification(paste("Error processing PDF:", e$message), type = "error", duration = 10)
+            return(NULL)
+          }
+        )
 
-        if (is.null(result)) return()
+        if (is.null(result)) {
+          return()
+        }
 
         incProgress(0.3, detail = "Saving to database")
 
         doc_id <- create_document(
-          con(), nb_id, file$name, dest_path,
-          result$full_text, result$page_count
+          con(),
+          nb_id,
+          file$name,
+          dest_path,
+          result$full_text,
+          result$page_count
         )
 
         incProgress(0.4, detail = "Creating chunks")
@@ -1240,11 +1440,16 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
             chunk <- result$chunks[i, ]
             # Extract section_hint if present, default to "general"
             section_hint_val <- if ("section_hint" %in% names(chunk)) chunk$section_hint else "general"
-            create_chunk(con(), doc_id, "document",
-                         chunk$chunk_index, chunk$content,
-                         page_number = chunk$page_number,
-                         section_hint = section_hint_val,
-                         page_range = if ("page_range" %in% names(chunk)) chunk$page_range else NULL)
+            create_chunk(
+              con(),
+              doc_id,
+              "document",
+              chunk$chunk_index,
+              chunk$content,
+              page_number = chunk$page_number,
+              section_hint = section_hint_val,
+              page_range = if ("page_range" %in% names(chunk)) chunk$page_range else NULL
+            )
           }
         }
 
@@ -1256,44 +1461,47 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         # Insert into per-notebook ragnar store (Phase 22: per-notebook store)
         if (nrow(result$chunks) > 0 && !is.null(provider$api_key) && nchar(provider$api_key) > 0) {
           incProgress(0.55, detail = "Building search index")
-          tryCatch({
-            # Phase 22: Use per-notebook ragnar store
-            store <- tryCatch(
-              ensure_ragnar_store(nb_id, session, provider, embed_model),
-              error = function(e) {
-                message("[ragnar] Failed to open per-notebook store: ", e$message)
-                showNotification(
-                  paste("PDF saved but search index unavailable:", e$message,
-                        "— use Rebuild Search Index to retry."),
-                  type = "warning", duration = 8
-                )
-                NULL
+          tryCatch(
+            {
+              # Phase 22: Use per-notebook ragnar store
+              store <- tryCatch(
+                ensure_ragnar_store(nb_id, session, provider, embed_model),
+                error = function(e) {
+                  message("[ragnar] Failed to open per-notebook store: ", e$message)
+                  showNotification(
+                    paste("PDF saved but search index unavailable:", e$message, "— use Rebuild Search Index to retry."),
+                    type = "warning",
+                    duration = 8
+                  )
+                  NULL
+                }
+              )
+              on.exit(disconnect_ragnar_store(store), add = TRUE)
+
+              if (!is.null(store)) {
+                # Insert chunks (ragnar handles embedding via OpenRouter)
+                insert_chunks_to_ragnar(store, result$chunks, doc_id, "document")
+
+                # Build/update the search index
+                build_ragnar_index(store)
+
+                # Mark chunks as embedded so brain icon shows
+                mark_as_ragnar_indexed(con(), doc_id, source_type = "document")
+
+                rag_ready(TRUE)
+                store_healthy(TRUE)
+                message("Ragnar store updated for document: ", file$name)
               }
-            )
-            on.exit(disconnect_ragnar_store(store), add = TRUE)
-
-            if (!is.null(store)) {
-              # Insert chunks (ragnar handles embedding via OpenRouter)
-              insert_chunks_to_ragnar(store, result$chunks, doc_id, "document")
-
-              # Build/update the search index
-              build_ragnar_index(store)
-
-              # Mark chunks as embedded so brain icon shows
-              mark_as_ragnar_indexed(con(), doc_id, source_type = "document")
-
-              rag_ready(TRUE)
-              store_healthy(TRUE)
-              message("Ragnar store updated for document: ", file$name)
+            },
+            error = function(e) {
+              message("Ragnar indexing failed: ", e$message)
+              showNotification(
+                paste("PDF saved but embedding failed:", e$message, "— use Rebuild Search Index to retry."),
+                type = "warning",
+                duration = 8
+              )
             }
-          }, error = function(e) {
-            message("Ragnar indexing failed: ", e$message)
-            showNotification(
-              paste("PDF saved but embedding failed:", e$message,
-                    "— use Rebuild Search Index to retry."),
-              type = "warning", duration = 8
-            )
-          })
+          )
         }
 
         incProgress(1, detail = "Done!")
@@ -1316,10 +1524,12 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
               class = "alert alert-warning",
               icon_warning(class = "me-2"),
               strong("OpenRouter API key not configured"),
-              p(class = "mb-0 mt-2 small",
+              p(
+                class = "mb-0 mt-2 small",
                 "Go to Settings to add your API key. ",
-                "Get one at ", tags$a(href = "https://openrouter.ai/keys",
-                                      target = "_blank", "openrouter.ai/keys"))
+                "Get one at ",
+                tags$a(href = "https://openrouter.ai/keys", target = "_blank", "openrouter.ai/keys")
+              )
             )
           )
         )
@@ -1349,7 +1559,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
           )
         } else {
           # Check if this is a synthesis response
-          is_synthesis <- !is.null(msg$preset_type) && msg$preset_type %in% c("overview", "conclusions", "research_questions", "lit_review", "methodology_extractor", "gap_analysis")
+          is_synthesis <- !is.null(msg$preset_type) &&
+            msg$preset_type %in%
+              c("overview", "conclusions", "research_questions", "lit_review", "methodology_extractor", "gap_analysis")
 
           content_html <- div(
             class = "bg-white border p-2 rounded chat-markdown",
@@ -1369,7 +1581,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
                 rendered_html <- gsub(
                   "<table>",
                   '<div class="lit-review-scroll"><table class="table table-striped table-bordered">',
-                  rendered_html)
+                  rendered_html
+                )
                 rendered_html <- gsub("</table>", "</table></div>", rendered_html)
               }
               HTML(rendered_html)
@@ -1388,16 +1601,19 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         } else {
           "Thinking..."
         }
-        msg_list <- c(msg_list, list(
-          div(
-            class = "d-flex justify-content-start mb-2",
+        msg_list <- c(
+          msg_list,
+          list(
             div(
-              class = "bg-white border p-2 rounded d-flex align-items-center gap-2",
-              div(class = "spinner-border spinner-border-sm text-primary", role = "status"),
-              span(class = "text-muted", status_text)
+              class = "d-flex justify-content-start mb-2",
+              div(
+                class = "bg-white border p-2 rounded d-flex align-items-center gap-2",
+                div(class = "spinner-border spinner-border-sm text-primary", role = "status"),
+                span(class = "text-muted", status_text)
+              )
             )
           )
-        ))
+        )
       }
 
       tagList(msg_list)
@@ -1405,7 +1621,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
 
     # Download handlers for chat export
     output$download_chat_md <- downloadHandler(
-      filename = function() { paste0("chat-", Sys.Date(), ".md") },
+      filename = function() {
+        paste0("chat-", Sys.Date(), ".md")
+      },
       content = function(file) {
         msgs <- messages()
         md_content <- format_chat_as_markdown(msgs)
@@ -1416,12 +1634,14 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
     )
 
     output$download_chat_html <- downloadHandler(
-      filename = function() { paste0("chat-", Sys.Date(), ".html") },
+      filename = function() {
+        paste0("chat-", Sys.Date(), ".html")
+      },
       content = function(file) {
         msgs <- messages()
         html_content <- format_chat_as_html(msgs)
         con_file <- file(file, "wb")
-        writeBin(charToRaw("\xEF\xBB\xBF"), con_file)  # UTF-8 BOM
+        writeBin(charToRaw("\xEF\xBB\xBF"), con_file) # UTF-8 BOM
         writeBin(charToRaw(html_content), con_file)
         close(con_file)
       }
@@ -1440,7 +1660,9 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       }
 
       user_msg <- trimws(input$user_input)
-      if (nchar(user_msg) == 0) return()
+      if (nchar(user_msg) == 0) {
+        return()
+      }
 
       updateTextInput(session, "user_input", value = "")
       processing_doc_count(tryCatch(nrow(list_documents(con(), notebook_id())), error = function(e) 0L))
@@ -1455,19 +1677,22 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       cfg <- config()
 
-      response <- tryCatch({
-        rag_query(con(), cfg, user_msg, nb_id, session_id = session$token)
-      }, error = function(e) {
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          rag_query(con(), cfg, user_msg, nb_id, session_id = session$token)
+        },
+        error = function(e) {
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          session$sendCustomMessage("docChatReady", ns(""))
+          NULL
         }
-        is_processing(FALSE)
-        session$sendCustomMessage("docChatReady", ns(""))
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         msgs <- c(msgs, list(list(role = "assistant", content = response, timestamp = Sys.time())))
@@ -1478,9 +1703,13 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
     })
 
     # Also send on Enter key
-    observeEvent(input$user_input, {
-      # This won't work directly - need JS for Enter key
-    }, ignoreInit = TRUE)
+    observeEvent(
+      input$user_input,
+      {
+        # This won't work directly - need JS for Enter key
+      },
+      ignoreInit = TRUE
+    )
 
     # Synthesis progress modal helpers
     show_synthesis_modal <- function(label) {
@@ -1488,8 +1717,7 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         title = tagList(icon_spinner(class = "fa-spin"), paste(" Generating:", label)),
         div(
           class = "text-center py-3",
-          div(class = "spinner-border text-primary mb-3", role = "status",
-              style = "width: 3rem; height: 3rem;"),
+          div(class = "spinner-border text-primary mb-3", role = "status", style = "width: 3rem; height: 3rem;"),
           div(id = ns("synthesis_status"), class = "text-muted", "Preparing context...")
         ),
         footer = NULL,
@@ -1499,10 +1727,13 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
     }
 
     update_synthesis_status <- function(message) {
-      session$sendCustomMessage("updateSynthesisStatus", list(
-        msg_id = ns("synthesis_status"),
-        message = message
-      ))
+      session$sendCustomMessage(
+        "updateSynthesisStatus",
+        list(
+          msg_id = ns("synthesis_status"),
+          message = message
+        )
+      )
     }
 
     # Preset buttons
@@ -1516,7 +1747,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       if (doc_count == 0L) {
         showNotification(
           "This notebook has no documents yet. Upload a PDF first, then try again.",
-          type = "warning", duration = 5
+          type = "warning",
+          duration = 5
         )
         return()
       }
@@ -1534,20 +1766,22 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_preset(con(), cfg, nb_id, preset_type,
-                        session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_preset(con(), cfg, nb_id, preset_type, session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
@@ -1573,8 +1807,11 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       doc_count <- tryCatch(nrow(list_documents(con(), nb_id)), error = function(e) 0L)
       if (doc_count == 0L) {
-        showNotification("This notebook has no documents yet. Upload a PDF first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no documents yet. Upload a PDF first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         toggle_popover(id = ns("overview_popover"))
         return()
       }
@@ -1592,41 +1829,57 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       show_synthesis_modal(paste0("Overview (", depth_label, ", ", mode_label, ")"))
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = paste0("Generate: Overview (", depth_label, ", ", mode_label, ")"),
-        timestamp = Sys.time(),
-        preset_type = "overview"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = paste0("Generate: Overview (", depth_label, ", ", mode_label, ")"),
+          timestamp = Sys.time(),
+          preset_type = "overview"
+        ))
+      )
       messages(msgs)
 
       nb_id <- notebook_id()
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_overview_preset(con(), cfg, nb_id, notebook_type = "document",
-                                 depth = depth, mode = mode, session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_overview_preset(
+            con(),
+            cfg,
+            nb_id,
+            notebook_type = "document",
+            depth = depth,
+            mode = mode,
+            session_id = session$token
+          )
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "overview"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "overview"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -1645,8 +1898,11 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       doc_count <- tryCatch(nrow(list_documents(con(), nb_id)), error = function(e) 0L)
       if (doc_count == 0L) {
-        showNotification("This notebook has no documents yet. Upload a PDF first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no documents yet. Upload a PDF first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -1655,30 +1911,44 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       show_synthesis_modal("Conclusion Synthesis")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(role = "user", content = "Generate: Conclusion Synthesis", timestamp = Sys.time(), preset_type = "conclusions")))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Conclusion Synthesis",
+          timestamp = Sys.time(),
+          preset_type = "conclusions"
+        ))
+      )
       messages(msgs)
 
       nb_id <- notebook_id()
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_conclusions_preset(con(), cfg, nb_id, notebook_type = "document", session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_conclusions_preset(con(), cfg, nb_id, notebook_type = "document", session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(role = "assistant", content = response, timestamp = Sys.time(), preset_type = "conclusions")))
+        msgs <- c(
+          msgs,
+          list(list(role = "assistant", content = response, timestamp = Sys.time(), preset_type = "conclusions"))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -1700,8 +1970,11 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       doc_count <- tryCatch(nrow(list_documents(con(), nb_id)), error = function(e) 0L)
       if (doc_count == 0L) {
-        showNotification("This notebook has no documents yet. Upload a PDF first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no documents yet. Upload a PDF first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -1709,7 +1982,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       if (doc_count >= 20L) {
         showNotification(
           sprintf("Analyzing %d papers - output quality may degrade with large collections.", doc_count),
-          type = "warning", duration = 8
+          type = "warning",
+          duration = 8
         )
       }
 
@@ -1718,39 +1992,48 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       show_synthesis_modal("Literature Review Table")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = "Generate: Literature Review Table",
-        timestamp = Sys.time(),
-        preset_type = "lit_review"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Literature Review Table",
+          timestamp = Sys.time(),
+          preset_type = "lit_review"
+        ))
+      )
       messages(msgs)
 
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_lit_review_table(con(), cfg, nb_id, session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_lit_review_table(con(), cfg, nb_id, session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "lit_review"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "lit_review"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -1772,8 +2055,11 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       nb_id <- notebook_id()
       doc_count <- tryCatch(nrow(list_documents(con(), nb_id)), error = function(e) 0L)
       if (doc_count == 0L) {
-        showNotification("This notebook has no documents yet. Upload a PDF first, then try again.",
-                         type = "warning", duration = 5)
+        showNotification(
+          "This notebook has no documents yet. Upload a PDF first, then try again.",
+          type = "warning",
+          duration = 5
+        )
         return()
       }
 
@@ -1781,7 +2067,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       if (doc_count >= 20L) {
         showNotification(
           sprintf("Analyzing %d papers - output quality may degrade with large collections.", doc_count),
-          type = "warning", duration = 8
+          type = "warning",
+          duration = 8
         )
       }
 
@@ -1790,39 +2077,48 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       show_synthesis_modal("Methodology Extractor")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = "Generate: Methodology Extractor",
-        timestamp = Sys.time(),
-        preset_type = "methodology_extractor"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Methodology Extractor",
+          timestamp = Sys.time(),
+          preset_type = "methodology_extractor"
+        ))
+      )
       messages(msgs)
 
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_methodology_extractor(con(), cfg, nb_id, session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_methodology_extractor(con(), cfg, nb_id, session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "methodology_extractor"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "methodology_extractor"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -1845,13 +2141,17 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       doc_count <- tryCatch(nrow(list_documents(con(), nb_id)), error = function(e) 0L)
       if (doc_count < 3L) {
         if (doc_count == 0L) {
-          showNotification("This notebook has no documents yet. Upload a PDF first, then try again.",
-                           type = "warning", duration = 5)
+          showNotification(
+            "This notebook has no documents yet. Upload a PDF first, then try again.",
+            type = "warning",
+            duration = 5
+          )
           return()
         }
         showNotification(
           "Gap analysis requires at least 3 papers. Add more papers to this notebook.",
-          type = "error", duration = 8
+          type = "error",
+          duration = 8
         )
         return()
       }
@@ -1860,7 +2160,8 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       if (doc_count >= 15L) {
         showNotification(
           sprintf("Analyzing %d papers - output quality may degrade with large collections.", doc_count),
-          type = "warning", duration = 8
+          type = "warning",
+          duration = 8
         )
       }
 
@@ -1869,39 +2170,48 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
       show_synthesis_modal("Research Gaps")
 
       msgs <- messages()
-      msgs <- c(msgs, list(list(
-        role = "user",
-        content = "Generate: Research Gaps",
-        timestamp = Sys.time(),
-        preset_type = "gap_analysis"
-      )))
+      msgs <- c(
+        msgs,
+        list(list(
+          role = "user",
+          content = "Generate: Research Gaps",
+          timestamp = Sys.time(),
+          preset_type = "gap_analysis"
+        ))
+      )
       messages(msgs)
 
       cfg <- config()
 
       update_synthesis_status("Sending to LLM...")
-      response <- tryCatch({
-        generate_gap_analysis(con(), cfg, nb_id, session_id = session$token)
-      }, error = function(e) {
-        removeModal()
-        if (inherits(e, "api_error")) {
-          show_error_toast(e$message, e$details, e$severity)
-        } else {
-          err <- classify_api_error(e, "OpenRouter")
-          show_error_toast(err$message, err$details, err$severity)
+      response <- tryCatch(
+        {
+          generate_gap_analysis(con(), cfg, nb_id, session_id = session$token)
+        },
+        error = function(e) {
+          removeModal()
+          if (inherits(e, "api_error")) {
+            show_error_toast(e$message, e$details, e$severity)
+          } else {
+            err <- classify_api_error(e, "OpenRouter")
+            show_error_toast(err$message, err$details, err$severity)
+          }
+          is_processing(FALSE)
+          NULL
         }
-        is_processing(FALSE)
-        NULL
-      })
+      )
 
       if (!is.null(response)) {
         update_synthesis_status("Processing response...")
-        msgs <- c(msgs, list(list(
-          role = "assistant",
-          content = response,
-          timestamp = Sys.time(),
-          preset_type = "gap_analysis"
-        )))
+        msgs <- c(
+          msgs,
+          list(list(
+            role = "assistant",
+            content = response,
+            timestamp = Sys.time(),
+            preset_type = "gap_analysis"
+          ))
+        )
         messages(msgs)
         is_processing(FALSE)
         removeModal()
@@ -1935,13 +2245,17 @@ mod_document_notebook_server <- function(id, con, notebook_id, config) {
         # Destroy extract button observers
         for (id in names(extract_observers)) {
           obs <- extract_observers[[id]]
-          if (!is.null(obs)) tryCatch(obs$destroy(), error = function(e) NULL)
+          if (!is.null(obs)) {
+            tryCatch(obs$destroy(), error = function(e) NULL)
+          }
           extract_observers[[id]] <- NULL
         }
         # Destroy delete document observers
         for (id in names(delete_doc_observers)) {
           obs <- delete_doc_observers[[id]]
-          if (!is.null(obs)) tryCatch(obs$destroy(), error = function(e) NULL)
+          if (!is.null(obs)) {
+            tryCatch(obs$destroy(), error = function(e) NULL)
+          }
           delete_doc_observers[[id]] <- NULL
         }
       })
@@ -1978,20 +2292,23 @@ figure_card_list <- function(fig, ns, img_src, label_text, is_excluded, has_desc
             }
           ),
           if (!is.na(fig$extracted_caption) && nchar(fig$extracted_caption) > 0) {
-            tags$p(class = "text-muted small mb-1",
-                   style = "line-height: 1.3;",
-                   substr(fig$extracted_caption, 1, 200),
-                   if (nchar(fig$extracted_caption) > 200) "...")
+            tags$p(
+              class = "text-muted small mb-1",
+              style = "line-height: 1.3;",
+              substr(fig$extracted_caption, 1, 200),
+              if (nchar(fig$extracted_caption) > 200) "..."
+            )
           },
           if (has_desc) {
-            tags$p(class = "small mb-1",
-                   style = "line-height: 1.3;",
-                   icon_brain(class = "text-primary me-1"),
-                   substr(fig$llm_description, 1, 150),
-                   if (nchar(fig$llm_description) > 150) "...")
+            tags$p(
+              class = "small mb-1",
+              style = "line-height: 1.3;",
+              icon_brain(class = "text-primary me-1"),
+              substr(fig$llm_description, 1, 150),
+              if (nchar(fig$llm_description) > 150) "..."
+            )
           } else {
-            tags$p(class = "text-warning small mb-1",
-                   icon_warning(), " No description")
+            tags$p(class = "text-warning small mb-1", icon_warning(), " No description")
           },
           tags$div(
             class = "btn-group btn-group-sm mt-1",

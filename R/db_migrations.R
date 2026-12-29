@@ -9,13 +9,16 @@ library(DBI)
 #' @return Integer vector of applied migration versions
 get_applied_migrations <- function(con) {
   # Create tracking table if it doesn't exist
-  dbExecute(con, "
+  dbExecute(
+    con,
+    "
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       description VARCHAR NOT NULL,
       applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
-  ")
+  "
+  )
 
   # Get list of applied versions
   result <- dbGetQuery(con, "SELECT version FROM schema_migrations ORDER BY version")
@@ -50,44 +53,50 @@ apply_migration <- function(con, version, description, sql) {
   }
 
   # Execute within transaction
-  tryCatch({
-    dbWithTransaction(con, {
-      # Split SQL on semicolons and execute each statement separately
-      # This handles DuckDB's requirement for separate statement execution
-      lines <- strsplit(sql, "\n")[[1]]
+  tryCatch(
+    {
+      dbWithTransaction(con, {
+        # Split SQL on semicolons and execute each statement separately
+        # This handles DuckDB's requirement for separate statement execution
+        lines <- strsplit(sql, "\n")[[1]]
 
-      # Remove comment-only lines
-      lines <- lines[!grepl("^\\s*--", lines)]
+        # Remove comment-only lines
+        lines <- lines[!grepl("^\\s*--", lines)]
 
-      # Rejoin and split on semicolons
-      clean_sql <- paste(lines, collapse = "\n")
-      statements <- strsplit(clean_sql, ";")[[1]]
+        # Rejoin and split on semicolons
+        clean_sql <- paste(lines, collapse = "\n")
+        statements <- strsplit(clean_sql, ";")[[1]]
 
-      # Clean up statements: trim whitespace and remove empty ones
-      statements <- trimws(statements)
-      statements <- statements[nchar(statements) > 0]
+        # Clean up statements: trim whitespace and remove empty ones
+        statements <- trimws(statements)
+        statements <- statements[nchar(statements) > 0]
 
-      # Execute each statement
-      for (stmt in statements) {
-        if (nchar(stmt) > 0) {
-          dbExecute(con, stmt)
+        # Execute each statement
+        for (stmt in statements) {
+          if (nchar(stmt) > 0) {
+            dbExecute(con, stmt)
+          }
         }
-      }
 
-      # Record migration in tracking table
-      dbExecute(con, "
+        # Record migration in tracking table
+        dbExecute(
+          con,
+          "
         INSERT INTO schema_migrations (version, description)
         VALUES (?, ?)
-      ", list(as.integer(version), description))
-    })
+      ",
+          list(as.integer(version), description)
+        )
+      })
 
-    message("[migration] Applied migration ", version, ": ", description)
-    return(TRUE)
-
-  }, error = function(e) {
-    message("[migration] FAILED to apply migration ", version, ": ", e$message)
-    stop(e)
-  })
+      message("[migration] Applied migration ", version, ": ", description)
+      return(TRUE)
+    },
+    error = function(e) {
+      message("[migration] FAILED to apply migration ", version, ": ", e$message)
+      stop(e)
+    }
+  )
 }
 
 #' Bootstrap existing database with initial migration marker
@@ -105,25 +114,35 @@ apply_migration <- function(con, version, description, sql) {
 bootstrap_existing_database <- function(con) {
   # Check if notebooks table exists using a query that works with both connection types
   # This avoids needing to extract the underlying connection
-  tables_result <- tryCatch({
-    dbGetQuery(con, "
+  tables_result <- tryCatch(
+    {
+      dbGetQuery(
+        con,
+        "
       SELECT table_name
       FROM information_schema.tables
       WHERE table_schema = 'main'
-    ")
-  }, error = function(e) {
-    # Fallback: return empty dataframe
-    data.frame(table_name = character(0), stringsAsFactors = FALSE)
-  })
+    "
+      )
+    },
+    error = function(e) {
+      # Fallback: return empty dataframe
+      data.frame(table_name = character(0), stringsAsFactors = FALSE)
+    }
+  )
 
   if ("notebooks" %in% tables_result$table_name) {
     # Existing database - mark version 001 as already applied
     message("[migration] Detected existing database - bootstrapping at version 001")
 
-    dbExecute(con, "
+    dbExecute(
+      con,
+      "
       INSERT INTO schema_migrations (version, description)
       VALUES (?, ?)
-    ", list(1L, "Bootstrap existing schema (created by init_schema)"))
+    ",
+      list(1L, "Bootstrap existing schema (created by init_schema)")
+    )
 
     return(TRUE)
   }

@@ -29,15 +29,22 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
     # Aggregate keywords from papers_data (top-30 + any user-acted keywords)
     all_keywords <- reactive({
       papers <- papers_data()
-      if (nrow(papers) == 0) return(data.frame(keyword = character(), count = integer()))
+      if (nrow(papers) == 0) {
+        return(data.frame(keyword = character(), count = integer()))
+      }
 
       # Parse keywords from each paper, normalize to lowercase
       keyword_list <- lapply(seq_len(nrow(papers)), function(i) {
         kw <- papers$keywords[i]
-        if (is.na(kw) || is.null(kw) || nchar(kw) == 0) return(character())
-        tryCatch({
-          tolower(jsonlite::fromJSON(kw))
-        }, error = function(e) character())
+        if (is.na(kw) || is.null(kw) || nchar(kw) == 0) {
+          return(character())
+        }
+        tryCatch(
+          {
+            tolower(jsonlite::fromJSON(kw))
+          },
+          error = function(e) character()
+        )
       })
 
       all_kw <- unlist(keyword_list)
@@ -45,7 +52,9 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
         # Even with no paper keywords, promoted keywords should still appear
         all_states <- reactiveValuesToList(keyword_states)
         acted <- names(all_states)[vapply(all_states, function(s) s != "neutral", logical(1))]
-        if (length(acted) == 0) return(data.frame(keyword = character(), count = integer()))
+        if (length(acted) == 0) {
+          return(data.frame(keyword = character(), count = integer()))
+        }
         return(data.frame(keyword = acted, count = rep(0L, length(acted)), stringsAsFactors = FALSE))
       }
 
@@ -67,10 +76,14 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
       promoted <- setdiff(acted_keywords, top_30$keyword)
 
       if (length(promoted) > 0) {
-        promoted_counts <- vapply(promoted, function(k) {
-          s <- kw_table[k]
-          if (is.na(s)) 0L else as.integer(s)
-        }, integer(1))
+        promoted_counts <- vapply(
+          promoted,
+          function(k) {
+            s <- kw_table[k]
+            if (is.na(s)) 0L else as.integer(s)
+          },
+          integer(1)
+        )
         promoted_df <- data.frame(
           keyword = promoted,
           count = promoted_counts,
@@ -106,8 +119,11 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
         div(
           class = "mb-2 text-muted small",
           HTML(paste0(
-            base_text, " | ",
-            "<strong>", format_large_number(remaining), " remaining</strong>"
+            base_text,
+            " | ",
+            "<strong>",
+            format_large_number(remaining),
+            " remaining</strong>"
           ))
         )
       } else {
@@ -136,21 +152,24 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
           state <- keyword_states[[kw$keyword]] %||% "neutral"
 
           # Determine badge class and icon
-          badge_class <- switch(state,
+          badge_class <- switch(
+            state,
             "neutral" = "badge bg-secondary",
             "include" = "badge bg-success",
             "exclude" = "badge bg-danger",
-            "badge bg-secondary"  # fallback
+            "badge bg-secondary" # fallback
           )
 
-          badge_icon <- switch(state,
+          badge_icon <- switch(
+            state,
             "neutral" = NULL,
             "include" = icon_add(class = "me-1"),
             "exclude" = icon_minus(class = "me-1"),
             NULL
           )
 
-          badge_title <- switch(state,
+          badge_title <- switch(
+            state,
             "neutral" = paste0("Click to include '", kw$keyword, "' in filter"),
             "include" = paste0("Click to exclude '", kw$keyword, "'"),
             "exclude" = paste0("Click to clear '", kw$keyword, "' filter"),
@@ -183,38 +202,49 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
       }
       keyword_observers <<- list()
 
-      if (nrow(keywords) == 0) return()
+      if (nrow(keywords) == 0) {
+        return()
+      }
 
       keyword_observers <<- lapply(seq_len(nrow(keywords)), function(i) {
         kw_name <- keywords$keyword[i]
         input_id <- paste0("kw_", i)
 
-        observeEvent(input[[input_id]], {
-          current_state <- keyword_states[[kw_name]] %||% "neutral"
+        observeEvent(
+          input[[input_id]],
+          {
+            current_state <- keyword_states[[kw_name]] %||% "neutral"
 
-          # Cycle: neutral -> include -> exclude -> neutral
-          new_state <- switch(current_state,
-            "neutral" = "include",
-            "include" = "exclude",
-            "exclude" = "neutral",
-            "include"
-          )
+            # Cycle: neutral -> include -> exclude -> neutral
+            new_state <- switch(
+              current_state,
+              "neutral" = "include",
+              "include" = "exclude",
+              "exclude" = "neutral",
+              "include"
+            )
 
-          keyword_states[[kw_name]] <- new_state
-        }, ignoreInit = TRUE)
+            keyword_states[[kw_name]] <- new_state
+          },
+          ignoreInit = TRUE
+        )
       })
     })
 
     # Filter summary — count ALL keyword states, not just top-30
     output$filter_summary <- renderUI({
       all_states <- reactiveValuesToList(keyword_states)
-      if (length(all_states) == 0) return(NULL)
+      if (length(all_states) == 0) {
+        return(NULL)
+      }
 
       state_values <- unlist(all_states)
       include_count <- sum(state_values == "include")
       exclude_count <- sum(state_values == "exclude")
 
-      if (include_count == 0 && exclude_count == 0) return(NULL)
+      if (include_count == 0 && exclude_count == 0) {
+        return(NULL)
+      }
 
       div(
         class = "small text-muted mb-1",
@@ -237,10 +267,14 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
     # Clear filters link — check ALL keyword states
     output$clear_link <- renderUI({
       all_states <- reactiveValuesToList(keyword_states)
-      if (length(all_states) == 0) return(NULL)
+      if (length(all_states) == 0) {
+        return(NULL)
+      }
 
       has_active <- any(vapply(all_states, function(s) s != "neutral", logical(1)))
-      if (!has_active) return(NULL)
+      if (!has_active) {
+        return(NULL)
+      }
 
       div(
         class = "mt-2",
@@ -259,7 +293,9 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
     # Filtered papers reactive — uses ALL keyword states (including promoted)
     filtered_papers <- reactive({
       papers <- papers_data()
-      if (nrow(papers) == 0) return(papers)
+      if (nrow(papers) == 0) {
+        return(papers)
+      }
 
       # Collect include/exclude from ALL keyword states, not just all_keywords()
       all_states <- reactiveValuesToList(keyword_states)
@@ -281,9 +317,12 @@ mod_keyword_filter_server <- function(id, papers_data, remaining_count = reactiv
         paper_keywords <- if (is.na(paper_kw_json) || is.null(paper_kw_json) || nchar(paper_kw_json) == 0) {
           character()
         } else {
-          tryCatch({
-            tolower(jsonlite::fromJSON(paper_kw_json))
-          }, error = function(e) character())
+          tryCatch(
+            {
+              tolower(jsonlite::fromJSON(paper_kw_json))
+            },
+            error = function(e) character()
+          )
         }
 
         # Check include filter (must have at least one included keyword)

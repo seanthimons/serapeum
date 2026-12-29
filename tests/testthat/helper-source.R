@@ -9,8 +9,11 @@
   error = function(e) {
     stop(
       "helper-source.R: failed to resolve app root. ",
-      "test_path() = ", testthat::test_path(), ". ",
-      "Error: ", e$message
+      "test_path() = ",
+      testthat::test_path(),
+      ". ",
+      "Error: ",
+      e$message
     )
   }
 )

@@ -1,7 +1,15 @@
 library(testthat)
 
-source_app("config.R", "db_migrations.R", "db.R", "api_provider.R", "pdf_images.R", "_ragnar.R",
-           "api_openalex.R", "research_refiner.R")
+source_app(
+  "config.R",
+  "db_migrations.R",
+  "db.R",
+  "api_provider.R",
+  "pdf_images.R",
+  "_ragnar.R",
+  "api_openalex.R",
+  "research_refiner.R"
+)
 
 # ---- Helper: set up a fresh DB with schema + migrations ----
 setup_test_db <- function() {
@@ -31,8 +39,7 @@ test_that("delete_notebook cleans up refiner runs and results", {
   nb_id <- create_notebook(con, "Test Notebook", "search")
 
   # Create a refiner run sourced from this notebook
-  run_id <- create_refiner_run(con, "seeds", "notebook",
-                                source_notebook_id = nb_id)
+  run_id <- create_refiner_run(con, "seeds", "notebook", source_notebook_id = nb_id)
 
   # Create a refiner result for this run
   results_df <- data.frame(
@@ -56,12 +63,12 @@ test_that("delete_notebook cleans up refiner runs and results", {
   save_refiner_results(con, run_id, results_df)
 
   # Verify data exists before deletion
-  runs_before <- DBI::dbGetQuery(con,
+  runs_before <- DBI::dbGetQuery(
+    con,
     "SELECT COUNT(*) AS n FROM refiner_runs WHERE source_notebook_id = ?",
-    list(nb_id))
-  results_before <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?",
-    list(run_id))
+    list(nb_id)
+  )
+  results_before <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?", list(run_id))
   expect_equal(runs_before$n, 1)
   expect_equal(results_before$n, 1)
 
@@ -69,12 +76,8 @@ test_that("delete_notebook cleans up refiner runs and results", {
   delete_notebook(con, nb_id)
 
   # Verify cleanup
-  runs_after <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_runs WHERE source_notebook_id = ?",
-    list(nb_id))
-  results_after <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?",
-    list(run_id))
+  runs_after <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_runs WHERE source_notebook_id = ?", list(nb_id))
+  results_after <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?", list(run_id))
   expect_equal(runs_after$n, 0)
   expect_equal(results_after$n, 0)
 })
@@ -109,21 +112,15 @@ test_that("delete_refiner_run removes results before run", {
   save_refiner_results(con, run_id, results_df)
 
   # Verify 2 results
-  before <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?",
-    list(run_id))
+  before <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?", list(run_id))
   expect_equal(before$n, 2)
 
   # Delete run
   delete_refiner_run(con, run_id)
 
   # Both run and results are gone
-  runs <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_runs WHERE id = ?",
-    list(run_id))
-  results <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?",
-    list(run_id))
+  runs <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_runs WHERE id = ?", list(run_id))
+  results <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_results WHERE run_id = ?", list(run_id))
   expect_equal(runs$n, 0)
   expect_equal(results$n, 0)
 })
@@ -140,9 +137,7 @@ test_that("delete_notebook does not affect fetch-sourced refiner runs", {
   # Delete notebook should NOT touch fetch-sourced runs
   delete_notebook(con, nb_id)
 
-  runs <- DBI::dbGetQuery(con,
-    "SELECT COUNT(*) AS n FROM refiner_runs WHERE id = ?",
-    list(run_id))
+  runs <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM refiner_runs WHERE id = ?", list(run_id))
   expect_equal(runs$n, 1)
 
   # Cleanup
@@ -159,7 +154,7 @@ test_that("fetch_candidates_from_seeds returns list with candidates and errors",
     stop("HTTP 429: Rate limited")
   }
   mock_cited <- function(id, email, api_key, per_page) {
-    list()  # succeeds with empty
+    list() # succeeds with empty
   }
   mock_related <- function(id, email, api_key, per_page) {
     stop("Connection timeout")
@@ -169,7 +164,7 @@ test_that("fetch_candidates_from_seeds returns list with candidates and errors",
   original_citing <- get_citing_papers
   original_cited <- get_cited_papers
   original_related <- get_related_papers
-  assignInNamespace <- NULL  # Can't mock in global env easily
+  assignInNamespace <- NULL # Can't mock in global env easily
 
   # Instead, test the structure of the return value by calling with empty seeds
   result <- fetch_candidates_from_seeds(character(0), "test@example.com")
@@ -189,33 +184,48 @@ test_that("fetch_candidates_from_seeds preserves work type fields", {
   original_cited <- get_cited_papers
   original_related <- get_related_papers
 
-  assign("get_citing_papers", function(paper_id, email, api_key = NULL, per_page = 25) {
-    list(list(
-      paper_id = "WCandidate",
-      title = "Typed Candidate",
-      authors = list("Author"),
-      abstract = "Candidate abstract",
-      year = 2026L,
-      venue = "Journal",
-      doi = NA_character_,
-      work_type = "book-chapter",
-      work_type_crossref = "book-chapter",
-      cited_by_count = 1L,
-      fwci = NA_real_,
-      referenced_works_count = 0L
-    ))
-  }, envir = .GlobalEnv)
-  assign("get_cited_papers", function(paper_id, email, api_key = NULL, per_page = 25) {
-    list()
-  }, envir = .GlobalEnv)
-  assign("get_related_papers", function(paper_id, email, api_key = NULL, per_page = 25) {
-    list()
-  }, envir = .GlobalEnv)
-  on.exit({
-    assign("get_citing_papers", original_citing, envir = .GlobalEnv)
-    assign("get_cited_papers", original_cited, envir = .GlobalEnv)
-    assign("get_related_papers", original_related, envir = .GlobalEnv)
-  }, add = TRUE)
+  assign(
+    "get_citing_papers",
+    function(paper_id, email, api_key = NULL, per_page = 25) {
+      list(list(
+        paper_id = "WCandidate",
+        title = "Typed Candidate",
+        authors = list("Author"),
+        abstract = "Candidate abstract",
+        year = 2026L,
+        venue = "Journal",
+        doi = NA_character_,
+        work_type = "book-chapter",
+        work_type_crossref = "book-chapter",
+        cited_by_count = 1L,
+        fwci = NA_real_,
+        referenced_works_count = 0L
+      ))
+    },
+    envir = .GlobalEnv
+  )
+  assign(
+    "get_cited_papers",
+    function(paper_id, email, api_key = NULL, per_page = 25) {
+      list()
+    },
+    envir = .GlobalEnv
+  )
+  assign(
+    "get_related_papers",
+    function(paper_id, email, api_key = NULL, per_page = 25) {
+      list()
+    },
+    envir = .GlobalEnv
+  )
+  on.exit(
+    {
+      assign("get_citing_papers", original_citing, envir = .GlobalEnv)
+      assign("get_cited_papers", original_cited, envir = .GlobalEnv)
+      assign("get_related_papers", original_related, envir = .GlobalEnv)
+    },
+    add = TRUE
+  )
 
   result <- fetch_candidates_from_seeds("WSeed", "test@example.com")
 
@@ -245,14 +255,18 @@ test_that("create_abstract handles character vector authors", {
 
   nb_id <- create_notebook(con, "Test", "search")
   abstract_id <- create_abstract(
-    con, nb_id, "W001", "Paper One",
-    c("Smith", "Jones"), "Abstract text",
-    2025L, "Nature", NULL
+    con,
+    nb_id,
+    "W001",
+    "Paper One",
+    c("Smith", "Jones"),
+    "Abstract text",
+    2025L,
+    "Nature",
+    NULL
   )
 
-  row <- DBI::dbGetQuery(con,
-    "SELECT authors FROM abstracts WHERE id = ?",
-    list(abstract_id))
+  row <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?", list(abstract_id))
   parsed <- jsonlite::fromJSON(row$authors)
   expect_type(parsed, "character")
   expect_equal(parsed, c("Smith", "Jones"))
@@ -267,14 +281,18 @@ test_that("create_abstract handles pre-encoded JSON authors without double-encod
   pre_encoded <- '["Smith","Jones"]'
 
   abstract_id <- create_abstract(
-    con, nb_id, "W002", "Paper Two",
-    pre_encoded, "Abstract text",
-    2025L, "Nature", NULL
+    con,
+    nb_id,
+    "W002",
+    "Paper Two",
+    pre_encoded,
+    "Abstract text",
+    2025L,
+    "Nature",
+    NULL
   )
 
-  row <- DBI::dbGetQuery(con,
-    "SELECT authors FROM abstracts WHERE id = ?",
-    list(abstract_id))
+  row <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?", list(abstract_id))
 
   # Should be identical to the input — NOT double-encoded
   expect_equal(row$authors, pre_encoded)
@@ -294,14 +312,18 @@ test_that("create_abstract handles single author correctly", {
 
   # Single author as vector
   abstract_id <- create_abstract(
-    con, nb_id, "W003", "Solo Paper",
-    c("Solo Author"), "Abstract text",
-    2025L, "Nature", NULL
+    con,
+    nb_id,
+    "W003",
+    "Solo Paper",
+    c("Solo Author"),
+    "Abstract text",
+    2025L,
+    "Nature",
+    NULL
   )
 
-  row <- DBI::dbGetQuery(con,
-    "SELECT authors FROM abstracts WHERE id = ?",
-    list(abstract_id))
+  row <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?", list(abstract_id))
 
   # With auto_unbox=TRUE, single element becomes bare string "Solo Author"
   # fromJSON should return a scalar character
@@ -318,17 +340,13 @@ test_that("create_abstract handles NULL and empty authors", {
   nb_id <- create_notebook(con, "Test", "search")
 
   # NULL authors
-  id1 <- create_abstract(con, nb_id, "W004", "No Authors",
-                          NULL, "Abstract", 2025L, "J", NULL)
-  row1 <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?",
-                           list(id1))
+  id1 <- create_abstract(con, nb_id, "W004", "No Authors", NULL, "Abstract", 2025L, "J", NULL)
+  row1 <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?", list(id1))
   expect_equal(row1$authors, "[]")
 
   # Empty vector
-  id2 <- create_abstract(con, nb_id, "W005", "Empty Authors",
-                          character(0), "Abstract", 2025L, "J", NULL)
-  row2 <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?",
-                           list(id2))
+  id2 <- create_abstract(con, nb_id, "W005", "Empty Authors", character(0), "Abstract", 2025L, "J", NULL)
+  row2 <- DBI::dbGetQuery(con, "SELECT authors FROM abstracts WHERE id = ?", list(id2))
   expect_equal(row2$authors, "[]")
 })
 
@@ -354,11 +372,19 @@ test_that("authors survive full refiner round-trip (notebook path)", {
   nb_id <- create_notebook(con, "Source Notebook", "search")
 
   # Step 1: Create abstract with vector authors (simulates initial import)
-  create_abstract(con, nb_id, "W100", "Original Paper",
-                  c("Alice", "Bob"), "Test abstract",
-                  2024L, "Science", NULL,
-                  work_type = "article",
-                  work_type_crossref = "journal-article")
+  create_abstract(
+    con,
+    nb_id,
+    "W100",
+    "Original Paper",
+    c("Alice", "Bob"),
+    "Test abstract",
+    2024L,
+    "Science",
+    NULL,
+    work_type = "article",
+    work_type_crossref = "journal-article"
+  )
 
   # Step 2: Read via prepare_candidates_from_notebook (authors come back as JSON string)
   candidates <- prepare_candidates_from_notebook(con, nb_id)
@@ -389,17 +415,25 @@ test_that("authors survive full refiner round-trip (notebook path)", {
   target_nb <- create_notebook(con, "Target Notebook", "search")
   authors_vec <- jsonlite::fromJSON(stored$authors)
   imported_id <- create_abstract(
-    con, target_nb, stored$paper_id, stored$title,
-    authors_vec, stored$abstract,
-    stored$year, stored$venue, NULL,
+    con,
+    target_nb,
+    stored$paper_id,
+    stored$title,
+    authors_vec,
+    stored$abstract,
+    stored$year,
+    stored$venue,
+    NULL,
     work_type = stored$work_type,
     work_type_crossref = stored$work_type_crossref
   )
 
   # Step 6: Verify no double-encoding and preserved type metadata
-  final <- DBI::dbGetQuery(con,
+  final <- DBI::dbGetQuery(
+    con,
     "SELECT authors, work_type, work_type_crossref FROM abstracts WHERE id = ?",
-    list(imported_id))
+    list(imported_id)
+  )
   final_parsed <- jsonlite::fromJSON(final$authors)
   expect_type(final_parsed, "character")
   expect_equal(final_parsed, c("Alice", "Bob"))
@@ -499,26 +533,36 @@ test_that("split_refiner_embedding_batches keeps batches under conservative limi
   expect_length(batches, 3)
   expect_equal(vapply(batches, nrow, integer(1)), c(1L, 1L, 2L))
   expect_true(all(vapply(batches, nrow, integer(1)) <= 2L))
-  expect_true(all(vapply(
-    batches,
-    function(batch) sum(nchar(batch$content)),
-    integer(1)
-  ) <= 9000L))
+  expect_true(all(
+    vapply(
+      batches,
+      function(batch) sum(nchar(batch$content)),
+      integer(1)
+    ) <=
+      9000L
+  ))
 })
 
 test_that("insert_refiner_chunks_batched inserts multiple smaller batches", {
   calls <- list()
   original_insert <- insert_chunks_to_ragnar
 
-  assign("insert_chunks_to_ragnar", function(store, chunks, source_id, source_type) {
-    calls <<- c(calls, list(list(
-      rows = nrow(chunks),
-      chars = sum(nchar(chunks$content)),
-      source_id = source_id,
-      source_type = source_type
-    )))
-    invisible(store)
-  }, envir = .GlobalEnv)
+  assign(
+    "insert_chunks_to_ragnar",
+    function(store, chunks, source_id, source_type) {
+      calls <<- c(
+        calls,
+        list(list(
+          rows = nrow(chunks),
+          chars = sum(nchar(chunks$content)),
+          source_id = source_id,
+          source_type = source_type
+        ))
+      )
+      invisible(store)
+    },
+    envir = .GlobalEnv
+  )
   on.exit(assign("insert_chunks_to_ragnar", original_insert, envir = .GlobalEnv), add = TRUE)
 
   chunks <- data.frame(
@@ -553,9 +597,13 @@ test_that("insert_refiner_chunks_batched reports batch and abstract counts", {
   original_insert <- insert_chunks_to_ragnar
   progress_messages <- character(0)
 
-  assign("insert_chunks_to_ragnar", function(store, chunks, source_id, source_type) {
-    invisible(store)
-  }, envir = .GlobalEnv)
+  assign(
+    "insert_chunks_to_ragnar",
+    function(store, chunks, source_id, source_type) {
+      invisible(store)
+    },
+    envir = .GlobalEnv
+  )
   on.exit(assign("insert_chunks_to_ragnar", original_insert, envir = .GlobalEnv), add = TRUE)
 
   chunks <- data.frame(
@@ -587,7 +635,16 @@ test_that("insert_refiner_chunks_batched reports batch and abstract counts", {
 })
 
 test_that("score_from_ragnar_store handles VSS metric_value schema", {
-  skip_if_not(tryCatch({ library(ragnar); TRUE }, error = function(e) FALSE), "ragnar not loadable")
+  skip_if_not(
+    tryCatch(
+      {
+        library(ragnar)
+        TRUE
+      },
+      error = function(e) FALSE
+    ),
+    "ragnar not loadable"
+  )
 
   store_path <- tempfile(fileext = ".duckdb")
   mock_embed <- function(texts) {
@@ -604,10 +661,13 @@ test_that("score_from_ragnar_store handles VSS metric_value schema", {
     embedding_size = 4L,
     version = 1
   )
-  on.exit({
-    tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
-    unlink(c(store_path, paste0(store_path, ".wal"), paste0(store_path, ".tmp")), force = TRUE)
-  }, add = TRUE)
+  on.exit(
+    {
+      tryCatch(DBI::dbDisconnect(store@con, shutdown = TRUE), error = function(e) NULL)
+      unlink(c(store_path, paste0(store_path, ".wal"), paste0(store_path, ".tmp")), force = TRUE)
+    },
+    add = TRUE
+  )
 
   chunks <- data.frame(
     origin = c("abstract:W1", "abstract:W2"),
@@ -641,14 +701,18 @@ test_that("refiner embedding cache round-trips and filters by abstract hash", {
   expect_equal(save_refiner_embedding_cache(con, cache_df), 1L)
 
   matching <- get_refiner_embedding_cache(
-    con, "W123", "test/embed",
+    con,
+    "W123",
+    "test/embed",
     abstract_hashes = c(W123 = hash_refiner_abstract("alpha abstract"))
   )
   expect_equal(nrow(matching), 1)
   expect_equal(deserialize_embedding(matching$embedding[1]), c(0.1, 0.2, 0.3))
 
   stale <- get_refiner_embedding_cache(
-    con, "W123", "test/embed",
+    con,
+    "W123",
+    "test/embed",
     abstract_hashes = c(W123 = hash_refiner_abstract("changed abstract"))
   )
   expect_equal(nrow(stale), 0)
@@ -661,22 +725,26 @@ test_that("score_with_temp_ragnar reuses cached candidate embeddings", {
 
   calls <- list()
   original_provider_get_embeddings <- provider_get_embeddings
-  assign("provider_get_embeddings", function(provider, model, text) {
-    texts <- if (length(text) == 1) as.character(text) else unlist(text, use.names = FALSE)
-    calls <<- c(calls, list(texts))
+  assign(
+    "provider_get_embeddings",
+    function(provider, model, text) {
+      texts <- if (length(text) == 1) as.character(text) else unlist(text, use.names = FALSE)
+      calls <<- c(calls, list(texts))
 
-    embeddings <- lapply(texts, function(txt) {
-      txt_len <- nchar(txt)
-      c(txt_len, txt_len + 1, txt_len + 2)
-    })
+      embeddings <- lapply(texts, function(txt) {
+        txt_len <- nchar(txt)
+        c(txt_len, txt_len + 1, txt_len + 2)
+      })
 
-    list(
-      embeddings = embeddings,
-      usage = list(prompt_tokens = 0L, completion_tokens = 0L, total_tokens = 0L),
-      model = model,
-      duration_ms = 1L
-    )
-  }, envir = .GlobalEnv)
+      list(
+        embeddings = embeddings,
+        usage = list(prompt_tokens = 0L, completion_tokens = 0L, total_tokens = 0L),
+        model = model,
+        duration_ms = 1L
+      )
+    },
+    envir = .GlobalEnv
+  )
   on.exit(assign("provider_get_embeddings", original_provider_get_embeddings, envir = .GlobalEnv), add = TRUE)
 
   provider <- create_provider_config("Mock", "http://localhost:1234/v1")
@@ -687,16 +755,24 @@ test_that("score_with_temp_ragnar reuses cached candidate embeddings", {
   )
 
   first_scores <- score_with_temp_ragnar(
-    candidates, "semantic query", provider, con, "test/embed"
+    candidates,
+    "semantic query",
+    provider,
+    con,
+    "test/embed"
   )
   expect_equal(length(calls), 2)
   expect_equal(length(calls[[1]]), 2) # candidate batch
   expect_equal(length(calls[[2]]), 1) # query embedding
-  expect_true(all(!is.na(first_scores)))
+  expect_true(!anyNA(first_scores))
 
   calls <- list()
   second_scores <- score_with_temp_ragnar(
-    candidates, "semantic query", provider, con, "test/embed"
+    candidates,
+    "semantic query",
+    provider,
+    con,
+    "test/embed"
   )
   expect_equal(length(calls), 1)
   expect_equal(length(calls[[1]]), 1) # query only; candidates came from cache

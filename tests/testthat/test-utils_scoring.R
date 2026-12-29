@@ -55,8 +55,8 @@ test_that("compute_ubiquity_penalty handles all-zero pool", {
 
 test_that("compute_seed_connectivity counts forward connections", {
   anchor_refs <- list(
-    c("W1", "W2", "W3"),  # seed 1 cites W1, W2, W3
-    c("W2", "W4")          # seed 2 cites W2, W4
+    c("W1", "W2", "W3"), # seed 1 cites W1, W2, W3
+    c("W2", "W4") # seed 2 cites W2, W4
   )
   anchor_ids <- c("S1", "S2")
 
@@ -76,27 +76,24 @@ test_that("compute_seed_connectivity counts backward connections", {
 
   # Candidate cites both seeds
   expect_equal(
-    compute_seed_connectivity("W1", anchor_refs, anchor_ids,
-                               candidate_refs = c("S1", "S2")),
+    compute_seed_connectivity("W1", anchor_refs, anchor_ids, candidate_refs = c("S1", "S2")),
     2
   )
 
   # Candidate cites one seed
   expect_equal(
-    compute_seed_connectivity("W1", anchor_refs, anchor_ids,
-                               candidate_refs = c("S1", "X1")),
+    compute_seed_connectivity("W1", anchor_refs, anchor_ids, candidate_refs = c("S1", "X1")),
     1
   )
 })
 
 test_that("compute_seed_connectivity combines forward and backward", {
-  anchor_refs <- list(c("W1"))  # seed cites W1
+  anchor_refs <- list(c("W1")) # seed cites W1
   anchor_ids <- c("S1")
 
   # W1 is cited by the seed (forward=1) AND cites the seed back (backward=1)
   expect_equal(
-    compute_seed_connectivity("W1", anchor_refs, anchor_ids,
-                               candidate_refs = c("S1")),
+    compute_seed_connectivity("W1", anchor_refs, anchor_ids, candidate_refs = c("S1")),
     2
   )
 })
@@ -122,8 +119,7 @@ test_that("get_preset_weights returns discovery for unknown mode", {
 test_that("preset weights sum to 1.0 for all modes", {
   for (mode in c("discovery", "comprehensive", "emerging")) {
     w <- get_preset_weights(mode)
-    expect_equal(sum(unlist(w)), 1.0, tolerance = 0.01,
-                 label = paste(mode, "weights sum"))
+    expect_equal(sum(unlist(w)), 1.0, tolerance = 0.01, label = paste(mode, "weights sum"))
   }
 })
 
@@ -235,14 +231,20 @@ test_that("score_candidate_pool handles missing FWCI gracefully", {
 
   # Should still produce scores
   expect_equal(nrow(result), 2)
-  expect_true(all(!is.na(result$utility_score)))
+  expect_true(!anyNA(result$utility_score))
 })
 
 test_that("score_candidate_pool handles empty data frame", {
   empty <- data.frame(
-    paper_id = character(0), title = character(0), authors = character(0),
-    abstract = character(0), year = integer(0), venue = character(0),
-    doi = character(0), cited_by_count = integer(0), fwci = double(0),
+    paper_id = character(0),
+    title = character(0),
+    authors = character(0),
+    abstract = character(0),
+    year = integer(0),
+    venue = character(0),
+    doi = character(0),
+    cited_by_count = integer(0),
+    fwci = double(0),
     referenced_works_count = integer(0),
     stringsAsFactors = FALSE
   )

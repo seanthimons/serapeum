@@ -9,16 +9,26 @@ source_app("themes.R")
 test_that("BUILTIN_THEME_SWATCHES contains all 11 RevealJS themes", {
   expect_type(BUILTIN_THEME_SWATCHES, "list")
   expect_length(BUILTIN_THEME_SWATCHES, 11)
-  expected_names <- c("default", "beige", "blood", "dark", "league",
-                       "moon", "night", "serif", "simple", "sky", "solarized")
+  expected_names <- c(
+    "default",
+    "beige",
+    "blood",
+    "dark",
+    "league",
+    "moon",
+    "night",
+    "serif",
+    "simple",
+    "sky",
+    "solarized"
+  )
   expect_equal(sort(names(BUILTIN_THEME_SWATCHES)), sort(expected_names))
 })
 
 test_that("BUILTIN_THEME_SWATCHES entries have bg, fg, accent hex values", {
   for (theme in names(BUILTIN_THEME_SWATCHES)) {
     entry <- BUILTIN_THEME_SWATCHES[[theme]]
-    expect_named(entry, c("bg", "fg", "accent"), ignore.order = TRUE,
-                 info = paste("theme:", theme))
+    expect_named(entry, c("bg", "fg", "accent"), ignore.order = TRUE, info = paste("theme:", theme))
     expect_match(entry$bg, "^#[0-9A-Fa-f]{6}$", info = paste("theme:", theme, "bg"))
     expect_match(entry$fg, "^#[0-9A-Fa-f]{6}$", info = paste("theme:", theme, "fg"))
     expect_match(entry$accent, "^#[0-9A-Fa-f]{6}$", info = paste("theme:", theme, "accent"))
@@ -285,13 +295,13 @@ test_that("generate_custom_scss writes a valid .scss file with 5 variables", {
   on.exit(unlink(tmp_dir, recursive = TRUE))
 
   path <- generate_custom_scss(
-    name        = "My Theme",
-    bg_color    = "#FFFFFF",
-    text_color  = "#000000",
+    name = "My Theme",
+    bg_color = "#FFFFFF",
+    text_color = "#000000",
     accent_color = "#157efb",
-    link_color  = "#157efb",
-    font_name   = "Source Sans Pro",
-    themes_dir  = tmp_dir
+    link_color = "#157efb",
+    font_name = "Source Sans Pro",
+    themes_dir = tmp_dir
   )
 
   expect_false(is.null(path))
@@ -350,8 +360,7 @@ test_that("generate_custom_scss overwrites existing file silently", {
 
 test_that("generate_custom_scss creates directory when it does not exist", {
   themes_dir <- file.path(tempdir(), paste0("missing-themes-", uuid::UUIDgenerate()))
-  path <- generate_custom_scss("Test", "#FFF", "#000", "#123456", "#654321", "Lato",
-                                themes_dir = themes_dir)
+  path <- generate_custom_scss("Test", "#FFF", "#000", "#123456", "#654321", "Lato", themes_dir = themes_dir)
   expect_true(file.exists(path))
   unlink(dirname(path), recursive = TRUE, force = TRUE)
 })
@@ -405,14 +414,12 @@ test_that("extract_theme_json handles surrounding text before/after fence", {
 # ── validate_theme_colors ──────────────────────────────────────────────────
 
 test_that("validate_theme_colors returns empty vector for valid hex colors", {
-  theme <- list(backgroundColor = "#1A2B3C", mainColor = "#FFFFFF",
-                accentColor = "#ff0000", linkColor = "#00FF00")
+  theme <- list(backgroundColor = "#1A2B3C", mainColor = "#FFFFFF", accentColor = "#ff0000", linkColor = "#00FF00")
   expect_length(validate_theme_colors(theme), 0)
 })
 
 test_that("validate_theme_colors returns bad field names for invalid hex", {
-  theme <- list(backgroundColor = "#FFF", mainColor = "#FFFFFF",
-                accentColor = "red", linkColor = "#00FF00")
+  theme <- list(backgroundColor = "#FFF", mainColor = "#FFFFFF", accentColor = "red", linkColor = "#00FF00")
   bad <- validate_theme_colors(theme)
   expect_true("backgroundColor" %in% bad)
   expect_true("accentColor" %in% bad)
@@ -421,8 +428,7 @@ test_that("validate_theme_colors returns bad field names for invalid hex", {
 })
 
 test_that("validate_theme_colors rejects 8-digit hex", {
-  theme <- list(backgroundColor = "#FFFFFF00", mainColor = "#000000",
-                accentColor = "#FF0000", linkColor = "#00FF00")
+  theme <- list(backgroundColor = "#FFFFFF00", mainColor = "#000000", accentColor = "#FF0000", linkColor = "#00FF00")
   bad <- validate_theme_colors(theme)
   expect_true("backgroundColor" %in% bad)
 })
@@ -477,18 +483,25 @@ test_that("generate_theme_from_description system prompt contains CURATED_FONTS"
   original_fn <- if (exists("chat_completion", envir = .GlobalEnv)) get("chat_completion", envir = .GlobalEnv) else NULL
   assign("chat_completion", mock_chat, envir = .GlobalEnv)
   on.exit({
-    if (is.null(original_fn)) rm("chat_completion", envir = .GlobalEnv)
-    else assign("chat_completion", original_fn, envir = .GlobalEnv)
+    if (is.null(original_fn)) {
+      rm("chat_completion", envir = .GlobalEnv)
+    } else {
+      assign("chat_completion", original_fn, envir = .GlobalEnv)
+    }
   })
 
   # Also need format_chat_messages
   if (!exists("format_chat_messages", envir = .GlobalEnv)) {
-    assign("format_chat_messages", function(system_prompt, user_message, history = list()) {
-      messages <- list(list(role = "system", content = system_prompt))
-      messages <- c(messages, history)
-      messages <- c(messages, list(list(role = "user", content = user_message)))
-      messages
-    }, envir = .GlobalEnv)
+    assign(
+      "format_chat_messages",
+      function(system_prompt, user_message, history = list()) {
+        messages <- list(list(role = "system", content = system_prompt))
+        messages <- c(messages, history)
+        messages <- c(messages, list(list(role = "user", content = user_message)))
+        messages
+      },
+      envir = .GlobalEnv
+    )
   }
 
   result <- generate_theme_from_description("fake-key", "fake-model", "ocean blues")
@@ -500,5 +513,8 @@ test_that("generate_theme_from_description system prompt contains CURATED_FONTS"
   expect_true(grepl("Merriweather", sys_prompt, fixed = TRUE))
   expect_true(grepl("IBM Plex Mono", sys_prompt, fixed = TRUE))
   expect_true(grepl("backgroundColor", sys_prompt, fixed = TRUE))
-  expect_equal(result$content, '```json\n{"backgroundColor":"#000000","mainColor":"#FFFFFF","accentColor":"#FF0000","linkColor":"#00FF00","mainFont":"Lato"}\n```')
+  expect_equal(
+    result$content,
+    '```json\n{"backgroundColor":"#000000","mainColor":"#FFFFFF","accentColor":"#FF0000","linkColor":"#00FF00","mainFont":"Lato"}\n```'
+  )
 })

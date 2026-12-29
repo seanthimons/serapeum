@@ -30,7 +30,8 @@ classify_api_error <- function(e, service = "API") {
 
   # Classify by status code
   if (!is.null(status)) {
-    result <- switch(as.character(status),
+    result <- switch(
+      as.character(status),
       "401" = list(
         message = paste(service, "authentication failed. Check your API key in Settings."),
         severity = "error"
@@ -161,26 +162,35 @@ parse_oa_usage_headers <- function(resp) {
 #' @return Inserted row ID (invisible)
 log_oa_usage <- function(con, operation, endpoint = NA_character_, usage, cost_usd = NA_real_) {
   # Guard: table may not exist yet (first run before migration)
-  has_table <- tryCatch({
-    DBI::dbExistsTable(con, "oa_usage_log")
-  }, error = function(e) FALSE)
+  has_table <- tryCatch(
+    {
+      DBI::dbExistsTable(con, "oa_usage_log")
+    },
+    error = function(e) FALSE
+  )
 
-  if (!has_table) return(invisible(NULL))
+  if (!has_table) {
+    return(invisible(NULL))
+  }
 
   id <- uuid::UUIDgenerate()
-  DBI::dbExecute(con, "
+  DBI::dbExecute(
+    con,
+    "
     INSERT INTO oa_usage_log (id, operation, endpoint, daily_limit, remaining, credits_used, cost_usd, reset_seconds)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  ", list(
-    id,
-    operation,
-    endpoint,
-    usage$daily_limit,
-    usage$remaining,
-    usage$credits_used,
-    cost_usd,
-    usage$reset_seconds
-  ))
+  ",
+    list(
+      id,
+      operation,
+      endpoint,
+      usage$daily_limit,
+      usage$remaining,
+      usage$credits_used,
+      cost_usd,
+      usage$reset_seconds
+    )
+  )
 
   invisible(id)
 }
@@ -210,11 +220,14 @@ perform_oa_request <- function(req, con = NULL, operation = "request") {
     }
 
     # Extract endpoint from request URL for logging
-    endpoint <- tryCatch({
-      url <- req$url
-      parsed <- httr2::url_parse(url)
-      parsed$path
-    }, error = function(e) NA_character_)
+    endpoint <- tryCatch(
+      {
+        url <- req$url
+        parsed <- httr2::url_parse(url)
+        parsed$path
+      },
+      error = function(e) NA_character_
+    )
 
     tryCatch(
       log_oa_usage(con, operation, endpoint, usage, cost_usd),
@@ -236,10 +249,14 @@ perform_oa_request <- function(req, con = NULL, operation = "request") {
 #' @return logical
 should_show_oa_migration_nudge <- function(email, api_key, con = NULL) {
   # Must have an email set
-  if (is.null(email) || !nzchar(trimws(email))) return(FALSE)
+  if (is.null(email) || !nzchar(trimws(email))) {
+    return(FALSE)
+  }
 
   # Must NOT have an API key set
-  if (!is.null(api_key) && nzchar(trimws(api_key))) return(FALSE)
+  if (!is.null(api_key) && nzchar(trimws(api_key))) {
+    return(FALSE)
+  }
 
   # Check dismiss flag
 
@@ -268,7 +285,9 @@ reconstruct_abstract <- function(inverted_index) {
     }
   }
 
-  if (max_pos == 0) return(NA_character_)
+  if (max_pos == 0) {
+    return(NA_character_)
+  }
 
   words <- character(max_pos + 1)
 
@@ -300,12 +319,13 @@ parse_openalex_work <- function(work) {
   # Get venue
 
   venue <- NA_character_
-  if (!is.null(work$primary_location) &&
+  if (
+    !is.null(work$primary_location) &&
       !is.null(work$primary_location$source) &&
-      !is.null(work$primary_location$source$display_name)) {
+      !is.null(work$primary_location$source$display_name)
+  ) {
     venue <- work$primary_location$source$display_name
   }
-
 
   # Get PDF URL — prefer repository-hosted PDFs (more likely to allow direct download)
   # Priority: repository pdf_url > best_oa_location.pdf_url > any location pdf_url > oa_url
@@ -313,9 +333,13 @@ parse_openalex_work <- function(work) {
   if (!is.null(work$locations) && length(work$locations) > 0) {
     # First pass: repository-hosted PDFs (arXiv, PMC, OSTI, institutional repos)
     for (loc in work$locations) {
-      if (!is.null(loc$pdf_url) && nchar(loc$pdf_url) > 0 &&
-          !is.null(loc$source) && !is.null(loc$source$type) &&
-          loc$source$type == "repository") {
+      if (
+        !is.null(loc$pdf_url) &&
+          nchar(loc$pdf_url) > 0 &&
+          !is.null(loc$source) &&
+          !is.null(loc$source$type) &&
+          loc$source$type == "repository"
+      ) {
         pdf_url <- loc$pdf_url
         break
       }
@@ -339,9 +363,11 @@ parse_openalex_work <- function(work) {
 
   # Get publisher/host organization name (for predatory publisher matching)
   publisher <- NA_character_
-  if (!is.null(work$primary_location) &&
+  if (
+    !is.null(work$primary_location) &&
       !is.null(work$primary_location$source) &&
-      !is.null(work$primary_location$source$host_organization_name)) {
+      !is.null(work$primary_location$source$host_organization_name)
+  ) {
     publisher <- work$primary_location$source$host_organization_name
   }
 
@@ -481,12 +507,22 @@ parse_search_response <- function(body) {
 #' @param cursor Pagination cursor (NULL initiates pagination, string continues)
 #' @param sort Sort order (default "relevance_score")
 #' @return List with papers (list), next_cursor (string or NULL), count (integer)
-search_papers <- function(query, email, api_key = NULL,
-                          from_year = NULL, to_year = NULL, per_page = 100,
-                          search_field = "default", is_oa = FALSE,
-                          min_citations = NULL, has_abstract = TRUE, exclude_retracted = TRUE,
-                          work_types = NULL, cursor = NULL, sort = NULL) {
-
+search_papers <- function(
+  query,
+  email,
+  api_key = NULL,
+  from_year = NULL,
+  to_year = NULL,
+  per_page = 100,
+  search_field = "default",
+  is_oa = FALSE,
+  min_citations = NULL,
+  has_abstract = TRUE,
+  exclude_retracted = TRUE,
+  work_types = NULL,
+  cursor = NULL,
+  sort = NULL
+) {
   # Build filter components
   filters <- character()
 
@@ -506,7 +542,9 @@ search_papers <- function(query, email, api_key = NULL,
     filters <- c(filters, "is_oa:true")
   }
   # Coerce min_citations — jsonlite may parse as list from filter JSON
-  if (is.list(min_citations)) min_citations <- if (length(min_citations) > 0) as.numeric(min_citations[[1]]) else NULL
+  if (is.list(min_citations)) {
+    min_citations <- if (length(min_citations) > 0) as.numeric(min_citations[[1]]) else NULL
+  }
   # Citation count filter
   if (!is.null(min_citations) && !is.na(min_citations) && min_citations > 0) {
     filters <- c(filters, paste0("cited_by_count:>", as.integer(min_citations) - 1))
@@ -549,21 +587,25 @@ search_papers <- function(query, email, api_key = NULL,
     req <- req |> req_url_query(search = query)
   }
 
-  req <- req |> req_url_query(
-    filter = filter_str,
-    per_page = per_page,
-    cursor = if (is.null(cursor)) "*" else cursor
-  )
+  req <- req |>
+    req_url_query(
+      filter = filter_str,
+      per_page = per_page,
+      cursor = if (is.null(cursor)) "*" else cursor
+    )
 
   if (!is.null(sort)) {
     req <- req |> req_url_query(sort = sort)
   }
 
-  body <- tryCatch({
-    perform_oa_request(req, con = NULL, operation = "search")
-  }, error = function(e) {
-    stop_api_error(e, "OpenAlex")
-  })
+  body <- tryCatch(
+    {
+      perform_oa_request(req, con = NULL, operation = "search")
+    },
+    error = function(e) {
+      stop_api_error(e, "OpenAlex")
+    }
+  )
 
   parse_search_response(body)
 }
@@ -579,10 +621,17 @@ search_papers <- function(query, email, api_key = NULL,
 #' @param exclude_retracted Exclude retracted papers (boolean)
 #' @param work_types Character vector of work types to include
 #' @return List with search and filter strings
-build_query_preview <- function(query, from_year = NULL, to_year = NULL,
-                                 search_field = "default", is_oa = FALSE,
-                                 min_citations = NULL, has_abstract = TRUE, exclude_retracted = TRUE,
-                                 work_types = NULL) {
+build_query_preview <- function(
+  query,
+  from_year = NULL,
+  to_year = NULL,
+  search_field = "default",
+  is_oa = FALSE,
+  min_citations = NULL,
+  has_abstract = TRUE,
+  exclude_retracted = TRUE,
+  work_types = NULL
+) {
   filters <- character()
 
   if (isTRUE(has_abstract)) {
@@ -601,7 +650,9 @@ build_query_preview <- function(query, from_year = NULL, to_year = NULL,
   }
 
   # Coerce min_citations — jsonlite may parse as list from filter JSON
-  if (is.list(min_citations)) min_citations <- if (length(min_citations) > 0) as.numeric(min_citations[[1]]) else NULL
+  if (is.list(min_citations)) {
+    min_citations <- if (length(min_citations) > 0) as.numeric(min_citations[[1]]) else NULL
+  }
   # Citation count filter
   if (!is.null(min_citations) && !is.na(min_citations) && min_citations > 0) {
     filters <- c(filters, paste0("cited_by_count:>", as.integer(min_citations) - 1))
@@ -701,13 +752,18 @@ get_paper <- function(paper_id, email, api_key = NULL) {
     req <- build_openalex_request(paste0("works/", URLencode(paper_id, reserved = TRUE)), email, api_key)
   }
 
-  body <- tryCatch({
-    perform_oa_request(req, con = NULL, operation = "fetch")
-  }, error = function(e) {
-    return(NULL)
-  })
+  body <- tryCatch(
+    {
+      perform_oa_request(req, con = NULL, operation = "fetch")
+    },
+    error = function(e) {
+      return(NULL)
+    }
+  )
 
-  if (is.null(body)) return(NULL)
+  if (is.null(body)) {
+    return(NULL)
+  }
 
   parse_openalex_work(body)
 }
@@ -763,15 +819,20 @@ get_citing_papers <- function(paper_id, email, api_key = NULL, per_page = 25) {
       per_page = per_page
     )
 
-  body <- tryCatch({
-    perform_oa_request(req, con = NULL, operation = "citing")
-  }, error = function(e) {
-    err <- classify_api_error(e, "OpenAlex")
-    message("OpenAlex API error in get_citing_papers: ", err$message, " (", err$details, ")")
-    return(NULL)
-  })
+  body <- tryCatch(
+    {
+      perform_oa_request(req, con = NULL, operation = "citing")
+    },
+    error = function(e) {
+      err <- classify_api_error(e, "OpenAlex")
+      message("OpenAlex API error in get_citing_papers: ", err$message, " (", err$details, ")")
+      return(NULL)
+    }
+  )
 
-  if (is.null(body) || is.null(body$results)) return(list())
+  if (is.null(body) || is.null(body$results)) {
+    return(list())
+  }
 
   results <- lapply(body$results, parse_openalex_work)
   attr(results, "total_count") <- body$meta$count %||% 0
@@ -796,15 +857,20 @@ get_cited_papers <- function(paper_id, email, api_key = NULL, per_page = 25) {
       per_page = per_page
     )
 
-  body <- tryCatch({
-    perform_oa_request(req, con = NULL, operation = "cited_by")
-  }, error = function(e) {
-    err <- classify_api_error(e, "OpenAlex")
-    message("OpenAlex API error in get_cited_papers: ", err$message, " (", err$details, ")")
-    return(NULL)
-  })
+  body <- tryCatch(
+    {
+      perform_oa_request(req, con = NULL, operation = "cited_by")
+    },
+    error = function(e) {
+      err <- classify_api_error(e, "OpenAlex")
+      message("OpenAlex API error in get_cited_papers: ", err$message, " (", err$details, ")")
+      return(NULL)
+    }
+  )
 
-  if (is.null(body) || is.null(body$results)) return(list())
+  if (is.null(body) || is.null(body$results)) {
+    return(list())
+  }
 
   results <- lapply(body$results, parse_openalex_work)
   attr(results, "total_count") <- body$meta$count %||% 0
@@ -829,15 +895,20 @@ get_related_papers <- function(paper_id, email, api_key = NULL, per_page = 25) {
       per_page = per_page
     )
 
-  body <- tryCatch({
-    perform_oa_request(req, con = NULL, operation = "related")
-  }, error = function(e) {
-    err <- classify_api_error(e, "OpenAlex")
-    message("OpenAlex API error in get_related_papers: ", err$message, " (", err$details, ")")
-    return(NULL)
-  })
+  body <- tryCatch(
+    {
+      perform_oa_request(req, con = NULL, operation = "related")
+    },
+    error = function(e) {
+      err <- classify_api_error(e, "OpenAlex")
+      message("OpenAlex API error in get_related_papers: ", err$message, " (", err$details, ")")
+      return(NULL)
+    }
+  )
 
-  if (is.null(body) || is.null(body$results)) return(list())
+  if (is.null(body) || is.null(body$results)) {
+    return(list())
+  }
 
   results <- lapply(body$results, parse_openalex_work)
   attr(results, "total_count") <- body$meta$count %||% 0
@@ -852,14 +923,17 @@ validate_openalex_email <- function(email) {
     return(list(valid = FALSE, error = "Invalid email format"))
   }
 
-  tryCatch({
-    req <- build_openalex_request("works", email) |>
-      req_url_query(per_page = 1)
-    perform_oa_request(req, con = NULL, operation = "validate")
-    list(valid = TRUE, error = NULL)
-  }, error = function(e) {
-    list(valid = FALSE, error = e$message)
-  })
+  tryCatch(
+    {
+      req <- build_openalex_request("works", email) |>
+        req_url_query(per_page = 1)
+      perform_oa_request(req, con = NULL, operation = "validate")
+      list(valid = TRUE, error = NULL)
+    },
+    error = function(e) {
+      list(valid = FALSE, error = e$message)
+    }
+  )
 }
 
 #' Parse a single OpenAlex topic object
@@ -885,7 +959,9 @@ parse_topic <- function(topic) {
   domain_name <- NA_character_
   if (!is.null(topic$domain)) {
     domain_id <- gsub("https://openalex.org/", "", topic$domain$id %||% "")
-    if (domain_id == "") domain_id <- NA_character_
+    if (domain_id == "") {
+      domain_id <- NA_character_
+    }
     domain_name <- topic$domain$display_name %||% NA_character_
   }
 
@@ -894,7 +970,9 @@ parse_topic <- function(topic) {
   field_name <- NA_character_
   if (!is.null(topic$field)) {
     field_id <- gsub("https://openalex.org/", "", topic$field$id %||% "")
-    if (field_id == "") field_id <- NA_character_
+    if (field_id == "") {
+      field_id <- NA_character_
+    }
     field_name <- topic$field$display_name %||% NA_character_
   }
 
@@ -903,7 +981,9 @@ parse_topic <- function(topic) {
   subfield_name <- NA_character_
   if (!is.null(topic$subfield)) {
     subfield_id <- gsub("https://openalex.org/", "", topic$subfield$id %||% "")
-    if (subfield_id == "") subfield_id <- NA_character_
+    if (subfield_id == "") {
+      subfield_id <- NA_character_
+    }
     subfield_name <- topic$subfield$display_name %||% NA_character_
   }
 
@@ -947,11 +1027,14 @@ fetch_all_topics <- function(email, api_key = NULL, per_page = 100) {
       )
 
     # Perform request with error handling
-    body <- tryCatch({
-      perform_oa_request(req, con = NULL, operation = "topics")
-    }, error = function(e) {
-      stop_api_error(e, "OpenAlex")
-    })
+    body <- tryCatch(
+      {
+        perform_oa_request(req, con = NULL, operation = "topics")
+      },
+      error = function(e) {
+        stop_api_error(e, "OpenAlex")
+      }
+    )
 
     # Check if we have results
     if (is.null(body$results) || length(body$results) == 0) {
@@ -1011,7 +1094,9 @@ fetch_all_topics <- function(email, api_key = NULL, per_page = 100) {
 #' @param batch_size Maximum DOIs per chunk (default 50)
 #' @return List of character vectors
 chunk_dois <- function(dois, batch_size = 50) {
-  if (length(dois) == 0) return(list())
+  if (length(dois) == 0) {
+    return(list())
+  }
   split(dois, ceiling(seq_along(dois) / batch_size))
 }
 
@@ -1028,9 +1113,13 @@ build_batch_filter <- function(dois) {
 #' @return List with $found (works) and $not_found (error entries)
 match_results_to_dois <- function(works, input_dois) {
   # Extract bare DOIs from returned works (OpenAlex returns https://doi.org/ prefix)
-  found_dois <- vapply(works, function(w) {
-    tolower(gsub("^https://doi.org/", "", w$doi %||% ""))
-  }, character(1))
+  found_dois <- vapply(
+    works,
+    function(w) {
+      tolower(gsub("^https://doi.org/", "", w$doi %||% ""))
+    },
+    character(1)
+  )
 
   input_lower <- tolower(input_dois)
   matched <- input_lower %in% found_dois
@@ -1056,7 +1145,7 @@ fetch_single_batch <- function(dois, email, api_key = NULL, parse = TRUE) {
     httr2::req_retry(
       max_tries = 3,
       is_transient = function(resp) httr2::resp_status(resp) == 429,
-      backoff = function(tries) 2^(tries - 1)  # 1s, 2s, 4s
+      backoff = function(tries) 2^(tries - 1) # 1s, 2s, 4s
     )
 
   body <- perform_oa_request(req, con = NULL, operation = "batch_fetch")
@@ -1089,19 +1178,35 @@ fetch_single_batch <- function(dois, email, api_key = NULL, parse = TRUE) {
 #' @param progress_callback Optional function(batch_current, batch_total, found_so_far, not_found_so_far)
 #' @param log_file Optional path for persistent log file
 #' @return List with $papers (list of work objects) and $errors (list of error entries)
-batch_fetch_papers <- function(dois, email, api_key = NULL,
-                                batch_size = 50, delay = 0.1,
-                                parse = TRUE, progress_callback = NULL,
-                                log_file = NULL) {
+batch_fetch_papers <- function(
+  dois,
+  email,
+  api_key = NULL,
+  batch_size = 50,
+  delay = 0.1,
+  parse = TRUE,
+  progress_callback = NULL,
+  log_file = NULL
+) {
   stopifnot(is.character(dois), length(dois) > 0)
   stopifnot(batch_size > 0, batch_size <= 50)
 
   # Initialize log file if requested
   if (!is.null(log_file)) {
     dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
-    cat(paste0("[", Sys.time(), "] batch_fetch_papers started: ", length(dois), " DOIs in ",
-               ceiling(length(dois) / batch_size), " batches\n"),
-        file = log_file, append = TRUE)
+    cat(
+      paste0(
+        "[",
+        Sys.time(),
+        "] batch_fetch_papers started: ",
+        length(dois),
+        " DOIs in ",
+        ceiling(length(dois) / batch_size),
+        " batches\n"
+      ),
+      file = log_file,
+      append = TRUE
+    )
   }
 
   # Initialize collectors
@@ -1120,33 +1225,48 @@ batch_fetch_papers <- function(dois, email, api_key = NULL,
       cat(paste0("[", Sys.time(), "] ", batch_msg, "\n"), file = log_file, append = TRUE)
     }
 
-    batch_result <- tryCatch({
-      fetch_single_batch(batch_dois, email, api_key, parse)
-    }, error = function(e) {
-      err_msg <- conditionMessage(e)
+    batch_result <- tryCatch(
+      {
+        fetch_single_batch(batch_dois, email, api_key, parse)
+      },
+      error = function(e) {
+        err_msg <- conditionMessage(e)
 
-      # Determine error category
-      reason <- if (grepl("429|rate.limit", err_msg, ignore.case = TRUE)) {
-        "rate_limited"
-      } else {
-        "api_error"
+        # Determine error category
+        reason <- if (grepl("429|rate.limit", err_msg, ignore.case = TRUE)) {
+          "rate_limited"
+        } else {
+          "api_error"
+        }
+
+        error_entries <- lapply(batch_dois, function(d) {
+          list(doi = d, reason = reason, details = err_msg)
+        })
+
+        list(found = list(), not_found = error_entries)
       }
-
-      error_entries <- lapply(batch_dois, function(d) {
-        list(doi = d, reason = reason, details = err_msg)
-      })
-
-      list(found = list(), not_found = error_entries)
-    })
+    )
 
     all_papers <- c(all_papers, batch_result$found)
     all_errors <- c(all_errors, batch_result$not_found)
 
     # Log result
     if (!is.null(log_file)) {
-      cat(paste0("[", Sys.time(), "] Batch ", i, ": found=", length(batch_result$found),
-                 " not_found=", length(batch_result$not_found), "\n"),
-          file = log_file, append = TRUE)
+      cat(
+        paste0(
+          "[",
+          Sys.time(),
+          "] Batch ",
+          i,
+          ": found=",
+          length(batch_result$found),
+          " not_found=",
+          length(batch_result$not_found),
+          "\n"
+        ),
+        file = log_file,
+        append = TRUE
+      )
     }
 
     # Progress callback
@@ -1182,9 +1302,19 @@ batch_fetch_papers <- function(dois, email, api_key = NULL,
 
   # Final log
   if (!is.null(log_file)) {
-    cat(paste0("[", Sys.time(), "] batch_fetch_papers complete: ",
-               length(all_papers), " papers, ", length(all_errors), " errors\n"),
-        file = log_file, append = TRUE)
+    cat(
+      paste0(
+        "[",
+        Sys.time(),
+        "] batch_fetch_papers complete: ",
+        length(all_papers),
+        " papers, ",
+        length(all_errors),
+        " errors\n"
+      ),
+      file = log_file,
+      append = TRUE
+    )
   }
 
   list(papers = all_papers, errors = all_errors)

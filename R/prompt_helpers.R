@@ -112,8 +112,7 @@ PROMPT_DEFAULTS <- list(
 
 PRESET_GROUPS <- list(
   Quick = c("summarize", "keypoints", "studyguide", "outline"),
-  Deep  = c("overview", "conclusions", "research_questions",
-            "lit_review", "methodology", "gap_analysis", "slides")
+  Deep = c("overview", "conclusions", "research_questions", "lit_review", "methodology", "gap_analysis", "slides")
 )
 
 # ---------------------------------------------------------------------------
@@ -121,17 +120,17 @@ PRESET_GROUPS <- list(
 # ---------------------------------------------------------------------------
 
 PRESET_DISPLAY_NAMES <- c(
-  summarize          = "Summarize",
-  keypoints          = "Key Points",
-  studyguide         = "Study Guide",
-  outline            = "Outline",
-  overview           = "Overview",
-  conclusions        = "Conclusions",
+  summarize = "Summarize",
+  keypoints = "Key Points",
+  studyguide = "Study Guide",
+  outline = "Outline",
+  overview = "Overview",
+  conclusions = "Conclusions",
   research_questions = "Research Questions",
-  lit_review         = "Literature Review",
-  methodology        = "Methodology Extractor",
-  gap_analysis       = "Gap Analysis",
-  slides             = "Slides"
+  lit_review = "Literature Review",
+  methodology = "Methodology Extractor",
+  gap_analysis = "Gap Analysis",
+  slides = "Slides"
 )
 
 # ---------------------------------------------------------------------------
@@ -164,7 +163,9 @@ get_prompt_version <- function(con, preset_slug, version_date) {
     "SELECT prompt_text FROM prompt_versions WHERE preset_slug = ? AND version_date = ?",
     params = list(preset_slug, version_date)
   )
-  if (nrow(result) == 0) return(NULL)
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result$prompt_text[[1]]
 }
 
@@ -179,7 +180,9 @@ get_active_prompt <- function(con, preset_slug) {
     "SELECT prompt_text FROM prompt_versions WHERE preset_slug = ? ORDER BY version_date DESC LIMIT 1",
     params = list(preset_slug)
   )
-  if (nrow(result) == 0) return(NULL)
+  if (nrow(result) == 0) {
+    return(NULL)
+  }
   result$prompt_text[[1]]
 }
 
@@ -192,16 +195,19 @@ get_active_prompt <- function(con, preset_slug) {
 #' @param prompt_text Character. The custom prompt text to save.
 #' @return invisible(TRUE)
 save_prompt_version <- function(con, preset_slug, prompt_text) {
-  tryCatch({
-    DBI::dbExecute(
-      con,
-      "INSERT OR REPLACE INTO prompt_versions (preset_slug, version_date, prompt_text) VALUES (?, ?, ?)",
-      params = list(preset_slug, as.character(Sys.Date()), prompt_text)
-    )
-    invisible(TRUE)
-  }, error = function(e) {
-    stop(sprintf("Failed to save prompt version: %s", e$message), call. = FALSE)
-  })
+  tryCatch(
+    {
+      DBI::dbExecute(
+        con,
+        "INSERT OR REPLACE INTO prompt_versions (preset_slug, version_date, prompt_text) VALUES (?, ?, ?)",
+        params = list(preset_slug, as.character(Sys.Date()), prompt_text)
+      )
+      invisible(TRUE)
+    },
+    error = function(e) {
+      stop(sprintf("Failed to save prompt version: %s", e$message), call. = FALSE)
+    }
+  )
 }
 
 #' Delete all custom versions for a preset slug (reset to hardcoded default)
@@ -210,16 +216,19 @@ save_prompt_version <- function(con, preset_slug, prompt_text) {
 #' @param preset_slug Character. Preset slug.
 #' @return invisible(TRUE)
 reset_prompt_to_default <- function(con, preset_slug) {
-  tryCatch({
-    DBI::dbExecute(
-      con,
-      "DELETE FROM prompt_versions WHERE preset_slug = ?",
-      params = list(preset_slug)
-    )
-    invisible(TRUE)
-  }, error = function(e) {
-    stop(sprintf("Failed to reset prompt: %s", e$message), call. = FALSE)
-  })
+  tryCatch(
+    {
+      DBI::dbExecute(
+        con,
+        "DELETE FROM prompt_versions WHERE preset_slug = ?",
+        params = list(preset_slug)
+      )
+      invisible(TRUE)
+    },
+    error = function(e) {
+      stop(sprintf("Failed to reset prompt: %s", e$message), call. = FALSE)
+    }
+  )
 }
 
 #' Get the effective prompt for a preset slug
@@ -232,9 +241,13 @@ reset_prompt_to_default <- function(con, preset_slug) {
 #' @return Character string.
 get_effective_prompt <- function(con, preset_slug) {
   active <- get_active_prompt(con, preset_slug)
-  if (!is.null(active)) return(active)
+  if (!is.null(active)) {
+    return(active)
+  }
   default <- PROMPT_DEFAULTS[[preset_slug]]
-  if (!is.null(default)) return(default)
+  if (!is.null(default)) {
+    return(default)
+  }
   warning(sprintf("Unknown preset slug: '%s'", preset_slug))
   ""
 }

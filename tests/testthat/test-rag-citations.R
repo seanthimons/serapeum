@@ -217,5 +217,5 @@ test_that("build_context handles multiple chunks with separator", {
   result <- build_context(chunks)
   expect_match(result, "Smith \\(2020\\)")
   expect_match(result, "Jones \\(2022\\)")
-  expect_match(result, "---")  # separator between chunks
+  expect_match(result, "---") # separator between chunks
 })

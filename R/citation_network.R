@@ -4,7 +4,9 @@
 format_authors_display <- function(authors_list) {
   authors <- as.character(unlist(authors_list))
   authors <- authors[nzchar(authors)]
-  if (length(authors) == 0) return("Unknown")
+  if (length(authors) == 0) {
+    return("Unknown")
+  }
   if (length(authors) > 3) {
     paste(paste(authors[1:3], collapse = ", "), "et al.")
   } else {
@@ -27,26 +29,34 @@ format_authors_display <- function(authors_list) {
 #' @param progress_callback Optional function(message, fraction) for progress updates
 #' @param interrupt_flag Optional path to interrupt flag file for cancellation
 #' @return List with nodes (data.frame) and edges (data.frame), or partial results on error
-fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
-                                     direction = "both", depth = 2,
-                                     node_limit = 100, progress_callback = NULL,
-                                     interrupt_flag = NULL,
-                                     progress_file = NULL) {
-
+fetch_citation_network <- function(
+  seed_paper_id,
+  email,
+  api_key = NULL,
+  direction = "both",
+  depth = 2,
+  node_limit = 100,
+  progress_callback = NULL,
+  interrupt_flag = NULL,
+  progress_file = NULL
+) {
   # Ensure W prefix
   if (!grepl("^W", seed_paper_id)) {
     seed_paper_id <- paste0("W", seed_paper_id)
   }
 
   # Initialize data structures
-  visited <- character()  # Cycle detection
-  nodes_list <- list()    # Will accumulate node data
-  edges_list <- list()    # Will accumulate edge data
+  visited <- character() # Cycle detection
+  nodes_list <- list() # Will accumulate node data
+  edges_list <- list() # Will accumulate edge data
 
   # Fetch seed paper metadata
-  seed_paper <- tryCatch({
-    get_paper(seed_paper_id, email, api_key)
-  }, error = function(e) NULL)
+  seed_paper <- tryCatch(
+    {
+      get_paper(seed_paper_id, email, api_key)
+    },
+    error = function(e) NULL
+  )
 
   if (is.null(seed_paper)) {
     return(list(
@@ -70,7 +80,7 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
   }
 
   # Track referenced_works for cross-link discovery
-  refs_map <- list()  # paper_id -> character vector of referenced work IDs
+  refs_map <- list() # paper_id -> character vector of referenced work IDs
 
   # Add seed node
   refs_map[[seed_paper_id]] <- seed_paper$referenced_works %||% character()
@@ -96,7 +106,9 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
 
   # BFS traversal
   for (hop in seq_len(depth)) {
-    if (length(current_frontier) == 0) break
+    if (length(current_frontier) == 0) {
+      break
+    }
 
     # Check for interrupt at start of each BFS hop
     if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
@@ -139,16 +151,28 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
     frontier_size <- length(current_frontier)
 
     # Write hop-start progress
-    write_progress(progress_file, hop, depth, 0, frontier_size,
-                   sprintf("Hop %d of %d: fetching %d papers...", hop, depth, frontier_size))
+    write_progress(
+      progress_file,
+      hop,
+      depth,
+      0,
+      frontier_size,
+      sprintf("Hop %d of %d: fetching %d papers...", hop, depth, frontier_size)
+    )
 
     # For each paper in current frontier, fetch its citations
     for (fi in seq_along(current_frontier)) {
       frontier_paper <- current_frontier[fi]
 
       # Write per-paper progress
-      write_progress(progress_file, hop, depth, fi, frontier_size,
-                     sprintf("Hop %d of %d \u2014 paper %d of %d", hop, depth, fi, frontier_size))
+      write_progress(
+        progress_file,
+        hop,
+        depth,
+        fi,
+        frontier_size,
+        sprintf("Hop %d of %d \u2014 paper %d of %d", hop, depth, fi, frontier_size)
+      )
 
       # Check for interrupt at each frontier paper
       if (!is.null(interrupt_flag) && check_interrupt(interrupt_flag)) {
@@ -190,21 +214,27 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
       cited_papers <- list()
 
       if (direction %in% c("forward", "both")) {
-        citing_papers <- tryCatch({
-          get_citing_papers(frontier_paper, email, api_key, per_page = 200)
-        }, error = function(e) {
-          message("Warning: Failed to fetch citing papers for ", frontier_paper, ": ", e$message)
-          list()
-        })
+        citing_papers <- tryCatch(
+          {
+            get_citing_papers(frontier_paper, email, api_key, per_page = 200)
+          },
+          error = function(e) {
+            message("Warning: Failed to fetch citing papers for ", frontier_paper, ": ", e$message)
+            list()
+          }
+        )
       }
 
       if (direction %in% c("backward", "both")) {
-        cited_papers <- tryCatch({
-          get_cited_papers(frontier_paper, email, api_key, per_page = 200)
-        }, error = function(e) {
-          message("Warning: Failed to fetch cited papers for ", frontier_paper, ": ", e$message)
-          list()
-        })
+        cited_papers <- tryCatch(
+          {
+            get_cited_papers(frontier_paper, email, api_key, per_page = 200)
+          },
+          error = function(e) {
+            message("Warning: Failed to fetch cited papers for ", frontier_paper, ": ", e$message)
+            list()
+          }
+        )
       }
 
       # Combine results
@@ -241,7 +271,9 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
         }
 
         # Skip node creation and frontier expansion if already visited
-        if (paper_id %in% visited) next
+        if (paper_id %in% visited) {
+          next
+        }
 
         # Add to visited set
         visited <- c(visited, paper_id)
@@ -270,15 +302,19 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
 
     # Progress update
     if (!is.null(progress_callback)) {
-      progress_callback(paste("Hop", hop, "complete:", length(next_frontier), "papers found"),
-                         0.1 + (hop / depth) * 0.7)
+      progress_callback(
+        paste("Hop", hop, "complete:", length(next_frontier), "papers found"),
+        0.1 + (hop / depth) * 0.7
+      )
     }
 
     # Prune frontier if we exceed node limit
     if (length(nodes_list) > node_limit) {
       # Sort all non-seed nodes by citation count
       node_citations <- sapply(nodes_list, function(n) {
-        if (isTRUE(n$is_seed)) return(Inf)  # Keep seed
+        if (isTRUE(n$is_seed)) {
+          return(Inf)
+        } # Keep seed
         n$cited_by_count
       })
 
@@ -290,9 +326,12 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
       nodes_list <- nodes_list[top_paper_ids]
 
       # Filter edges (keep only edges where both nodes are in top set)
-      edges_list <- Filter(function(e) {
-        e$from_paper_id %in% top_paper_ids && e$to_paper_id %in% top_paper_ids
-      }, edges_list)
+      edges_list <- Filter(
+        function(e) {
+          e$from_paper_id %in% top_paper_ids && e$to_paper_id %in% top_paper_ids
+        },
+        edges_list
+      )
 
       # Update next frontier to only include kept nodes
       next_frontier <- intersect(next_frontier, top_paper_ids)
@@ -317,7 +356,9 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
   all_paper_ids <- names(nodes_list)
   for (pid in all_paper_ids) {
     refs <- refs_map[[pid]]
-    if (length(refs) == 0) next
+    if (length(refs) == 0) {
+      next
+    }
     # Find which referenced works are in our graph
     # OpenAlex referenced_works are full URLs like "https://openalex.org/W123"
     # Normalize to just the W-id
@@ -372,11 +413,16 @@ fetch_citation_network <- function(seed_paper_id, email, api_key = NULL,
 #' @param interrupt_flag Optional path to interrupt flag file
 #' @param progress_file Optional path to progress file
 #' @return List with nodes (data.frame with is_overlap column) and edges (data.frame)
-fetch_multi_seed_citation_network <- function(seed_paper_ids, email, api_key = NULL,
-                                               direction = "both", depth = 2,
-                                               node_limit_per_seed = 100,
-                                               interrupt_flag = NULL,
-                                               progress_file = NULL) {
+fetch_multi_seed_citation_network <- function(
+  seed_paper_ids,
+  email,
+  api_key = NULL,
+  direction = "both",
+  depth = 2,
+  node_limit_per_seed = 100,
+  interrupt_flag = NULL,
+  progress_file = NULL
+) {
   # Handle single-seed case: delegate to existing function for backward compatibility
   if (length(seed_paper_ids) == 1) {
     result <- fetch_citation_network(
@@ -502,8 +548,10 @@ fetch_multi_seed_citation_network <- function(seed_paper_ids, email, api_key = N
   # Community labels: use primary seed origin for each paper
   merged_nodes$community <- sapply(merged_nodes$paper_id, function(pid) {
     seeds <- paper_seed_map[[pid]]
-    if (length(seeds) == 0) return(NA_character_)
-    seeds[1]  # Primary seed (first seed that discovered this paper)
+    if (length(seeds) == 0) {
+      return(NA_character_)
+    }
+    seeds[1] # Primary seed (first seed that discovered this paper)
   })
 
   list(
@@ -575,8 +623,12 @@ map_year_to_color <- function(years, palette = "viridis") {
 compute_node_sizes <- function(cited_by_counts) {
   n <- length(cited_by_counts)
 
-  if (n == 0) return(numeric(0))
-  if (n == 1) return(30)
+  if (n == 0) {
+    return(numeric(0))
+  }
+  if (n == 1) {
+    return(30)
+  }
 
   # Cube-root transform: better spread than log1p for power-law data.
   # cbrt(100)=4.6, cbrt(1000)=10, cbrt(15000)=24.7
@@ -584,7 +636,7 @@ compute_node_sizes <- function(cited_by_counts) {
   # (log1p only gives 1.4x — high-citation nodes look the same)
   safe_values <- pmax(cited_by_counts, 0, na.rm = TRUE)
   safe_values[is.na(safe_values)] <- 0
-  transformed <- safe_values^(1/3)
+  transformed <- safe_values^(1 / 3)
 
   count_range <- range(transformed, na.rm = TRUE)
   if (count_range[2] - count_range[1] == 0) {
@@ -603,7 +655,8 @@ compute_node_sizes <- function(cited_by_counts) {
 #' @param size_by Sizing mode: "citations", "age_weighted", "fwci", or "connectivity"
 #' @return Numeric vector of metric values
 get_sizing_metric <- function(nodes_df, size_by = "citations") {
-  switch(size_by,
+  switch(
+    size_by,
     "age_weighted" = {
       current_year <- as.integer(format(Sys.Date(), "%Y"))
       age <- current_year - nodes_df$year + 1L
@@ -632,8 +685,7 @@ get_sizing_metric <- function(nodes_df, size_by = "citations") {
 #' @param seed_paper_id OpenAlex Work ID of seed paper
 #' @param size_by Sizing mode: "citations", "age_weighted", "fwci", or "connectivity"
 #' @return List with nodes and edges data frames ready for visNetwork
-build_network_data <- function(nodes_df, edges_df, palette = "viridis",
-                               seed_paper_id = NULL, size_by = "citations") {
+build_network_data <- function(nodes_df, edges_df, palette = "viridis", seed_paper_id = NULL, size_by = "citations") {
   if (nrow(nodes_df) == 0) {
     return(list(nodes = nodes_df, edges = edges_df))
   }
@@ -647,16 +699,20 @@ build_network_data <- function(nodes_df, edges_df, palette = "viridis",
   if (size_by == "connectivity" && nrow(edges_df) > 0) {
     from_counts <- table(edges_df$from_paper_id)
     to_counts <- table(edges_df$to_paper_id)
-    nodes_df$connectivity <- vapply(nodes_df$paper_id, function(pid) {
-      fc <- from_counts[pid]
-      tc <- to_counts[pid]
-      as.integer(ifelse(is.na(fc), 0L, fc)) + as.integer(ifelse(is.na(tc), 0L, tc))
-    }, integer(1))
+    nodes_df$connectivity <- vapply(
+      nodes_df$paper_id,
+      function(pid) {
+        fc <- from_counts[pid]
+        tc <- to_counts[pid]
+        as.integer(ifelse(is.na(fc), 0L, fc)) + as.integer(ifelse(is.na(tc), 0L, tc))
+      },
+      integer(1)
+    )
   }
 
   # Add visNetwork columns
   nodes_df$id <- nodes_df$paper_id
-  nodes_df$label <- NA  # No labels by default (show on hover)
+  nodes_df$label <- NA # No labels by default (show on hover)
   nodes_df$value <- compute_node_sizes(get_sizing_metric(nodes_df, size_by))
 
   # Handle missing is_overlap column (old saved networks)
@@ -695,7 +751,9 @@ build_network_data <- function(nodes_df, edges_df, palette = "viridis",
   has_html <- grepl("<b>", nodes_df$paper_title, fixed = TRUE)
   if (any(has_html)) {
     nodes_df$paper_title[has_html] <- sub(
-      ".*?<b>(.*?)</b>.*", "\\1", nodes_df$paper_title[has_html]
+      ".*?<b>(.*?)</b>.*",
+      "\\1",
+      nodes_df$paper_title[has_html]
     )
   }
 
@@ -732,18 +790,18 @@ build_network_data <- function(nodes_df, edges_df, palette = "viridis",
     edges_df <- edges_df[edges_df$from_paper_id != edges_df$to_paper_id, ]
     edges_df$from <- edges_df$from_paper_id
     edges_df$to <- edges_df$to_paper_id
-    edges_df$arrows <- "to"  # Directional arrows
+    edges_df$arrows <- "to" # Directional arrows
 
     # Community-aware edge classification for cluster separation
     # Skip if community column is missing or entirely NA (e.g., old saved networks)
-    has_community <- !is.null(nodes_df$community) && any(!is.na(nodes_df$community))
+    has_community <- !is.null(nodes_df$community) && !all(is.na(nodes_df$community))
     if (has_community && nrow(edges_df) > 0) {
       node_community <- setNames(nodes_df$community, nodes_df$id)
       from_comm <- node_community[edges_df$from]
       to_comm <- node_community[edges_df$to]
 
       is_inter <- from_comm != to_comm
-      is_inter[is.na(is_inter)] <- TRUE  # Unknown community = treat as inter-cluster
+      is_inter[is.na(is_inter)] <- TRUE # Unknown community = treat as inter-cluster
 
       # Flag for inter-cluster (actual spring length set in module where density scaling is known)
       edges_df$is_inter_cluster <- is_inter

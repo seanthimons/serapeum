@@ -3,7 +3,6 @@
 # Tests the full flow: providers DB → provider_from_config → LLM calls → cost estimation
 # Requires LM Studio running on localhost:1234 with a chat + embedding model loaded.
 
-
 source_app("db_migrations.R")
 source_app("db.R")
 source_app("config.R")
@@ -17,11 +16,14 @@ EMBED_MODEL <- "text-embedding-nomic-embed-text-v1.5"
 
 # Helper: check if LM Studio is reachable
 lm_studio_available <- function() {
-  tryCatch({
-    cfg <- create_provider_config("LM Studio", LM_STUDIO_URL)
-    health <- provider_check_health(cfg, timeout = 2)
-    isTRUE(health$alive)
-  }, error = function(e) FALSE)
+  tryCatch(
+    {
+      cfg <- create_provider_config("LM Studio", LM_STUDIO_URL)
+      health <- provider_check_health(cfg, timeout = 2)
+      isTRUE(health$alive)
+    },
+    error = function(e) FALSE
+  )
 }
 
 # Helper: set up DB with LM Studio as default provider
@@ -33,20 +35,21 @@ setup_local_provider_db <- function() {
   # Create providers table if migrations didn't
   has_table <- tryCatch(DBI::dbExistsTable(con, "providers"), error = function(e) FALSE)
   if (!has_table) {
-    DBI::dbExecute(con, "
+    DBI::dbExecute(
+      con,
+      "
       CREATE TABLE providers (
         id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL, base_url VARCHAR NOT NULL,
         api_key VARCHAR, provider_type VARCHAR NOT NULL DEFAULT 'openai-compatible',
         timeout_chat INTEGER DEFAULT 300, timeout_embed INTEGER DEFAULT 600,
         is_default BOOLEAN DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
-    ")
+    "
+    )
   }
 
   # Insert LM Studio as default provider (no API key!)
-  save_provider(con, "lmstudio-local", "LM Studio",
-                LM_STUDIO_URL,
-                provider_type = "openai-compatible")
+  save_provider(con, "lmstudio-local", "LM Studio", LM_STUDIO_URL, provider_type = "openai-compatible")
   # Mark as default (save_provider doesn't expose is_default)
   DBI::dbExecute(con, "UPDATE providers SET is_default = TRUE WHERE id = 'lmstudio-local'")
 
@@ -114,9 +117,13 @@ test_that("provider_chat_completion works with local LM Studio", {
 
   provider <- create_provider_config("LM Studio", LM_STUDIO_URL, api_key = NULL)
 
-  result <- provider_chat_completion(provider, CHAT_MODEL, list(
-    list(role = "user", content = "Reply with exactly: OK")
-  ))
+  result <- provider_chat_completion(
+    provider,
+    CHAT_MODEL,
+    list(
+      list(role = "user", content = "Reply with exactly: OK")
+    )
+  )
 
   expect_true(!is.null(result$content))
   expect_true(nchar(result$content) > 0)
@@ -155,25 +162,35 @@ test_that("local provider chat completion logs $0 cost", {
   provider <- provider_from_config(config, con)
 
   # Make a real chat call
-  result <- provider_chat_completion(provider, CHAT_MODEL, list(
-    list(role = "user", content = "Say hello")
-  ))
+  result <- provider_chat_completion(
+    provider,
+    CHAT_MODEL,
+    list(
+      list(role = "user", content = "Say hello")
+    )
+  )
 
   # Estimate cost — should be $0 for local
-  cost <- estimate_cost(CHAT_MODEL,
-                        result$usage$prompt_tokens,
-                        result$usage$completion_tokens,
-                        is_local = is_local_provider(provider))
+  cost <- estimate_cost(
+    CHAT_MODEL,
+    result$usage$prompt_tokens,
+    result$usage$completion_tokens,
+    is_local = is_local_provider(provider)
+  )
 
   expect_equal(cost, 0.0)
 
   # Log it
-  log_cost(con, "chat", CHAT_MODEL,
-           result$usage$prompt_tokens,
-           result$usage$completion_tokens,
-           estimated_cost = cost,
-           session_id = "test-session",
-           duration_ms = result$duration_ms)
+  log_cost(
+    con,
+    "chat",
+    CHAT_MODEL,
+    result$usage$prompt_tokens,
+    result$usage$completion_tokens,
+    estimated_cost = cost,
+    session_id = "test-session",
+    duration_ms = result$duration_ms
+  )
 
   # Verify logged record
   costs <- get_session_costs(con, "test-session")

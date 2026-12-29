@@ -18,21 +18,21 @@ suppressPackageStartupMessages({
 #' @return Named list of config values
 extraction_config <- function() {
   list(
-    render_dpi        = 150,   # 150 DPI is fast; 300 DPI is 4x slower
-    min_width         = 50,
-    min_height        = 50,
-    min_area_frac     = 0.02,
-    header_zone       = 0.08,
-    footer_zone       = 0.08,
-    min_gap_frac      = 0.10,
-    max_text_coverage = 0.92,  # pages below this are figure candidates
-    min_gap_frac_hint = 0.05,  # relaxed gap threshold for caption-hinted pages
-    sparse_text_max_boxes = 400,  # pages with fewer boxes + low coverage → figure candidates
-    min_file_size     = 1000,  # bytes — smaller PNGs are likely artifacts
-    min_caption_chars = 50,    # captions shorter than this flagged as "short"
-    max_caption_chars = 500,   # truncate captions beyond this
-    max_cont_lines    = 5,     # max continuation lines for caption extraction
-    caption_patterns  = c(
+    render_dpi = 150, # 150 DPI is fast; 300 DPI is 4x slower
+    min_width = 50,
+    min_height = 50,
+    min_area_frac = 0.02,
+    header_zone = 0.08,
+    footer_zone = 0.08,
+    min_gap_frac = 0.10,
+    max_text_coverage = 0.92, # pages below this are figure candidates
+    min_gap_frac_hint = 0.05, # relaxed gap threshold for caption-hinted pages
+    sparse_text_max_boxes = 400, # pages with fewer boxes + low coverage → figure candidates
+    min_file_size = 1000, # bytes — smaller PNGs are likely artifacts
+    min_caption_chars = 50, # captions shorter than this flagged as "short"
+    max_caption_chars = 500, # truncate captions beyond this
+    max_cont_lines = 5, # max continuation lines for caption extraction
+    caption_patterns = c(
       "^Fig(ure)?[\\\\.]?\\s*\\d",
       "^Table\\s+\\d",
       "^Scheme\\s+\\d",
@@ -73,8 +73,7 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
   # Back-matter detection
   backmatter_page <- detect_backmatter(text_data, n_pages)
   if (backmatter_page <= n_pages) {
-    message(sprintf("[backmatter] Detected at page %d — skipping pages %d+",
-                    backmatter_page, backmatter_page))
+    message(sprintf("[backmatter] Detected at page %d — skipping pages %d+", backmatter_page, backmatter_page))
   }
 
   # Pre-scan: identify which pages to render
@@ -86,8 +85,7 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
 
   skipped <- n_pages - length(scan$pages)
   if (skipped > 0) {
-    message(sprintf("[extract] Skipping %d text-only pages, rendering %d candidates",
-                    skipped, length(scan$pages)))
+    message(sprintf("[extract] Skipping %d text-only pages, rendering %d candidates", skipped, length(scan$pages)))
   }
 
   # Render and crop
@@ -108,15 +106,19 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
     if (is.null(page_text) || nrow(page_text) == 0) {
       png_bytes <- to_png_bytes(img)
       all_figures[[length(all_figures) + 1]] <- figure_row(
-        page = page_num, figure_index = 1L, image_data = png_bytes,
-        width = page_w, height = page_h, method = "render_full_page"
+        page = page_num,
+        figure_index = 1L,
+        image_data = png_bytes,
+        width = page_w,
+        height = page_h,
+        method = "render_full_page"
       )
       next
     }
 
     # Scale text coordinates to pixel space
     scale_factor <- config$render_dpi / 72
-    text_tops    <- page_text$y * scale_factor
+    text_tops <- page_text$y * scale_factor
     text_bottoms <- (page_text$y + page_text$height) * scale_factor
 
     occupancy <- rep(FALSE, page_h)
@@ -138,21 +140,28 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
     header_cutoff <- page_h * config$header_zone
     footer_cutoff <- page_h * (1 - config$footer_zone)
 
-    good_gaps <- Filter(function(g) {
-      gap_height <- g$end - g$start
-      gap_center <- (g$start + g$end) / 2
-      gap_height >= min_gap_px &&
-        gap_center > header_cutoff &&
-        gap_center < footer_cutoff
-    }, gaps)
+    good_gaps <- Filter(
+      function(g) {
+        gap_height <- g$end - g$start
+        gap_center <- (g$start + g$end) / 2
+        gap_height >= min_gap_px &&
+          gap_center > header_cutoff &&
+          gap_center < footer_cutoff
+      },
+      gaps
+    )
 
     # No croppable gaps — save full page if heuristic-flagged
     if (length(good_gaps) == 0) {
       if (reason %in% c("caption_hint", "caption+coverage", "sparse_text")) {
         png_bytes <- to_png_bytes(img)
         all_figures[[length(all_figures) + 1]] <- figure_row(
-          page = page_num, figure_index = 1L, image_data = png_bytes,
-          width = page_w, height = page_h, method = "render_caption_hint"
+          page = page_num,
+          figure_index = 1L,
+          image_data = png_bytes,
+          width = page_w,
+          height = page_h,
+          method = "render_caption_hint"
         )
       }
       next
@@ -166,15 +175,23 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
       crop_h <- y2 - y1 + 1L
       crop_w <- page_w
 
-      if (crop_w < config$min_width || crop_h < config$min_height) next
+      if (crop_w < config$min_width || crop_h < config$min_height) {
+        next
+      }
 
       cropped <- img[y1:y2, , 1:3, drop = FALSE]
-      if (is_mostly_blank(cropped)) next
+      if (is_mostly_blank(cropped)) {
+        next
+      }
 
       png_bytes <- to_png_bytes(cropped)
       all_figures[[length(all_figures) + 1]] <- figure_row(
-        page = page_num, figure_index = gi, image_data = png_bytes,
-        width = crop_w, height = crop_h, method = "render_crop"
+        page = page_num,
+        figure_index = gi,
+        image_data = png_bytes,
+        width = crop_w,
+        height = crop_h,
+        method = "render_crop"
       )
     }
   }
@@ -206,7 +223,8 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
 
   # Flag caption quality
   result$caption_quality <- ifelse(
-    is.na(result$caption), "missing",
+    is.na(result$caption),
+    "missing",
     ifelse(nchar(result$caption) < config$min_caption_chars, "short", "ok")
   )
 
@@ -223,15 +241,15 @@ extract_figures_from_pdf <- function(pdf_path, config = extraction_config()) {
 #' @keywords internal
 empty_figures_df <- function() {
   data.frame(
-    page           = integer(),
-    figure_index   = integer(),
-    image_data     = I(list()),
-    width          = integer(),
-    height         = integer(),
-    file_size      = integer(),
-    method         = character(),
-    figure_label   = character(),
-    caption        = character(),
+    page = integer(),
+    figure_index = integer(),
+    image_data = I(list()),
+    width = integer(),
+    height = integer(),
+    file_size = integer(),
+    method = character(),
+    figure_label = character(),
+    caption = character(),
     caption_quality = character(),
     stringsAsFactors = FALSE
   )
@@ -241,13 +259,13 @@ empty_figures_df <- function() {
 #' @keywords internal
 figure_row <- function(page, figure_index, image_data, width, height, method) {
   data.frame(
-    page         = as.integer(page),
+    page = as.integer(page),
     figure_index = as.integer(figure_index),
-    image_data   = I(list(image_data)),
-    width        = as.integer(width),
-    height       = as.integer(height),
-    file_size    = as.integer(length(image_data)),
-    method       = method,
+    image_data = I(list(image_data)),
+    width = as.integer(width),
+    height = as.integer(height),
+    file_size = as.integer(length(image_data)),
+    method = method,
     stringsAsFactors = FALSE
   )
 }
@@ -260,7 +278,7 @@ to_png_bytes <- function(img_array) {
   # writePNG expects 0-1 range, RGB only (drop alpha if present)
   n_ch <- dim(img_array)[3]
   if (n_ch >= 3) {
-    img_array <- img_array[, , 1:3, drop = FALSE]
+    img_array <- img_array[,, 1:3, drop = FALSE]
   }
   tryCatch(
     writePNG(img_array / 255, tmp),
@@ -280,12 +298,16 @@ to_png_bytes <- function(img_array) {
 #' @return Filtered data.frame with watermark boxes removed
 #' @keywords internal
 filter_margin_watermark <- function(page_text) {
-  if (is.null(page_text) || nrow(page_text) == 0) return(page_text)
+  if (is.null(page_text) || nrow(page_text) == 0) {
+    return(page_text)
+  }
   page_h <- max(page_text$y + page_text$height) * 1.05
 
   # Only consider narrow boxes — rotated text renders with tiny width
   narrow_mask <- page_text$width < 10
-  if (!any(narrow_mask)) return(page_text)
+  if (!any(narrow_mask)) {
+    return(page_text)
+  }
 
   # TUNABLE: margin_band — only filter narrow boxes within 30 pts of page edge.
   # Without this, narrow table cells in the content area (e.g., Sentinel-2 p8
@@ -295,8 +317,10 @@ filter_margin_watermark <- function(page_text) {
   margin_band <- 30
   margin_mask <- narrow_mask &
     (page_text$x <= page_left + margin_band |
-     page_text$x >= page_right - margin_band)
-  if (!any(margin_mask)) return(page_text)
+      page_text$x >= page_right - margin_band)
+  if (!any(margin_mask)) {
+    return(page_text)
+  }
 
   narrow <- page_text[margin_mask, ]
 
@@ -307,7 +331,9 @@ filter_margin_watermark <- function(page_text) {
   for (xb in unique(x_bins)) {
     grp_mask <- x_bins == xb
     grp <- narrow[grp_mask, ]
-    if (nrow(grp) < 5) next
+    if (nrow(grp) < 5) {
+      next
+    }
 
     y_span <- max(grp$y + grp$height) - min(grp$y)
     # Must span >60% of page height — definitionally a margin watermark
@@ -333,7 +359,9 @@ figure_census <- function(text_data) {
     words <- text_data[[pg]]$text
     fig_tokens <- grep("^(Fig(ure)?[\\.]?|Figure)$", words, perl = TRUE, ignore.case = TRUE)
     for (ft in fig_tokens) {
-      if (ft >= length(words)) next
+      if (ft >= length(words)) {
+        next
+      }
       next_word <- words[ft + 1]
       if (grepl("^\\d", next_word)) {
         num <- as.integer(gsub("^(\\d+).*", "\\1", next_word))
@@ -350,21 +378,31 @@ figure_census <- function(text_data) {
 #' @keywords internal
 detect_backmatter <- function(text_data, n_pages) {
   backmatter_patterns <- c(
-    "^references$", "^bibliography$",
-    "^acknowledge?ments?$", "^conflicts? of interest",
-    "^data availability", "^author contributions?",
-    "^supplementary materials?$", "^supporting information$",
-    "^declaration of", "^funding$", "^credit author"
+    "^references$",
+    "^bibliography$",
+    "^acknowledge?ments?$",
+    "^conflicts? of interest",
+    "^data availability",
+    "^author contributions?",
+    "^supplementary materials?$",
+    "^supporting information$",
+    "^declaration of",
+    "^funding$",
+    "^credit author"
   )
   backmatter_page <- n_pages + 1
 
   for (pg in seq_along(text_data)) {
     p_text <- text_data[[pg]]
-    if (is.null(p_text) || nrow(p_text) == 0) next
+    if (is.null(p_text) || nrow(p_text) == 0) {
+      next
+    }
 
     y_groups <- split(p_text$text, round(p_text$y, 0))
     for (words_in_line in y_groups) {
-      if (length(words_in_line) > 8) next
+      if (length(words_in_line) > 8) {
+        next
+      }
       line_lower <- tolower(trimws(paste(words_in_line, collapse = " ")))
       if (any(vapply(backmatter_patterns, grepl, logical(1), x = line_lower))) {
         backmatter_page <- pg
@@ -385,7 +423,9 @@ prescan_pages <- function(text_data, n_pages, backmatter_page, config) {
   reasons <- character()
 
   for (page_num in seq_len(n_pages)) {
-    if (page_num >= backmatter_page) next
+    if (page_num >= backmatter_page) {
+      next
+    }
 
     page_text <- text_data[[page_num]]
 
@@ -410,7 +450,7 @@ prescan_pages <- function(text_data, n_pages, backmatter_page, config) {
     }
 
     page_height_pts <- max(page_text_filtered$y + page_text_filtered$height) * 1.05
-    text_tops_pts    <- page_text_filtered$y
+    text_tops_pts <- page_text_filtered$y
     text_bottoms_pts <- page_text_filtered$y + page_text_filtered$height
 
     occupancy_filtered <- rep(FALSE, ceiling(page_height_pts))
@@ -448,11 +488,15 @@ prescan_pages <- function(text_data, n_pages, backmatter_page, config) {
     gap_threshold <- if (has_caption) config$min_gap_frac_hint else config$min_gap_frac
     min_gap_pts <- page_height_pts * gap_threshold
 
-    has_big_gap <- any(vapply(gaps_pts, function(g) {
-      gap_h <- g$end - g$start
-      gap_center <- (g$start + g$end) / 2
-      gap_h >= min_gap_pts && gap_center > header_pts && gap_center < footer_pts
-    }, logical(1)))
+    has_big_gap <- any(vapply(
+      gaps_pts,
+      function(g) {
+        gap_h <- g$end - g$start
+        gap_center <- (g$start + g$end) / 2
+        gap_h >= min_gap_pts && gap_center > header_pts && gap_center < footer_pts
+      },
+      logical(1)
+    ))
 
     # Coverage and sparse text use ORIGINAL occupancy (calibrated thresholds)
     text_coverage <- mean(occupancy_orig)
@@ -500,17 +544,23 @@ extract_captions <- function(text_data, config = extraction_config()) {
 
   for (pg in seq_along(text_data)) {
     p <- text_data[[pg]]
-    if (is.null(p) || nrow(p) == 0) next
+    if (is.null(p) || nrow(p) == 0) {
+      next
+    }
 
     p <- p[order(p$y, p$x), ]
 
     fig_idx <- grep("^(Fig(ure)?[\\.]?)$", p$text, perl = TRUE, ignore.case = TRUE)
 
     for (fi in fig_idx) {
-      if (fi >= nrow(p)) next
+      if (fi >= nrow(p)) {
+        next
+      }
 
       next_word <- p$text[fi + 1]
-      if (!grepl("^\\d", next_word)) next
+      if (!grepl("^\\d", next_word)) {
+        next
+      }
 
       fig_num <- gsub("[^0-9a-zA-Z]", "", next_word)
       fig_label <- paste(p$text[fi], fig_num)
@@ -532,26 +582,35 @@ extract_captions <- function(text_data, config = extraction_config()) {
 
         for (cont in seq_len(config$max_cont_lines)) {
           remaining <- which(p$y > last_y + 1)
-          if (length(remaining) == 0) break
+          if (length(remaining) == 0) {
+            break
+          }
 
           next_y <- min(p$y[remaining])
-          if ((next_y - last_y) > line_height * 2) break
+          if ((next_y - last_y) > line_height * 2) {
+            break
+          }
 
           cont_line <- which(abs(p$y - next_y) < 2)
           cont_line <- cont_line[order(p$x[cont_line])]
           cont_text <- paste(p$text[cont_line], collapse = " ")
 
           # Stop at new figure label or section heading
-          if (grepl("^(Fig(ure)?[\\.]?\\s+\\d|FIGURE\\s+\\d|Table\\s+\\d|References)",
-                    cont_text, ignore.case = TRUE)) break
+          if (grepl("^(Fig(ure)?[\\.]?\\s+\\d|FIGURE\\s+\\d|Table\\s+\\d|References)", cont_text, ignore.case = TRUE)) {
+            break
+          }
 
           # Stop if text style changes significantly
           cont_h <- p$height[cont_line[1]]
-          if (cont_h > 0 && label_h > 0 && cont_h > label_h * 1.5) break
+          if (cont_h > 0 && label_h > 0 && cont_h > label_h * 1.5) {
+            break
+          }
 
           # Stop if x-offset drifts too far (different column)
           cont_x <- min(p$x[cont_line])
-          if (abs(cont_x - label_x) > 200) break
+          if (abs(cont_x - label_x) > 200) {
+            break
+          }
 
           caption_words <- c(caption_words, p$text[cont_line])
           last_y <- next_y
@@ -584,8 +643,12 @@ extract_captions <- function(text_data, config = extraction_config()) {
   }
 
   if (length(all_captions) == 0) {
-    return(data.frame(page = integer(), figure_label = character(),
-                      caption_text = character(), stringsAsFactors = FALSE))
+    return(data.frame(
+      page = integer(),
+      figure_label = character(),
+      caption_text = character(),
+      stringsAsFactors = FALSE
+    ))
   }
   do.call(rbind, all_captions)
 }
@@ -601,19 +664,25 @@ associate_captions <- function(manifest, captions) {
   manifest$figure_label <- NA_character_
   manifest$caption <- NA_character_
 
-  if (nrow(manifest) == 0 || nrow(captions) == 0) return(manifest)
+  if (nrow(manifest) == 0 || nrow(captions) == 0) {
+    return(manifest)
+  }
 
   for (i in seq_len(nrow(manifest))) {
     pg <- manifest$page[i]
     page_captions <- captions[captions$page == pg, , drop = FALSE]
-    if (nrow(page_captions) == 0) next
+    if (nrow(page_captions) == 0) {
+      next
+    }
 
     manifest$figure_label[i] <- page_captions$figure_label[1]
     manifest$caption[i] <- page_captions$caption_text[1]
 
     if (nrow(page_captions) > 1) {
-      captions <- captions[!(captions$page == pg &
-                             captions$caption_text == page_captions$caption_text[1]), ]
+      captions <- captions[
+        !(captions$page == pg &
+          captions$caption_text == page_captions$caption_text[1]),
+      ]
     }
   }
 
@@ -674,11 +743,13 @@ is_mostly_blank <- function(img_array, threshold = 0.98) {
 #' Filter figures by minimum size thresholds
 #' @keywords internal
 filter_by_size <- function(manifest, config = extraction_config()) {
-  if (nrow(manifest) == 0) return(manifest)
+  if (nrow(manifest) == 0) {
+    return(manifest)
+  }
 
-  keep <- manifest$width  >= config$min_width &
-          manifest$height >= config$min_height &
-          manifest$file_size > config$min_file_size
+  keep <- manifest$width >= config$min_width &
+    manifest$height >= config$min_height &
+    manifest$file_size > config$min_file_size
 
   removed <- sum(!keep)
   if (removed > 0) {
@@ -691,11 +762,17 @@ filter_by_size <- function(manifest, config = extraction_config()) {
 #' Deduplicate figures by content hash
 #' @keywords internal
 deduplicate <- function(manifest) {
-  if (nrow(manifest) == 0) return(manifest)
+  if (nrow(manifest) == 0) {
+    return(manifest)
+  }
 
-  hashes <- vapply(seq_len(nrow(manifest)), function(i) {
-    digest::digest(manifest$image_data[[i]], algo = "md5")
-  }, character(1))
+  hashes <- vapply(
+    seq_len(nrow(manifest)),
+    function(i) {
+      digest::digest(manifest$image_data[[i]], algo = "md5")
+    },
+    character(1)
+  )
 
   dupes <- duplicated(hashes)
   if (any(dupes)) {

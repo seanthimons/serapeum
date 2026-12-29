@@ -8,7 +8,8 @@ mod_citation_network_ui <- function(id) {
     tags$head(tags$link(rel = "stylesheet", href = "custom.css")),
 
     # JavaScript handler for progress updates
-    tags$script(HTML("
+    tags$script(HTML(
+      "
       Shiny.addCustomMessageHandler('updateBuildProgress', function(data) {
         var bar = document.getElementById(data.bar_id);
         if (bar) {
@@ -21,9 +22,11 @@ mod_citation_network_ui <- function(id) {
           msg.textContent = data.message;
         }
       });
-    ")),
+    "
+    )),
 
-    div(class = "text-muted mb-3 d-flex align-items-center gap-2",
+    div(
+      class = "text-muted mb-3 d-flex align-items-center gap-2",
       icon_circle_info(class = "text-primary"),
       "Visualize citation relationships between papers to discover influential work and research clusters."
     ),
@@ -38,7 +41,10 @@ mod_citation_network_ui <- function(id) {
         div(
           radioButtons(
             ns("direction"),
-            tags$span("Direction", title = "Forward: papers that cite the seed. Backward: papers the seed cites. Both: all citation links."),
+            tags$span(
+              "Direction",
+              title = "Forward: papers that cite the seed. Backward: papers the seed cites. Both: all citation links."
+            ),
             choices = c("Forward" = "forward", "Backward" = "backward", "Both" = "both"),
             selected = "both",
             inline = FALSE
@@ -49,8 +55,14 @@ mod_citation_network_ui <- function(id) {
         div(
           sliderInput(
             ns("depth"),
-            tags$span("Depth", title = "Number of hops from the seed paper. Depth 1 = direct citations only. Higher depths discover more distant connections but take longer."),
-            min = 1, max = 3, value = 1, step = 1
+            tags$span(
+              "Depth",
+              title = "Number of hops from the seed paper. Depth 1 = direct citations only. Higher depths discover more distant connections but take longer."
+            ),
+            min = 1,
+            max = 3,
+            value = 1,
+            step = 1
           )
         ),
 
@@ -58,8 +70,14 @@ mod_citation_network_ui <- function(id) {
         div(
           sliderInput(
             ns("node_limit"),
-            tags$span("Node Cap", title = "Maximum number of papers in the network. When exceeded, only the most-cited papers are kept."),
-            min = 5, max = 200, value = 100, step = 5
+            tags$span(
+              "Node Cap",
+              title = "Maximum number of papers in the network. When exceeded, only the most-cited papers are kept."
+            ),
+            min = 5,
+            max = 200,
+            value = 100,
+            step = 5
           )
         ),
 
@@ -141,23 +159,31 @@ mod_citation_network_ui <- function(id) {
             ),
             div(
               class = "mb-2",
-              strong("Color:"), " Publication Year",
+              strong("Color:"),
+              " Publication Year",
               # Dynamic gradient rendered server-side
               uiOutput(ns("legend_gradient")),
               div(
                 class = "d-flex justify-content-between small text-muted",
-                span("Older"), span("Newer")
+                span("Older"),
+                span("Newer")
               )
             ),
             div(
-              strong("Size:"), " Citation Count",
+              strong("Size:"),
+              " Citation Count",
               div(class = "small text-muted", "Larger = More Citations")
             ),
             div(
               class = "mt-2",
-              icon_star(class = "text-warning"), " = Seed Paper", br(),
-              icon_diamond(class = "text-info"), " = Multi-Seed Overlap", br(),
-              icon_circle(class = "text-muted"), " = Regular Paper"
+              icon_star(class = "text-warning"),
+              " = Seed Paper",
+              br(),
+              icon_diamond(class = "text-info"),
+              " = Multi-Seed Overlap",
+              br(),
+              icon_circle(class = "text-muted"),
+              " = Regular Paper"
             ),
             tags$hr(),
             bslib::input_switch(
@@ -183,7 +209,6 @@ mod_citation_network_ui <- function(id) {
 #' @param network_trigger Reactive trigger for network list refresh
 mod_citation_network_server <- function(id, con_r, config_r, network_id_r, network_trigger, notebook_refresh = NULL) {
   moduleServer(id, function(input, output, session) {
-
     # Helper function: Compute influential paper IDs with bridge detection
     compute_trim_ids <- function(nodes, edges) {
       n_nodes <- nrow(nodes)
@@ -283,22 +308,36 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
 
     # Helper: compute density-scaled physics parameters
     compute_physics_params <- function(n_nodes, n_edges) {
-      gravity <- if (n_nodes <= 30) -120
-                 else if (n_nodes <= 100) -200
-                 else if (n_nodes <= 200) -350
-                 else -500
-      spring <- if (n_nodes <= 30) 350
-                else if (n_nodes <= 100) 450
-                else if (n_nodes <= 200) 600
-                else 800
+      gravity <- if (n_nodes <= 30) {
+        -120
+      } else if (n_nodes <= 100) {
+        -200
+      } else if (n_nodes <= 200) {
+        -350
+      } else {
+        -500
+      }
+      spring <- if (n_nodes <= 30) {
+        350
+      } else if (n_nodes <= 100) {
+        450
+      } else if (n_nodes <= 200) {
+        600
+      } else {
+        800
+      }
       edge_ratio <- n_edges / max(n_nodes, 1)
       if (edge_ratio > 3) {
         gravity <- gravity * 1.5
         spring <- spring * 1.3
       }
-      stab_iters <- if (n_nodes <= 50) 300
-                    else if (n_nodes <= 150) 600
-                    else 1000
+      stab_iters <- if (n_nodes <= 50) {
+        300
+      } else if (n_nodes <= 150) {
+        600
+      } else {
+        1000
+      }
       list(gravity = gravity, spring = spring, stab_iters = stab_iters)
     }
 
@@ -329,64 +368,94 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     missing_refresh <- reactiveVal(0)
 
     # Create ExtendedTask for async network building
-    network_task <- ExtendedTask$new(function(seed_ids, email, direction, depth, node_limit_per_seed, interrupt_flag, progress_file, app_dir, task_id, async_context) {
-      mirai::mirai({
-        source(file.path(app_dir, "R", "async_observability.R"))
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(
-          seed_count = length(seed_ids),
-          direction = direction,
-          depth = depth,
-          node_limit_per_seed = node_limit_per_seed
-        ))
-
-        result <- tryCatch({
-          # Source required files in isolated process
-          source(file.path(app_dir, "R", "interrupt.R"))
-          source(file.path(app_dir, "R", "api_openalex.R"))
-          source(file.path(app_dir, "R", "citation_network.R"))
-
-          # Build network with interrupt and progress support
-          result <- fetch_multi_seed_citation_network(
-            seed_ids, email, api_key = NULL,
-            direction = direction, depth = depth,
-            node_limit_per_seed = node_limit_per_seed,
-            interrupt_flag = interrupt_flag,
-            progress_file = progress_file
+    network_task <- ExtendedTask$new(function(
+      seed_ids,
+      email,
+      direction,
+      depth,
+      node_limit_per_seed,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          source(file.path(app_dir, "R", "async_observability.R"))
+          async_task_set_context(async_context)
+          async_task_worker_started(
+            task_id,
+            metadata = list(
+              seed_count = length(seed_ids),
+              direction = direction,
+              depth = depth,
+              node_limit_per_seed = node_limit_per_seed
+            )
           )
 
-          # Compute layout for full results only
-          if (!isTRUE(result$partial) && nrow(result$nodes) > 0) {
-            result$nodes <- compute_layout_positions(result$nodes, result$edges)
-          }
+          result <- tryCatch(
+            {
+              # Source required files in isolated process
+              source(file.path(app_dir, "R", "interrupt.R"))
+              source(file.path(app_dir, "R", "api_openalex.R"))
+              source(file.path(app_dir, "R", "citation_network.R"))
 
+              # Build network with interrupt and progress support
+              result <- fetch_multi_seed_citation_network(
+                seed_ids,
+                email,
+                api_key = NULL,
+                direction = direction,
+                depth = depth,
+                node_limit_per_seed = node_limit_per_seed,
+                interrupt_flag = interrupt_flag,
+                progress_file = progress_file
+              )
+
+              # Compute layout for full results only
+              if (!isTRUE(result$partial) && nrow(result$nodes) > 0) {
+                result$nodes <- compute_layout_positions(result$nodes, result$edges)
+              }
+
+              result
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
+          )
+          async_task_completed(
+            task_id,
+            async_task_status_from_result(result),
+            metadata = list(
+              nodes = if (!is.null(result$nodes)) nrow(result$nodes) else 0L,
+              edges = if (!is.null(result$edges)) nrow(result$edges) else 0L
+            )
+          )
           result
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-        async_task_completed(
-          task_id,
-          async_task_status_from_result(result),
-          metadata = list(
-            nodes = if (!is.null(result$nodes)) nrow(result$nodes) else 0L,
-            edges = if (!is.null(result$edges)) nrow(result$edges) else 0L
-          )
-        )
-        result
-      }, seed_ids = seed_ids, email = email, direction = direction,
-         depth = depth, node_limit_per_seed = node_limit_per_seed,
-         interrupt_flag = interrupt_flag, progress_file = progress_file, app_dir = app_dir,
-         task_id = task_id, async_context = async_context)
+        },
+        seed_ids = seed_ids,
+        email = email,
+        direction = direction,
+        depth = depth,
+        node_limit_per_seed = node_limit_per_seed,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        task_id = task_id,
+        async_context = async_context
+      )
     })
 
     # Initialize palette from DB setting, then config, then default
     observe({
       palette <- get_db_setting(con_r(), "network_palette") %||%
-                 get_setting(config_r(), "app", "network_palette") %||%
-                 "viridis"
+        get_setting(config_r(), "app", "network_palette") %||%
+        "viridis"
       updateSelectInput(session, "palette", selected = palette)
-    }) |> bindEvent(con_r(), once = TRUE)
+    }) |>
+      bindEvent(con_r(), once = TRUE)
 
     # Year filter panel — only shown when a network exists
     output$year_filter_panel <- renderUI({
@@ -411,10 +480,16 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
           div(
             sliderInput(
               ns("year_filter"),
-              tags$span("Year Range",
-                        title = "Filter network nodes by publication year. Adjust range then click Apply to update."),
-              min = min_year, max = max_year, value = c(min_year, max_year),
-              step = 1, sep = "", ticks = FALSE
+              tags$span(
+                "Year Range",
+                title = "Filter network nodes by publication year. Adjust range then click Apply to update."
+              ),
+              min = min_year,
+              max = max_year,
+              value = c(min_year, max_year),
+              step = 1,
+              sep = "",
+              ticks = FALSE
             )
           ),
           div(
@@ -425,8 +500,12 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
           ),
           div(
             class = "pt-3",
-            actionButton(ns("apply_year_filter"), "Apply Year Filter",
-                         class = "btn-outline-primary btn-sm", icon = icon_filter()),
+            actionButton(
+              ns("apply_year_filter"),
+              "Apply Year Filter",
+              class = "btn-outline-primary btn-sm",
+              icon = icon_filter()
+            ),
             uiOutput(ns("year_filter_preview"))
           )
         )
@@ -449,19 +528,21 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
         max_year <- max(valid_years)
       }
 
-      updateSliderInput(session, "year_filter",
-                        min = min_year, max = max_year,
-                        value = c(min_year, max_year))
+      updateSliderInput(session, "year_filter", min = min_year, max = max_year, value = c(min_year, max_year))
     })
 
     # Filter preview — counts against unfiltered data so preview is always accurate
     output$year_filter_preview <- renderUI({
       net_data <- unfiltered_network_data()
-      if (is.null(net_data)) return(NULL)
+      if (is.null(net_data)) {
+        return(NULL)
+      }
 
       range <- input$year_filter
       include_null <- input$include_unknown_year_network
-      if (is.null(range) || is.null(include_null)) return(NULL)
+      if (is.null(range) || is.null(include_null)) {
+        return(NULL)
+      }
 
       nodes <- net_data$nodes
       # Seed paper is always kept
@@ -481,23 +562,29 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     # Trim label — shows removal count when enabled
     output$trim_label <- renderUI({
       net_data <- unfiltered_network_data()
-      if (is.null(net_data)) return(NULL)
-      if (!isTRUE(input$trim_enabled)) return(NULL)
+      if (is.null(net_data)) {
+        return(NULL)
+      }
+      if (!isTRUE(input$trim_enabled)) {
+        return(NULL)
+      }
 
       result <- compute_trim_ids(net_data$nodes, net_data$edges)
 
-      div(class = "small text-muted mt-1",
-          paste("Removes", result$remove_count, "papers"))
+      div(class = "small text-muted mt-1", paste("Removes", result$remove_count, "papers"))
     })
 
     # Auto-enable trim for 500+ node networks
-    observe({
-      net_data <- unfiltered_network_data()
-      req(net_data)
-      if (nrow(net_data$nodes) >= 500) {
-        bslib::update_switch("trim_enabled", value = TRUE, session = session)
-      }
-    }, priority = -1)
+    observe(
+      {
+        net_data <- unfiltered_network_data()
+        req(net_data)
+        if (nrow(net_data$nodes) >= 500) {
+          bslib::update_switch("trim_enabled", value = TRUE, session = session)
+        }
+      },
+      priority = -1
+    )
 
     # Apply year filter — filters from unfiltered snapshot, never destructive
     observeEvent(input$apply_year_filter, {
@@ -515,12 +602,15 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     # Dynamic legend gradient that updates with palette
     output$legend_gradient <- renderUI({
       palette <- input$palette %||% "viridis"
-      gradient_colors <- tryCatch({
-        cols <- viridisLite::viridis(5, option = palette)
-        paste(cols, collapse = ", ")
-      }, error = function(e) {
-        "#440154FF, #3B528BFF, #21908CFF, #5DC863FF, #FDE725FF"
-      })
+      gradient_colors <- tryCatch(
+        {
+          cols <- viridisLite::viridis(5, option = palette)
+          paste(cols, collapse = ", ")
+        },
+        error = function(e) {
+          "#440154FF, #3B528BFF, #21908CFF, #5DC863FF, #FDE725FF"
+        }
+      )
       div(
         class = "color-gradient mt-1",
         style = paste0(
@@ -613,17 +703,20 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
 
       # Start polling observer — reads real progress from file
       poller <- observe({
-        invalidateLater(1000)  # every 1 second
+        invalidateLater(1000) # every 1 second
         pf <- isolate(current_progress_file())
         prog <- read_progress(pf)
-        session$sendCustomMessage("updateBuildProgress", list(
-          bar_id = session$ns("build_progress_bar"),
-          msg_id = session$ns("build_progress_message"),
-          percent = max(prog$pct, 5),
-          message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateBuildProgress",
+          list(
+            bar_id = session$ns("build_progress_bar"),
+            msg_id = session$ns("build_progress_message"),
+            percent = max(prog$pct, 5),
+            message = prog$message
+          )
+        )
       })
-      progress_poller(poller)  # Store so cancel/result handlers can destroy it
+      progress_poller(poller) # Store so cancel/result handlers can destroy it
     })
 
     # Cancel button handler
@@ -646,12 +739,15 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       }
 
       # Update modal to show cancelling state
-      session$sendCustomMessage("updateBuildProgress", list(
-        bar_id = session$ns("build_progress_bar"),
-        msg_id = session$ns("build_progress_message"),
-        percent = 100,
-        message = "Stopping... waiting for partial results"
-      ))
+      session$sendCustomMessage(
+        "updateBuildProgress",
+        list(
+          bar_id = session$ns("build_progress_bar"),
+          msg_id = session$ns("build_progress_message"),
+          percent = 100,
+          message = "Stopping... waiting for partial results"
+        )
+      )
     })
 
     # Task result handler
@@ -688,7 +784,9 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
         # Filter edges to only include nodes that were collected before cancellation
         valid_ids <- result$nodes$paper_id
         result$edges <- result$edges[
-          result$edges$from_paper_id %in% valid_ids & result$edges$to_paper_id %in% valid_ids, , drop = FALSE
+          result$edges$from_paper_id %in% valid_ids & result$edges$to_paper_id %in% valid_ids,
+          ,
+          drop = FALSE
         ]
         result$nodes <- compute_layout_positions(result$nodes, result$edges)
       }
@@ -703,7 +801,7 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
         nodes = viz_data$nodes,
         edges = viz_data$edges,
         metadata = list(
-          seed_paper_id = seed_ids[1],  # backward compat
+          seed_paper_id = seed_ids[1], # backward compat
           seed_paper_ids = seed_ids,
           seed_paper_title = viz_data$nodes$paper_title[viz_data$nodes$is_seed][1],
           source_notebook_id = source_notebook_id(),
@@ -720,15 +818,18 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       # Show different notifications for partial vs full results
       if (isTRUE(result$partial)) {
         showNotification(
-          sprintf("Partial network: %d nodes, %d edges (stopped by user)",
-                  nrow(viz_data$nodes), nrow(viz_data$edges)),
-          type = "message", duration = 8
+          sprintf("Partial network: %d nodes, %d edges (stopped by user)", nrow(viz_data$nodes), nrow(viz_data$edges)),
+          type = "message",
+          duration = 8
         )
       } else {
         showNotification(
-          sprintf("Network built: %d papers from %d seed%s",
-                  nrow(viz_data$nodes), length(seed_ids),
-                  if (length(seed_ids) == 1) "" else "s"),
+          sprintf(
+            "Network built: %d papers from %d seed%s",
+            nrow(viz_data$nodes),
+            length(seed_ids),
+            if (length(seed_ids) == 1) "" else "s"
+          ),
           type = "message"
         )
       }
@@ -804,7 +905,7 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
           smooth = list(type = "continuous")
         ) |>
         visNetwork::visNodes(
-          font = list(size = 0),  # No labels by default
+          font = list(size = 0), # No labels by default
           scaling = list(
             min = 10,
             max = 100,
@@ -823,26 +924,39 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
           navigationButtons = TRUE
         ) |>
         visNetwork::visEvents(
-          click = sprintf("function(params) {
+          click = sprintf(
+            "function(params) {
             if (params.nodes.length > 0) {
               Shiny.setInputValue('%s', params.nodes[0], {priority: 'event'});
             }
-          }", session$ns("node_clicked")),
-          stabilizationIterationsDone = sprintf("function() {
+          }",
+            session$ns("node_clicked")
+          ),
+          stabilizationIterationsDone = sprintf(
+            "function() {
             Shiny.setInputValue('%s', Date.now(), {priority: 'event'});
-          }", session$ns("stabilization_done")),
-          dragStart = sprintf("function(params) {
+          }",
+            session$ns("stabilization_done")
+          ),
+          dragStart = sprintf(
+            "function(params) {
             Shiny.setInputValue('%s', true, {priority: 'event'});
-          }", session$ns("user_interacting")),
-          dragEnd = sprintf("function(params) {
+          }",
+            session$ns("user_interacting")
+          ),
+          dragEnd = sprintf(
+            "function(params) {
             Shiny.setInputValue('%s', false, {priority: 'event'});
-          }", session$ns("user_interacting"))
+          }",
+            session$ns("user_interacting")
+          )
         ) |>
         visNetwork::visOptions(
           highlightNearest = list(enabled = TRUE, degree = 1, hover = TRUE)
         ) |>
         # Custom tooltip — renders HTML, handles containment & dark mode
-        htmlwidgets::onRender("
+        htmlwidgets::onRender(
+          "
           function(el, x) {
             var container = el.closest('.citation-network-container') || el;
             var network = HTMLWidgets.getInstance(el).network;
@@ -914,160 +1028,198 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
             network.on('dragStart', function() { tip.style.display = 'none'; });
             network.on('zoom', function() { tip.style.display = 'none'; });
           }
-        ")
+        "
+        )
 
       vn
     })
 
     # Live-recolor nodes when palette changes
-    observeEvent(input$palette, {
-      net_data <- current_network_data()
-      req(net_data)
+    observeEvent(
+      input$palette,
+      {
+        net_data <- current_network_data()
+        req(net_data)
 
-      palette <- input$palette
-      nodes <- net_data$nodes
+        palette <- input$palette
+        nodes <- net_data$nodes
 
-      # Recompute colors with new palette
-      new_colors <- map_year_to_color(nodes$year, palette)
-      nodes$color.background <- new_colors
-      nodes$color.highlight.background <- new_colors
+        # Recompute colors with new palette
+        new_colors <- map_year_to_color(nodes$year, palette)
+        nodes$color.background <- new_colors
+        nodes$color.highlight.background <- new_colors
 
-      # Update stored data
-      net_data$nodes <- nodes
-      net_data$metadata$palette <- palette
-      current_network_data(net_data)
+        # Update stored data
+        net_data$nodes <- nodes
+        net_data$metadata$palette <- palette
+        current_network_data(net_data)
 
-      # Also update unfiltered snapshot so next Apply uses new colors
-      uf_data <- unfiltered_network_data()
-      if (!is.null(uf_data)) {
-        uf_colors <- map_year_to_color(uf_data$nodes$year, palette)
-        uf_data$nodes$color.background <- uf_colors
-        uf_data$nodes$color.highlight.background <- uf_colors
-        uf_data$metadata$palette <- palette
-        unfiltered_network_data(uf_data)
-      }
+        # Also update unfiltered snapshot so next Apply uses new colors
+        uf_data <- unfiltered_network_data()
+        if (!is.null(uf_data)) {
+          uf_colors <- map_year_to_color(uf_data$nodes$year, palette)
+          uf_data$nodes$color.background <- uf_colors
+          uf_data$nodes$color.highlight.background <- uf_colors
+          uf_data$metadata$palette <- palette
+          unfiltered_network_data(uf_data)
+        }
 
-      # Also save palette to DB so settings stays in sync
-      tryCatch(
-        save_db_setting(con_r(), "network_palette", palette),
-        error = function(e) NULL
-      )
+        # Also save palette to DB so settings stays in sync
+        tryCatch(
+          save_db_setting(con_r(), "network_palette", palette),
+          error = function(e) NULL
+        )
 
-      # Update via proxy (no full re-render)
-      visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-        visNetwork::visUpdateNodes(nodes[, c("id", "color.background",
-                                              "color.highlight.background",
-                                              "value", "shape", "borderWidth",
-                                              "color.border",
-                                              "color.highlight.border")])
-    }, ignoreInit = TRUE)
+        # Update via proxy (no full re-render)
+        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+          visNetwork::visUpdateNodes(nodes[, c(
+            "id",
+            "color.background",
+            "color.highlight.background",
+            "value",
+            "shape",
+            "borderWidth",
+            "color.border",
+            "color.highlight.border"
+          )])
+      },
+      ignoreInit = TRUE
+    )
 
     # Debounced trim toggle observer
-    trim_debounced <- reactive({ input$trim_enabled }) |> debounce(300)
-    observeEvent(trim_debounced(), {
-      net_data <- unfiltered_network_data()
-      req(net_data)
-      apply_combined_filters()
-    }, ignoreInit = TRUE)
+    trim_debounced <- reactive({
+      input$trim_enabled
+    }) |>
+      debounce(300)
+    observeEvent(
+      trim_debounced(),
+      {
+        net_data <- unfiltered_network_data()
+        req(net_data)
+        apply_combined_filters()
+      },
+      ignoreInit = TRUE
+    )
 
     # Debounced physics toggle to prevent rapid-click glitches
     physics_toggle_debounced <- reactive({
       input$physics_enabled
-    }) |> debounce(300)  # NOTE: Debounce delay — tuneable. Prevents rapid toggle glitches
+    }) |>
+      debounce(300) # NOTE: Debounce delay — tuneable. Prevents rapid toggle glitches
 
     # PHYS-01: Debounced physics toggle with position validation (prevents singularity collapse)
-    observeEvent(physics_toggle_debounced(), {
-      enabled <- physics_toggle_debounced()
-      req(!is.null(enabled))
-      net_data <- current_network_data()
-      req(net_data)
+    observeEvent(
+      physics_toggle_debounced(),
+      {
+        enabled <- physics_toggle_debounced()
+        req(!is.null(enabled))
+        net_data <- current_network_data()
+        req(net_data)
 
-      if (enabled) {
-        # PHYS-01: Re-enable physics with the same forceAtlas2Based solver used
-        # for fresh builds. Calling visPhysics(enabled = TRUE) alone uses vis.js
-        # defaults (barnesHut), whose gravity pulls all nodes to (0,0) — the
-        # singularity collapse bug. Passing explicit solver params ensures nodes
-        # maintain their spread and simulate naturally from current positions.
-        params <- compute_physics_params(nrow(net_data$nodes), nrow(net_data$edges))
+        if (enabled) {
+          # PHYS-01: Re-enable physics with the same forceAtlas2Based solver used
+          # for fresh builds. Calling visPhysics(enabled = TRUE) alone uses vis.js
+          # defaults (barnesHut), whose gravity pulls all nodes to (0,0) — the
+          # singularity collapse bug. Passing explicit solver params ensures nodes
+          # maintain their spread and simulate naturally from current positions.
+          params <- compute_physics_params(nrow(net_data$nodes), nrow(net_data$edges))
 
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(
-            enabled = TRUE,
-            solver = "forceAtlas2Based",
-            forceAtlas2Based = list(
-              gravitationalConstant = params$gravity,
-              springLength = params$spring,
-              damping = 0.4
-            ),
-            stabilization = FALSE  # Don't re-stabilize — resume from current positions
-          )
-      } else {
-        # Instant freeze — nodes stop immediately where they are
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(enabled = FALSE)
-        ambient_drift_active(FALSE)
-      }
-    }, ignoreInit = TRUE)
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(
+              enabled = TRUE,
+              solver = "forceAtlas2Based",
+              forceAtlas2Based = list(
+                gravitationalConstant = params$gravity,
+                springLength = params$spring,
+                damping = 0.4
+              ),
+              stabilization = FALSE # Don't re-stabilize — resume from current positions
+            )
+        } else {
+          # Instant freeze — nodes stop immediately where they are
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(enabled = FALSE)
+          ambient_drift_active(FALSE)
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # PHYS-02: Stabilization handler — conditional freeze/drift based on network size
-    observeEvent(input$stabilization_done, {
-      net_data <- current_network_data()
-      req(net_data)
+    observeEvent(
+      input$stabilization_done,
+      {
+        net_data <- current_network_data()
+        req(net_data)
 
-      n_nodes <- nrow(net_data$nodes)
+        n_nodes <- nrow(net_data$nodes)
 
-      if (n_nodes <= 20) {  # NOTE: Ambient drift threshold — tuneable
-        # Enable gentle ambient drift for small networks
-        ambient_drift_active(TRUE)
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(
-            enabled = TRUE,
-            solver = "forceAtlas2Based",
-            forceAtlas2Based = list(
-              gravitationalConstant = -50,
-              centralGravity = 0.005,
-              damping = 0.25  # NOTE: Drift speed — tuneable. Lower damping = longer orbit (~30-60s). centralGravity keeps nodes loosely centered.
+        if (n_nodes <= 20) {
+          # NOTE: Ambient drift threshold — tuneable
+          # Enable gentle ambient drift for small networks
+          ambient_drift_active(TRUE)
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(
+              enabled = TRUE,
+              solver = "forceAtlas2Based",
+              forceAtlas2Based = list(
+                gravitationalConstant = -50,
+                centralGravity = 0.005,
+                damping = 0.25 # NOTE: Drift speed — tuneable. Lower damping = longer orbit (~30-60s). centralGravity keeps nodes loosely centered.
+              )
             )
-          )
-      } else {
-        # Freeze large networks after stabilization
-        ambient_drift_active(FALSE)
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(enabled = FALSE)
-      }
-    }, ignoreInit = TRUE)
+        } else {
+          # Freeze large networks after stabilization
+          ambient_drift_active(FALSE)
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(enabled = FALSE)
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Interaction-aware drift pausing
-    observeEvent(input$user_interacting, {
-      if (isTRUE(input$user_interacting) && ambient_drift_active()) {
-        # Temporarily disable physics during interaction
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(enabled = FALSE)
-      }
-    }, ignoreInit = TRUE)
+    observeEvent(
+      input$user_interacting,
+      {
+        if (isTRUE(input$user_interacting) && ambient_drift_active()) {
+          # Temporarily disable physics during interaction
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(enabled = FALSE)
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Debounced interaction end — resume drift after user stops interacting
     interaction_ended_debounced <- reactive({
       input$user_interacting
-    }) |> debounce(1000)  # NOTE: Resume delay after interaction — tuneable
+    }) |>
+      debounce(1000) # NOTE: Resume delay after interaction — tuneable
 
-    observeEvent(interaction_ended_debounced(), {
-      if (isFALSE(interaction_ended_debounced()) &&
-          ambient_drift_active() &&
-          isTRUE(physics_toggle_debounced())) {
-        # Resume ambient drift after user interaction ends
-        visNetwork::visNetworkProxy(session$ns("network_graph")) |>
-          visNetwork::visPhysics(
-            enabled = TRUE,
-            solver = "forceAtlas2Based",
-            forceAtlas2Based = list(
-              gravitationalConstant = -50,
-              centralGravity = 0.005,
-              damping = 0.25
+    observeEvent(
+      interaction_ended_debounced(),
+      {
+        if (
+          isFALSE(interaction_ended_debounced()) &&
+            ambient_drift_active() &&
+            isTRUE(physics_toggle_debounced())
+        ) {
+          # Resume ambient drift after user interaction ends
+          visNetwork::visNetworkProxy(session$ns("network_graph")) |>
+            visNetwork::visPhysics(
+              enabled = TRUE,
+              solver = "forceAtlas2Based",
+              forceAtlas2Based = list(
+                gravitationalConstant = -50,
+                centralGravity = 0.005,
+                damping = 0.25
+              )
             )
-          )
-      }
-    }, ignoreInit = TRUE)
+        }
+      },
+      ignoreInit = TRUE
+    )
 
     # Reset physics state when network data changes.
     # PHYS-01: Only force physics ON for fresh builds (no saved positions).
@@ -1079,19 +1231,24 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     # NOTE: We check for positions directly on the data rather than using
     # rendered_with_positions(), because this observer fires BEFORE
     # renderVisNetwork re-executes (Shiny flush cycle: observers before outputs).
-    observeEvent(current_network_data(), {
-      ambient_drift_active(FALSE)
-      net_data <- current_network_data()
-      has_saved_positions <- !is.null(net_data$nodes$x_position) &&
-        !is.null(net_data$nodes$y_position)
-      if (has_saved_positions) {
-        # Loaded graph — physics will be disabled at render, toggle must match
-        bslib::update_switch("physics_enabled", value = FALSE, session = session)
-      } else {
-        # Fresh build — physics is running for initial layout, toggle should be ON
-        bslib::update_switch("physics_enabled", value = TRUE, session = session)
-      }
-    }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    observeEvent(
+      current_network_data(),
+      {
+        ambient_drift_active(FALSE)
+        net_data <- current_network_data()
+        has_saved_positions <- !is.null(net_data$nodes$x_position) &&
+          !is.null(net_data$nodes$y_position)
+        if (has_saved_positions) {
+          # Loaded graph — physics will be disabled at render, toggle must match
+          bslib::update_switch("physics_enabled", value = FALSE, session = session)
+        } else {
+          # Fresh build — physics is running for initial layout, toggle should be ON
+          bslib::update_switch("physics_enabled", value = TRUE, session = session)
+        }
+      },
+      ignoreInit = TRUE,
+      ignoreNULL = TRUE
+    )
 
     # Handle node click
     observeEvent(input$node_clicked, {
@@ -1101,7 +1258,9 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     # Render side panel with tabs
     output$side_panel <- renderUI({
       net_data <- current_network_data()
-      if (is.null(net_data)) return(NULL)
+      if (is.null(net_data)) {
+        return(NULL)
+      }
 
       ns <- session$ns
       notebook_id <- source_notebook_id()
@@ -1138,7 +1297,8 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
         return(div(
           class = "text-muted p-3 text-center",
           icon_mouse_pointer(),
-          br(), br(),
+          br(),
+          br(),
           "Click a node to see paper details"
         ))
       }
@@ -1148,7 +1308,9 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
 
       # Find node data
       node <- net_data$nodes[net_data$nodes$id == node_id, ]
-      if (nrow(node) == 0) return(NULL)
+      if (nrow(node) == 0) {
+        return(NULL)
+      }
 
       tagList(
         div(
@@ -1236,27 +1398,36 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       net_data <- current_network_data()
       req(net_data)
       notebook_id <- source_notebook_id()
-      if (is.null(notebook_id)) return(NULL)
+      if (is.null(notebook_id)) {
+        return(NULL)
+      }
 
       # Get all paper_ids in the network (exclude seed papers — they're already in notebook)
       network_paper_ids <- net_data$nodes$paper_id[!net_data$nodes$is_seed]
 
-      if (length(network_paper_ids) == 0) return(data.frame())
+      if (length(network_paper_ids) == 0) {
+        return(data.frame())
+      }
 
       # Set-difference query: network papers NOT in notebook
       con <- con_r()
-      notebook_paper_ids <- dbGetQuery(con,
+      notebook_paper_ids <- dbGetQuery(
+        con,
         "SELECT paper_id FROM abstracts WHERE notebook_id = ?",
         list(notebook_id)
       )$paper_id
 
       missing_ids <- setdiff(network_paper_ids, notebook_paper_ids)
-      if (length(missing_ids) == 0) return(data.frame())
+      if (length(missing_ids) == 0) {
+        return(data.frame())
+      }
 
       # Get details from network nodes data (already have title, authors, year, citations)
-      missing_nodes <- net_data$nodes[net_data$nodes$paper_id %in% missing_ids,
-                   c("paper_id", "paper_title", "authors", "year", "cited_by_count", "doi", "is_overlap"),
-                   drop = FALSE]
+      missing_nodes <- net_data$nodes[
+        net_data$nodes$paper_id %in% missing_ids,
+        c("paper_id", "paper_title", "authors", "year", "cited_by_count", "doi", "is_overlap"),
+        drop = FALSE
+      ]
 
       # Sort: overlap papers first (more interesting), then by citation count
       missing_nodes <- missing_nodes[order(-as.integer(missing_nodes$is_overlap), -missing_nodes$cited_by_count), ]
@@ -1267,7 +1438,9 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     # Badge showing missing paper count
     output$missing_count_badge <- renderUI({
       mp <- missing_papers_data()
-      if (is.null(mp) || nrow(mp) == 0) return(NULL)
+      if (is.null(mp) || nrow(mp) == 0) {
+        return(NULL)
+      }
       span(class = "badge bg-info", nrow(mp))
     })
 
@@ -1277,25 +1450,26 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       notebook_id <- source_notebook_id()
 
       if (is.null(notebook_id)) {
-        return(div(class = "text-muted p-3",
+        return(div(
+          class = "text-muted p-3",
           "No source notebook — network was built from sidebar seed search.",
-          br(), br(),
+          br(),
+          br(),
           "To see missing papers, seed the network from a search notebook or BibTeX import."
         ))
       }
 
       mp <- missing_papers_data()
       if (is.null(mp) || nrow(mp) == 0) {
-        return(div(class = "text-muted p-3",
+        return(div(
+          class = "text-muted p-3",
           icon_check_circle(class = "text-success"),
           " All network papers are already in your notebook."
         ))
       }
 
       tagList(
-        div(class = "p-2 small text-muted",
-          paste(nrow(mp), "papers found in the network but not in your notebook.")
-        ),
+        div(class = "p-2 small text-muted", paste(nrow(mp), "papers found in the network but not in your notebook.")),
         div(
           style = "max-height: 550px; overflow-y: auto;",
           lapply(seq_len(nrow(mp)), function(i) {
@@ -1314,13 +1488,16 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
                   class = "btn btn-sm btn-outline-primary ms-2 flex-shrink-0",
                   onclick = sprintf(
                     "Shiny.setInputValue('%s', '%s', {priority: 'event'});",
-                    ns("import_missing_paper"), paper$paper_id
+                    ns("import_missing_paper"),
+                    paper$paper_id
                   ),
-                  icon_add(), " Import"
+                  icon_add(),
+                  " Import"
                 )
               ),
               div(class = "small text-muted", paper$authors),
-              div(class = "small text-muted",
+              div(
+                class = "small text-muted",
                 paste0(
                   if (!is.na(paper$year)) paste("Year:", paper$year) else "",
                   if (!is.na(paper$cited_by_count)) paste(" | Citations:", paper$cited_by_count) else ""
@@ -1341,43 +1518,52 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       config <- config_r()
       email <- config$openalex$email
 
-      tryCatch({
-        # Fetch full paper details from OpenAlex
-        paper <- get_paper(paper_id, email, api_key = NULL)
-        if (is.null(paper)) {
-          showNotification("Could not fetch paper details", type = "error")
-          return()
+      tryCatch(
+        {
+          # Fetch full paper details from OpenAlex
+          paper <- get_paper(paper_id, email, api_key = NULL)
+          if (is.null(paper)) {
+            showNotification("Could not fetch paper details", type = "error")
+            return()
+          }
+
+          # Add to notebook
+          create_abstract(
+            con_r(),
+            notebook_id,
+            paper$paper_id,
+            paper$title,
+            paper$authors,
+            paper$abstract,
+            paper$year,
+            paper$venue,
+            paper$pdf_url,
+            keywords = paper$keywords,
+            work_type = paper$work_type,
+            work_type_crossref = paper$work_type_crossref,
+            oa_status = paper$oa_status,
+            is_oa = paper$is_oa,
+            cited_by_count = paper$cited_by_count,
+            referenced_works_count = paper$referenced_works_count,
+            fwci = paper$fwci,
+            doi = paper$doi
+          )
+
+          showNotification(
+            paste("Imported:", substr(paper$title, 1, 60), "..."),
+            type = "message"
+          )
+
+          # Invalidate missing papers list so badge and content re-render
+          missing_refresh(missing_refresh() + 1)
+          if (!is.null(notebook_refresh)) {
+            notebook_refresh(notebook_refresh() + 1)
+          }
+        },
+        error = function(e) {
+          showNotification(paste("Import failed:", e$message), type = "error")
         }
-
-        # Add to notebook
-        create_abstract(
-          con_r(), notebook_id, paper$paper_id, paper$title,
-          paper$authors, paper$abstract,
-          paper$year, paper$venue, paper$pdf_url,
-          keywords = paper$keywords,
-          work_type = paper$work_type,
-          work_type_crossref = paper$work_type_crossref,
-          oa_status = paper$oa_status,
-          is_oa = paper$is_oa,
-          cited_by_count = paper$cited_by_count,
-          referenced_works_count = paper$referenced_works_count,
-          fwci = paper$fwci,
-          doi = paper$doi
-        )
-
-        showNotification(
-          paste("Imported:", substr(paper$title, 1, 60), "..."),
-          type = "message"
-        )
-
-        # Invalidate missing papers list so badge and content re-render
-        missing_refresh(missing_refresh() + 1)
-        if (!is.null(notebook_refresh)) {
-          notebook_refresh(notebook_refresh() + 1)
-        }
-      }, error = function(e) {
-        showNotification(paste("Import failed:", e$message), type = "error")
-      })
+      )
     })
 
     # Fetch abstract for selected node
@@ -1389,9 +1575,12 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       email <- config$openalex$email
 
       # Fetch paper details from OpenAlex
-      paper <- tryCatch({
-        get_paper(node_id, email, api_key = NULL)
-      }, error = function(e) NULL)
+      paper <- tryCatch(
+        {
+          get_paper(node_id, email, api_key = NULL)
+        },
+        error = function(e) NULL
+      )
 
       if (is.null(paper) || is.null(paper$abstract) || is.na(paper$abstract)) {
         return(div(class = "text-muted fst-italic", "No abstract available"))
@@ -1413,7 +1602,7 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
       # Update seed and rebuild (single-seed mode, no notebook association)
       current_seed_ids(c(node_id))
       source_notebook_id(NULL)
-      selected_node_id(NULL)  # Close panel
+      selected_node_id(NULL) # Close panel
 
       # Trigger build
       shiny::updateActionButton(session, "build_network", label = "Build Network")
@@ -1443,45 +1632,49 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
     observeEvent(input$confirm_save, {
       req(input$network_name)
       name <- trimws(input$network_name)
-      if (nchar(name) == 0) return()
+      if (nchar(name) == 0) {
+        return()
+      }
 
       net_data <- current_network_data()
       req(net_data)
 
-      tryCatch({
-        # Ensure positions are computed
-        if (is.null(net_data$nodes$x) || is.null(net_data$nodes$y)) {
-          net_data$nodes <- compute_layout_positions(net_data$nodes, net_data$edges)
+      tryCatch(
+        {
+          # Ensure positions are computed
+          if (is.null(net_data$nodes$x) || is.null(net_data$nodes$y)) {
+            net_data$nodes <- compute_layout_positions(net_data$nodes, net_data$edges)
+          }
+
+          # Save to database
+          network_id <- save_network(
+            con_r(),
+            id = NULL,
+            name = name,
+            seed_paper_id = net_data$metadata$seed_paper_id,
+            seed_paper_title = net_data$metadata$seed_paper_title,
+            direction = net_data$metadata$direction,
+            depth = net_data$metadata$depth,
+            node_limit = net_data$metadata$node_limit,
+            palette = net_data$metadata$palette,
+            nodes_df = net_data$nodes,
+            edges_df = net_data$edges,
+            seed_paper_ids = net_data$metadata$seed_paper_ids,
+            source_notebook_id = net_data$metadata$source_notebook_id
+          )
+
+          removeModal()
+          showNotification(paste("Network saved:", name), type = "message")
+
+          # Trigger sidebar refresh
+          if (!is.null(network_trigger)) {
+            network_trigger(network_trigger() + 1)
+          }
+        },
+        error = function(e) {
+          showNotification(paste("Error saving network:", e$message), type = "error")
         }
-
-        # Save to database
-        network_id <- save_network(
-          con_r(),
-          id = NULL,
-          name = name,
-          seed_paper_id = net_data$metadata$seed_paper_id,
-          seed_paper_title = net_data$metadata$seed_paper_title,
-          direction = net_data$metadata$direction,
-          depth = net_data$metadata$depth,
-          node_limit = net_data$metadata$node_limit,
-          palette = net_data$metadata$palette,
-          nodes_df = net_data$nodes,
-          edges_df = net_data$edges,
-          seed_paper_ids = net_data$metadata$seed_paper_ids,
-          source_notebook_id = net_data$metadata$source_notebook_id
-        )
-
-        removeModal()
-        showNotification(paste("Network saved:", name), type = "message")
-
-        # Trigger sidebar refresh
-        if (!is.null(network_trigger)) {
-          network_trigger(network_trigger() + 1)
-        }
-
-      }, error = function(e) {
-        showNotification(paste("Error saving network:", e$message), type = "error")
-      })
+      )
     })
 
     # Load network when network_id_r changes
@@ -1505,8 +1698,8 @@ mod_citation_network_server <- function(id, con_r, config_r, network_id_r, netwo
 
         # Use saved palette, falling back to current UI selection
         palette <- loaded$metadata$palette %||%
-                   input$palette %||%
-                   "viridis"
+          input$palette %||%
+          "viridis"
 
         # Sync palette selector to loaded network's palette
         updateSelectInput(session, "palette", selected = palette)

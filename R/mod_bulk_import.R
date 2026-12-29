@@ -24,21 +24,30 @@ mod_bulk_import_ui <- function(id, show_history = FALSE) {
 #' @param db_path_r Reactive DB file path for mirai worker
 #' @param show_history Whether to show import history in the modal (default: FALSE)
 #' @return List with show_import_modal function
-mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, db_path_r,
-                                    standalone = FALSE, navigate_to_notebook = NULL, show_history = FALSE) {
+mod_bulk_import_server <- function(
+  id,
+  con,
+  notebook_id,
+  config,
+  paper_refresh,
+  db_path_r,
+  standalone = FALSE,
+  navigate_to_notebook = NULL,
+  show_history = FALSE
+) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
     # Reactive state for import workflow
-    parsed_result <- reactiveVal(NULL)   # Output of parse_doi_list / extract_dois_from_bib
-    new_dois <- reactiveVal(character())  # DOIs to actually fetch (after dedup)
-    duplicate_dois <- reactiveVal(character())  # DOIs already in notebook
-    malformed_dois <- reactiveVal(NULL)   # data.frame of invalid DOIs
+    parsed_result <- reactiveVal(NULL) # Output of parse_doi_list / extract_dois_from_bib
+    new_dois <- reactiveVal(character()) # DOIs to actually fetch (after dedup)
+    duplicate_dois <- reactiveVal(character()) # DOIs already in notebook
+    malformed_dois <- reactiveVal(NULL) # data.frame of invalid DOIs
     bib_entries_without_doi <- reactiveVal(0L)
-    bib_metadata_store <- reactiveVal(NULL)  # Tibble from parse_bibtex_metadata for metadata merge
-    bib_diagnostics <- reactiveVal(NULL)     # Diagnostics from parse_bibtex_metadata
+    bib_metadata_store <- reactiveVal(NULL) # Tibble from parse_bibtex_metadata for metadata merge
+    bib_diagnostics <- reactiveVal(NULL) # Diagnostics from parse_bibtex_metadata
     current_run_id <- reactiveVal(NULL)
-    last_result <- reactiveVal(NULL)      # Result from run_bulk_import
+    last_result <- reactiveVal(NULL) # Result from run_bulk_import
 
     # Interrupt and progress state
     current_interrupt_flag <- reactiveVal(NULL)
@@ -53,42 +62,57 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
     network_seed_request <- reactiveVal(NULL)
 
     # ExtendedTask for async import (API-only — no DB access to avoid Windows file locks)
-    import_task <- ExtendedTask$new(function(dois, email, api_key,
-                                             interrupt_flag, progress_file, app_dir,
-                                             bib_metadata = NULL,
-                                             task_id, async_context) {
-      mirai::mirai({
-        setwd(app_dir)
-        source("R/async_observability.R")
-        async_task_set_context(async_context)
-        async_task_worker_started(task_id, metadata = list(doi_count = length(dois)))
+    import_task <- ExtendedTask$new(function(
+      dois,
+      email,
+      api_key,
+      interrupt_flag,
+      progress_file,
+      app_dir,
+      bib_metadata = NULL,
+      task_id,
+      async_context
+    ) {
+      mirai::mirai(
+        {
+          setwd(app_dir)
+          source("R/async_observability.R")
+          async_task_set_context(async_context)
+          async_task_worker_started(task_id, metadata = list(doi_count = length(dois)))
 
-        result <- tryCatch({
-          source("R/utils_doi.R")
-          source("R/api_openalex.R")
-          source("R/bulk_import.R")
-          source("R/interrupt.R")
-          fetch_bulk_papers(dois, email, api_key,
-                            interrupt_flag, progress_file,
-                            bib_metadata = bib_metadata)
-        }, error = function(e) {
-          async_task_completed(task_id, "failed", error = e)
-          stop(e)
-        })
-        async_task_completed(
-          task_id,
-          async_task_status_from_result(result),
-          metadata = list(
-            fetched = length(result$papers),
-            failed = length(result$errors)
+          result <- tryCatch(
+            {
+              source("R/utils_doi.R")
+              source("R/api_openalex.R")
+              source("R/bulk_import.R")
+              source("R/interrupt.R")
+              fetch_bulk_papers(dois, email, api_key, interrupt_flag, progress_file, bib_metadata = bib_metadata)
+            },
+            error = function(e) {
+              async_task_completed(task_id, "failed", error = e)
+              stop(e)
+            }
           )
-        )
-        result
-      }, dois = dois, email = email, api_key = api_key,
-         interrupt_flag = interrupt_flag,
-         progress_file = progress_file, app_dir = app_dir,
-         bib_metadata = bib_metadata,
-         task_id = task_id, async_context = async_context)
+          async_task_completed(
+            task_id,
+            async_task_status_from_result(result),
+            metadata = list(
+              fetched = length(result$papers),
+              failed = length(result$errors)
+            )
+          )
+          result
+        },
+        dois = dois,
+        email = email,
+        api_key = api_key,
+        interrupt_flag = interrupt_flag,
+        progress_file = progress_file,
+        app_dir = app_dir,
+        bib_metadata = bib_metadata,
+        task_id = task_id,
+        async_context = async_context
+      )
     })
 
     # --- Show Import Modal ---
@@ -115,8 +139,7 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
           selectInput(ns("target_notebook"), "Target Notebook", choices = choices),
           conditionalPanel(
             condition = sprintf("input['%s'] === '__new__'", ns("target_notebook")),
-            textInput(ns("new_nb_name"), "New Notebook Name",
-                      placeholder = "e.g., Imported Papers")
+            textInput(ns("new_nb_name"), "New Notebook Name", placeholder = "e.g., Imported Papers")
           ),
           hr()
         )
@@ -125,11 +148,14 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       # Build footer with optional history section
       footer_content <- list(
         modalButton("Cancel"),
-        actionButton(ns("preview_btn"), "Validate",
-                     class = "btn-outline-primary", icon = icon_check_double()),
-        actionButton(ns("start_import"), "Import",
-                     class = "btn-primary", icon = icon_file_import(),
-                     disabled = "disabled")
+        actionButton(ns("preview_btn"), "Validate", class = "btn-outline-primary", icon = icon_check_double()),
+        actionButton(
+          ns("start_import"),
+          "Import",
+          class = "btn-primary",
+          icon = icon_file_import(),
+          disabled = "disabled"
+        )
       )
 
       # Add collapsible history section if show_history = TRUE
@@ -188,19 +214,22 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         notebook_selector_ui,
         tabsetPanel(
           id = ns("import_method"),
-          tabPanel("Paste DOIs",
-            textAreaInput(ns("doi_text"), "Paste DOIs (one per line or comma-separated)",
-                          rows = 8,
-                          placeholder = "10.1234/abc\nhttps://doi.org/10.5678/xyz\n...")
+          tabPanel(
+            "Paste DOIs",
+            textAreaInput(
+              ns("doi_text"),
+              "Paste DOIs (one per line or comma-separated)",
+              rows = 8,
+              placeholder = "10.1234/abc\nhttps://doi.org/10.5678/xyz\n..."
+            )
           ),
-          tabPanel("Upload File",
-            fileInput(ns("doi_file"), "Upload CSV, text, or .bib file",
-                      accept = c(".csv", ".txt", ".bib")),
+          tabPanel(
+            "Upload File",
+            fileInput(ns("doi_file"), "Upload CSV, text, or .bib file", accept = c(".csv", ".txt", ".bib")),
             uiOutput(ns("file_info"))
           )
         ),
-        textInput(ns("run_name"), "Import name (optional)",
-                  placeholder = paste0("Import - ", Sys.Date())),
+        textInput(ns("run_name"), "Import name (optional)", placeholder = paste0("Import - ", Sys.Date())),
         uiOutput(ns("preview_panel")),
         footer = do.call(tagList, footer_content),
         size = "l",
@@ -216,8 +245,11 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       if (ext == "bib") {
         tags$div(
           class = "text-muted small mt-1",
-          sprintf("BibTeX file: %s (%s bytes) -- DOIs will be extracted and enriched via OpenAlex",
-                  file$name, file$size)
+          sprintf(
+            "BibTeX file: %s (%s bytes) -- DOIs will be extracted and enriched via OpenAlex",
+            file$name,
+            file$size
+          )
         )
       } else {
         tags$div(
@@ -260,8 +292,7 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         file_content <- tryCatch(
           readLines(file$datapath, warn = FALSE, encoding = "UTF-8"),
           error = function(e) {
-            tryCatch(readLines(file$datapath, warn = FALSE, encoding = "latin1"),
-                     error = function(e2) character(0))
+            tryCatch(readLines(file$datapath, warn = FALSE, encoding = "latin1"), error = function(e2) character(0))
           }
         )
 
@@ -273,8 +304,10 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
 
           # Extract DOIs from parsed data
           if (nrow(bib_result$data) > 0 && "DOI" %in% names(bib_result$data)) {
-            doi_input <- bib_result$data$DOI[!is.na(bib_result$data$DOI) &
-                                              nchar(trimws(as.character(bib_result$data$DOI))) > 0]
+            doi_input <- bib_result$data$DOI[
+              !is.na(bib_result$data$DOI) &
+                nchar(trimws(as.character(bib_result$data$DOI))) > 0
+            ]
           } else {
             doi_input <- character(0)
           }
@@ -313,10 +346,13 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       if (length(new) > 0) {
         shinyjs_available <- requireNamespace("shinyjs", quietly = TRUE)
         # Use JS to enable the button since shinyjs may not be loaded
-        session$sendCustomMessage("toggleImportBtn", list(
-          id = ns("start_import"),
-          disabled = FALSE
-        ))
+        session$sendCustomMessage(
+          "toggleImportBtn",
+          list(
+            id = ns("start_import"),
+            disabled = FALSE
+          )
+        )
       }
     })
 
@@ -344,7 +380,8 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         items[[length(items) + 1]] <- tags$details(
           tags$summary(
             class = "text-warning",
-            icon_copy(), paste(length(dups), "already in notebook (will be skipped)")
+            icon_copy(),
+            paste(length(dups), "already in notebook (will be skipped)")
           ),
           tags$div(
             class = "small text-muted ms-4 mt-1",
@@ -359,7 +396,8 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         items[[length(items) + 1]] <- tags$details(
           tags$summary(
             class = "text-danger",
-            icon_circle_xmark(), paste(nrow(invalid), "malformed (will be skipped)")
+            icon_circle_xmark(),
+            paste(nrow(invalid), "malformed (will be skipped)")
           ),
           tags$div(
             class = "small text-muted ms-4 mt-1",
@@ -384,7 +422,8 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       if (!is.null(parsed$duplicates) && nrow(parsed$duplicates) > 0) {
         items[[length(items) + 1]] <- tags$div(
           class = "text-muted small",
-          icon_layer_group(), paste(nrow(parsed$duplicates), "duplicates in input (deduplicated)")
+          icon_layer_group(),
+          paste(nrow(parsed$duplicates), "duplicates in input (deduplicated)")
         )
       }
 
@@ -392,7 +431,8 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       if (bib_no_doi > 0) {
         items[[length(items) + 1]] <- tags$div(
           class = "text-muted small",
-          icon_file_question(), paste(bib_no_doi, ".bib entries without DOI field (skipped)")
+          icon_file_question(),
+          paste(bib_no_doi, ".bib entries without DOI field (skipped)")
         )
       }
 
@@ -402,8 +442,12 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         items[[length(items) + 1]] <- tags$div(
           class = "text-info small",
           icon_paper(),
-          sprintf("BibTeX: %d entries parsed, %d with DOIs, %d without DOIs",
-                  diag$total_entries, diag$entries_with_doi, diag$entries_without_doi)
+          sprintf(
+            "BibTeX: %d entries parsed, %d with DOIs, %d without DOIs",
+            diag$total_entries,
+            diag$entries_with_doi,
+            diag$entries_without_doi
+          )
         )
       }
 
@@ -455,7 +499,8 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       }
 
       # Create import run in main session (before mirai)
-      total_count <- length(dois_to_fetch) + length(duplicate_dois()) +
+      total_count <- length(dois_to_fetch) +
+        length(duplicate_dois()) +
         (if (!is.null(malformed_dois())) nrow(malformed_dois()) else 0L)
       import_source <- if (!is.null(bib_metadata_store())) "bibtex" else "doi_bulk"
       run_id <- create_import_run(con(), nb_id, run_name, total_count, source = import_source)
@@ -528,8 +573,7 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
           class = "text-muted mt-2",
           "Initializing import..."
         ),
-        footer = actionButton(ns("cancel_import"), "Cancel",
-                               class = "btn-warning", icon = icon_stop()),
+        footer = actionButton(ns("cancel_import"), "Cancel", class = "btn-warning", icon = icon_stop()),
         easyClose = FALSE
       ))
 
@@ -552,12 +596,15 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         invalidateLater(1000)
         pf <- isolate(current_progress_file())
         prog <- read_import_progress(pf)
-        session$sendCustomMessage("updateImportProgress", list(
-          bar_id = ns("import_progress_bar"),
-          msg_id = ns("import_progress_message"),
-          percent = max(prog$pct, 5),
-          message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateImportProgress",
+          list(
+            bar_id = ns("import_progress_bar"),
+            msg_id = ns("import_progress_message"),
+            percent = max(prog$pct, 5),
+            message = prog$message
+          )
+        )
       })
       progress_poller(poller)
     })
@@ -581,12 +628,15 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       }
 
       # Update modal message
-      session$sendCustomMessage("updateImportProgress", list(
-        bar_id = ns("import_progress_bar"),
-        msg_id = ns("import_progress_message"),
-        percent = 100,
-        message = "Stopping... keeping partial results"
-      ))
+      session$sendCustomMessage(
+        "updateImportProgress",
+        list(
+          bar_id = ns("import_progress_bar"),
+          msg_id = ns("import_progress_message"),
+          percent = 100,
+          message = "Stopping... keeping partial results"
+        )
+      )
     })
 
     # Guard: track the last processed result to prevent re-entry
@@ -598,7 +648,9 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       req(result)
 
       # Prevent infinite re-fire: skip if we already processed this result
-      if (identical(result, isolate(last_processed_result()))) return()
+      if (identical(result, isolate(last_processed_result()))) {
+        return()
+      }
       last_processed_result(result)
 
       # Everything below uses isolate() to avoid creating reactive dependencies
@@ -629,59 +681,69 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         failed_count <- 0L
 
         for (paper in result$papers) {
-          tryCatch({
-            abstract_id <- create_abstract(
-              con = con(),
-              notebook_id = nb_id,
-              paper_id = paper$paper_id,
-              title = paper$title,
-              authors = paper$authors,
-              abstract = paper$abstract,
-              year = paper$year,
-              venue = paper$venue,
-              pdf_url = paper$pdf_url,
-              keywords = paper$keywords,
-              work_type = paper$work_type,
-              work_type_crossref = paper$work_type_crossref,
-              oa_status = paper$oa_status,
-              is_oa = paper$is_oa,
-              cited_by_count = paper$cited_by_count,
-              referenced_works_count = paper$referenced_works_count,
-              fwci = paper$fwci,
-              doi = paper$doi
-            )
-
-            if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
-              create_chunk(con(), abstract_id, "abstract", 0, paper$abstract)
-            }
-
-            if (!is.null(run_id)) {
-              create_import_run_item(con(), run_id, paper$doi %||% "unknown", "success")
-            }
-            imported_count <- imported_count + 1L
-          }, error = function(e) {
-            message("[bulk_import] Error storing paper: ", conditionMessage(e))
-            if (!is.null(run_id)) {
-              tryCatch(
-                create_import_run_item(con(), run_id, paper$doi %||% "unknown", "api_error",
-                                       paste("Storage error:", conditionMessage(e))),
-                error = function(e2) NULL
+          tryCatch(
+            {
+              abstract_id <- create_abstract(
+                con = con(),
+                notebook_id = nb_id,
+                paper_id = paper$paper_id,
+                title = paper$title,
+                authors = paper$authors,
+                abstract = paper$abstract,
+                year = paper$year,
+                venue = paper$venue,
+                pdf_url = paper$pdf_url,
+                keywords = paper$keywords,
+                work_type = paper$work_type,
+                work_type_crossref = paper$work_type_crossref,
+                oa_status = paper$oa_status,
+                is_oa = paper$is_oa,
+                cited_by_count = paper$cited_by_count,
+                referenced_works_count = paper$referenced_works_count,
+                fwci = paper$fwci,
+                doi = paper$doi
               )
+
+              if (!is.null(paper$abstract) && !is.na(paper$abstract) && nchar(paper$abstract) > 0) {
+                create_chunk(con(), abstract_id, "abstract", 0, paper$abstract)
+              }
+
+              if (!is.null(run_id)) {
+                create_import_run_item(con(), run_id, paper$doi %||% "unknown", "success")
+              }
+              imported_count <- imported_count + 1L
+            },
+            error = function(e) {
+              message("[bulk_import] Error storing paper: ", conditionMessage(e))
+              if (!is.null(run_id)) {
+                tryCatch(
+                  create_import_run_item(
+                    con(),
+                    run_id,
+                    paper$doi %||% "unknown",
+                    "api_error",
+                    paste("Storage error:", conditionMessage(e))
+                  ),
+                  error = function(e2) NULL
+                )
+              }
+              failed_count <<- failed_count + 1L
             }
-            failed_count <<- failed_count + 1L
-          })
+          )
         }
 
         for (err in result$errors) {
-          tryCatch({
-            if (!is.null(run_id)) {
-              create_import_run_item(con(), run_id, err$doi, err$reason,
-                                     err$details %||% NA_character_)
+          tryCatch(
+            {
+              if (!is.null(run_id)) {
+                create_import_run_item(con(), run_id, err$doi, err$reason, err$details %||% NA_character_)
+              }
+              failed_count <- failed_count + 1L
+            },
+            error = function(e) {
+              message("[bulk_import] Error storing error item: ", conditionMessage(e))
             }
-            failed_count <- failed_count + 1L
-          }, error = function(e) {
-            message("[bulk_import] Error storing error item: ", conditionMessage(e))
-          })
+          )
         }
 
         # Build final result for UI
@@ -696,11 +758,14 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         # Update run counts
         if (!is.null(run_id)) {
           skipped <- length(duplicate_dois()) + (if (!is.null(malformed_dois())) nrow(malformed_dois()) else 0L)
-          tryCatch({
-            update_import_run_counts(con(), run_id, imported_count, failed_count, skipped)
-          }, error = function(e) {
-            message("[bulk_import] Error updating final counts: ", conditionMessage(e))
-          })
+          tryCatch(
+            {
+              update_import_run_counts(con(), run_id, imported_count, failed_count, skipped)
+            },
+            error = function(e) {
+              message("[bulk_import] Error updating final counts: ", conditionMessage(e))
+            }
+          )
         }
 
         # Refresh paper list
@@ -733,60 +798,69 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       # Build error category details
       error_ui <- NULL
       if (!is.null(run_id)) {
-        tryCatch({
-          items <- get_import_run_items(con(), run_id)
-          if (nrow(items) > 0) {
-            # Group by status
-            statuses <- split(items, items$status)
-            error_sections <- list()
+        tryCatch(
+          {
+            items <- get_import_run_items(con(), run_id)
+            if (nrow(items) > 0) {
+              # Group by status
+              statuses <- split(items, items$status)
+              error_sections <- list()
 
-            for (status in c("not_found", "api_error", "malformed")) {
-              if (!is.null(statuses[[status]]) && nrow(statuses[[status]]) > 0) {
-                status_items <- statuses[[status]]
-                label <- switch(status,
-                  not_found = "Not found in OpenAlex",
-                  api_error = "API error",
-                  malformed = "Malformed DOI"
-                )
-                error_sections[[length(error_sections) + 1]] <- tags$details(
-                  class = "mb-2",
-                  tags$summary(
-                    paste0(label, " (", nrow(status_items), ")")
-                  ),
-                  tags$div(
-                    class = "small ms-3 mt-1",
-                    style = "max-height: 150px; overflow-y: auto;",
-                    tags$ul(lapply(seq_len(nrow(status_items)), function(i) {
-                      tags$li(
-                        tags$code(status_items$doi[i]),
-                        if (!is.na(status_items$error_reason[i]))
-                          tags$span(class = "text-muted", paste0(" — ", status_items$error_reason[i]))
-                      )
-                    }))
+              for (status in c("not_found", "api_error", "malformed")) {
+                if (!is.null(statuses[[status]]) && nrow(statuses[[status]]) > 0) {
+                  status_items <- statuses[[status]]
+                  label <- switch(
+                    status,
+                    not_found = "Not found in OpenAlex",
+                    api_error = "API error",
+                    malformed = "Malformed DOI"
                   )
+                  error_sections[[length(error_sections) + 1]] <- tags$details(
+                    class = "mb-2",
+                    tags$summary(
+                      paste0(label, " (", nrow(status_items), ")")
+                    ),
+                    tags$div(
+                      class = "small ms-3 mt-1",
+                      style = "max-height: 150px; overflow-y: auto;",
+                      tags$ul(lapply(seq_len(nrow(status_items)), function(i) {
+                        tags$li(
+                          tags$code(status_items$doi[i]),
+                          if (!is.na(status_items$error_reason[i])) {
+                            tags$span(class = "text-muted", paste0(" — ", status_items$error_reason[i]))
+                          }
+                        )
+                      }))
+                    )
+                  )
+                }
+              }
+
+              if (length(error_sections) > 0) {
+                error_ui <- tags$div(
+                  class = "mt-3",
+                  tags$h6("Error Details"),
+                  do.call(tagList, error_sections)
                 )
               }
             }
-
-            if (length(error_sections) > 0) {
-              error_ui <- tags$div(
-                class = "mt-3",
-                tags$h6("Error Details"),
-                do.call(tagList, error_sections)
-              )
-            }
+          },
+          error = function(e) {
+            message("[bulk_import] Error loading result items: ", conditionMessage(e))
           }
-        }, error = function(e) {
-          message("[bulk_import] Error loading result items: ", conditionMessage(e))
-        })
+        )
       }
 
       # Footer buttons
       footer_buttons <- list(modalButton("Close"))
       if (result$failed_count > 0) {
         footer_buttons <- c(
-          list(actionButton(ns("retry_failed"), "Retry Failed DOIs",
-                            class = "btn-outline-warning", icon = icon_rotate_right())),
+          list(actionButton(
+            ns("retry_failed"),
+            "Retry Failed DOIs",
+            class = "btn-outline-warning",
+            icon = icon_rotate_right()
+          )),
           footer_buttons
         )
       }
@@ -795,9 +869,12 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       bib_meta <- bib_metadata_store()
       if (result$imported_count > 0 && !is.null(bib_meta)) {
         footer_buttons <- c(
-          list(actionButton(ns("seed_network"), "Seed Citation Network",
-                            class = "btn-outline-primary",
-                            icon = icon_share_nodes())),
+          list(actionButton(
+            ns("seed_network"),
+            "Seed Citation Network",
+            class = "btn-outline-primary",
+            icon = icon_share_nodes()
+          )),
           footer_buttons
         )
       }
@@ -813,8 +890,7 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
             class = "small",
             tags$div(sprintf("%d entries parsed from .bib file", diag$total_entries)),
             tags$div(sprintf("%d entries had DOI fields", diag$entries_with_doi)),
-            tags$div(class = "text-muted",
-                     sprintf("%d entries skipped (no DOI)", diag$entries_without_doi))
+            tags$div(class = "text-muted", sprintf("%d entries skipped (no DOI)", diag$entries_without_doi))
           )
         )
       }
@@ -830,8 +906,10 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
           ),
           tags$div(
             class = "text-center",
-            tags$h3(class = if (result$failed_count > 0) "text-danger mb-0" else "text-muted mb-0",
-                     result$failed_count),
+            tags$h3(
+              class = if (result$failed_count > 0) "text-danger mb-0" else "text-muted mb-0",
+              result$failed_count
+            ),
             tags$small(class = "text-muted", "failed")
           ),
           tags$div(
@@ -903,15 +981,22 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       showModal(modalDialog(
         title = tagList(icon_spinner(class = "fa-spin"), "Retrying Failed DOIs"),
         tags$div(
-          class = "progress", style = "height: 25px;",
-          tags$div(id = ns("import_progress_bar"),
-                   class = "progress-bar progress-bar-striped progress-bar-animated",
-                   role = "progressbar", style = "width: 5%;", "5%")
+          class = "progress",
+          style = "height: 25px;",
+          tags$div(
+            id = ns("import_progress_bar"),
+            class = "progress-bar progress-bar-striped progress-bar-animated",
+            role = "progressbar",
+            style = "width: 5%;",
+            "5%"
+          )
         ),
-        tags$div(id = ns("import_progress_message"), class = "text-muted mt-2",
-                 paste("Retrying", length(retry_dois), "DOIs...")),
-        footer = actionButton(ns("cancel_import"), "Cancel",
-                               class = "btn-warning", icon = icon_stop()),
+        tags$div(
+          id = ns("import_progress_message"),
+          class = "text-muted mt-2",
+          paste("Retrying", length(retry_dois), "DOIs...")
+        ),
+        footer = actionButton(ns("cancel_import"), "Cancel", class = "btn-warning", icon = icon_stop()),
         easyClose = FALSE
       ))
 
@@ -931,12 +1016,15 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
         invalidateLater(1000)
         pf <- isolate(current_progress_file())
         prog <- read_import_progress(pf)
-        session$sendCustomMessage("updateImportProgress", list(
-          bar_id = ns("import_progress_bar"),
-          msg_id = ns("import_progress_message"),
-          percent = max(prog$pct, 5),
-          message = prog$message
-        ))
+        session$sendCustomMessage(
+          "updateImportProgress",
+          list(
+            bar_id = ns("import_progress_bar"),
+            msg_id = ns("import_progress_message"),
+            percent = max(prog$pct, 5),
+            message = prog$message
+          )
+        )
       })
       progress_poller(poller)
     })
@@ -947,12 +1035,16 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       req(run_id)
       con_val <- con()
       run_meta <- dbGetQuery(con_val, "SELECT notebook_id FROM import_runs WHERE id = ?", list(run_id))
-      imported <- dbGetQuery(con_val, "
+      imported <- dbGetQuery(
+        con_val,
+        "
   SELECT a.paper_id
   FROM import_run_items i
   JOIN abstracts a ON i.doi = a.doi
   WHERE i.run_id = ? AND i.status = 'success'
-", list(run_id))
+",
+        list(run_id)
+      )
       if (nrow(imported) == 0) {
         showNotification("No papers imported yet", type = "warning")
         return()
@@ -965,7 +1057,6 @@ mod_bulk_import_server <- function(id, con, notebook_id, config, paper_refresh, 
       removeModal()
       # Note: No notification here - switching to network view is sufficient feedback
     })
-
 
     # Return API for parent module
     list(
